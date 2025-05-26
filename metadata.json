@@ -1,0 +1,6 @@
+{
+  "name": "Text Conversion Tool",
+  "description": "A React and Tailwind CSS application for various text manipulations, including character conversion, text cleaning, and theme customization. It replicates the functionality of the provided HTML/CSS/JS example.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}
