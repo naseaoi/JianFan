@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -12,6 +13,11 @@
         darkMode: 'class', // or 'media'
         theme: {
           extend: {
+            colors: { // Extending neutral palette if needed, though direct use of Tailwind's neutral should be fine
+              neutral: {
+                850: '#1F1F1F', // Example custom shade if needed, not used in this pass
+              }
+            },
             keyframes: {
               'emoji-fade-out': {
                 '0%': { opacity: '1', transform: 'translate(0, 0) scale(1)' },
@@ -43,28 +49,28 @@
   }
 
   .custom-scrollbar::-webkit-scrollbar-track {
-    background-color: #e2e8f0; /* Tailwind slate-200 */
+    background-color: #e5e7eb; /* Tailwind gray-200 */
   }
   html.dark .custom-scrollbar::-webkit-scrollbar-track {
-    background-color: #334155; /* Tailwind slate-700 */
+    background-color: #404040; /* Tailwind neutral-700 */
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #94a3b8; /* Tailwind slate-400 */
+    background-color: #9ca3af; /* Tailwind gray-400 */
     border-radius: 4px;
-    border: 2px solid #e2e8f0; /* Track color, creates padding */
+    border: 2px solid #e5e7eb; /* Track color (gray-200), creates padding */
     background-clip: content-box;
   }
   html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #64748b; /* Tailwind slate-500 */
-    border: 2px solid #334155; /* Track color for dark, creates padding */
+    background-color: #737373; /* Tailwind neutral-500 */
+    border: 2px solid #404040; /* Track color for dark (neutral-700), creates padding */
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #64748b; /* Tailwind slate-500 */
+    background-color: #6b7280; /* Tailwind gray-500 */
   }
   html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #475569; /* Tailwind slate-600 */
+    background-color: #525252; /* Tailwind neutral-600 */
   }
 
   /* For Firefox */
@@ -72,10 +78,10 @@
     scrollbar-width: thin;
   }
   html:not(.dark) .custom-scrollbar {
-    scrollbar-color: #94a3b8 #e2e8f0; /* thumb (slate-400) track (slate-200) */
+    scrollbar-color: #9ca3af #e5e7eb; /* thumb (gray-400) track (gray-200) */
   }
   html.dark .custom-scrollbar {
-    scrollbar-color: #64748b #334155; /* thumb (slate-500) track (slate-700) */
+    scrollbar-color: #737373 #404040; /* thumb (neutral-500) track (neutral-700) */
   }
 </style>
 <script type="importmap">
@@ -92,5 +98,6 @@
     <div id="root"></div>
     <script type="module" src="./index.tsx"></script>
 </body>
-</html><link rel="stylesheet" href="index.css">
+</html>
+<link rel="stylesheet" href="index.css">
 <script src="index.tsx" type="module"></script>

@@ -38,6 +38,7 @@ const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>('light');
   const [notification, setNotification] = useState<NotificationState>({ message: '', show: false, key: 0 });
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
+  const [customPunctuation, setCustomPunctuation] = useState<string>('');
   
   // Theme Management
   useEffect(() => {
@@ -116,7 +117,7 @@ const App: React.FC = () => {
   }, []);
 
   const dismissNotification = useCallback(() => {
-    setNotification(prev => ({ ...prev, show: false, message: '' })); // Keep message for fade-out
+    setNotification(prev => ({ ...prev, show: false, message: '' })); 
   }, []);
   
   const handleTextChange = (newText: string) => {
@@ -134,6 +135,8 @@ const App: React.FC = () => {
       saveTextToLocalStorage(newText);
       addToHistory(newText); 
       showNotification(successMessage);
+    } else {
+      showNotification("文本无变化");
     }
   };
   
@@ -184,42 +187,74 @@ const App: React.FC = () => {
     );
   };
 
-  const removeParenthesesAndAddComma = () => {
+  const removeParenthesesContent = () => {
     commonActionWrapper(
       (currentText) => {
         let modifiedText = currentText;
         let tempText;
+        // Regex to match:
+        // 1. Half-width '(' followed by non-parentheses content, closed by ')' or '）'.
+        // 2. Full-width '（' followed by non-parentheses content, closed by ')' or '）'.
+        // 3. Half-width '[' followed by non-parentheses content, closed by ']' or '】'.
+        // 4. Full-width '【' followed by non-parentheses content, closed by ']' or '】'.
+        // The [^()\[\]【】（）]* part ensures it matches content *without* any type of parentheses,
+        // so innermost brackets are processed first in the loop.
+        const parenthesesRegex = /\([^()\[\]【】（）]*[\)）]|（[^()\[\]【】（）]*[\)）]|\[[^()\[\]【】（）]*[\]】]|【[^()\[\]【】（）]*[\]】]/g;
+        
         do {
           tempText = modifiedText;
-          modifiedText = tempText.replace(/\([^()]*\)|（[^（）]*）/g, '');
+          modifiedText = tempText.replace(parenthesesRegex, '');
         } while (modifiedText !== tempText);
-
-        let lines = modifiedText.split('\n');
-        for (let i = 0; i < lines.length - 1; i++) {
-          let line = lines[i].trim();
-          if (line.length > 0 && !/[，。！？；,\.!?;]/.test(line[line.length - 1])) {
-            lines[i] = line + '！';
-          }
-        }
-        modifiedText = lines.join('\n');
-        const linesWithoutEmpty = modifiedText.split('\n').filter(line => line.trim() !== '');
-        return linesWithoutEmpty.join('\n');
+        
+        return modifiedText;
       },
-      '已去除（）内文字及空行'
+      '已去除括号内文字'
     );
   };
 
-  const removeChinese = () => {
+  const removeChineseLines = () => {
     commonActionWrapper(
       (currentText) => {
-        const newTextLines = currentText.split('\n')
+        return currentText.split('\n')
           .filter(line => !/[\u4e00-\u9fa5]/gu.test(line))
-          .filter(line => line.trim() !== '');
-        return newTextLines.join('\n');
+          .join('\n');
       },
-      '已去除中文行和空白行'
+      '已去除包含中文的行'
     );
   };
+  
+  const removeEmptyLines = () => {
+    commonActionWrapper(
+      (currentText) => {
+        return currentText.split('\n')
+          .filter(line => line.trim() !== '')
+          .join('\n');
+      },
+      '已去除空行'
+    );
+  };
+
+  const applyCustomPunctuation = () => {
+    if (customPunctuation.trim() === '') {
+      showNotification('请输入句末符号');
+      return;
+    }
+    commonActionWrapper(
+      (currentText) => {
+        const lines = currentText.split('\n');
+        const commonPunctuationRegex = /[，。！？；,.!?;、]$/; // Added Chinese comma '、'
+        return lines.map(line => {
+          const trimmedLineEnd = line.trimEnd(); 
+          if (trimmedLineEnd.length > 0 && !commonPunctuationRegex.test(trimmedLineEnd)) {
+            return line.substring(0, line.length - (line.length - trimmedLineEnd.length)) + customPunctuation;
+          }
+          return line; 
+        }).join('\n');
+      },
+      `已添加句末符号 "${customPunctuation}"`
+    );
+  };
+
 
   const toggleFullWidth = () => {
      commonActionWrapper(
@@ -278,30 +313,32 @@ const App: React.FC = () => {
     }
   };
 
-  const iconButtonClasses = "p-2 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800 focus:ring-offset-white transition-colors duration-150";
+  const iconButtonClasses = "p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-500 dark:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-800 focus:ring-offset-white transition-colors duration-150";
   
+  const charCount = textInput.length;
+  const lineCount = textInput === '' ? 0 : textInput.split('\n').length;
+
   return (
     <div className={`
-        min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100
-        flex flex-col items-center justify-center 
-        transition-all duration-300 ease-in-out 
+        min-h-screen bg-gray-50 dark:bg-neutral-900 text-gray-900 dark:text-neutral-100
+        flex flex-col items-center justify-center
         ${isFullScreen ? '' : 'p-4 sm:p-6'}
       `}
     >
       <div 
         className={`
-          flex flex-col bg-white dark:bg-slate-800
-          transition-all duration-300 ease-in-out overflow-y-auto custom-scrollbar
+          flex flex-col bg-white dark:bg-neutral-800
+          overflow-y-auto custom-scrollbar
           ${isFullScreen
-            ? 'fixed inset-0 z-30 w-screen h-screen rounded-none shadow-none pb-12' // pb-12 for footer space
-            : 'relative w-full max-w-md md:max-w-6xl aspect-[9/16] md:aspect-[16/9] max-h-[85vh] rounded-xl shadow-xl mb-16' // Increased max-width
+            ? 'fixed inset-0 z-30 w-screen h-screen rounded-none shadow-none pb-12' 
+            : 'relative w-full max-w-md md:max-w-6xl aspect-[9/16] md:aspect-[16/9] max-h-[85vh] rounded-xl shadow-xl mb-16' 
           }
         `}
       >
         
-        <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-700 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 flex-shrink-0 transition-colors duration-300 ease-in-out">
+        <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-neutral-700 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 flex-shrink-0 transition-colors duration-300 ease-in-out">
             <div>{/* Left empty spacer for balance */}</div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-700 dark:text-slate-200 tracking-tight transition-colors duration-300 ease-in-out text-center">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-700 dark:text-neutral-200 tracking-tight transition-colors duration-300 ease-in-out text-center">
             文本转换工具
             </h1>
             <div className="flex items-center space-x-1 sm:space-x-2 justify-self-end">
@@ -324,21 +361,20 @@ const App: React.FC = () => {
             </div>
         </div>
         
-        {/* Content area: flex-1 and overflow-hidden allows this to manage scrolling of its children if they are too tall */}
-        <div className={`flex flex-col md:flex-row flex-1 overflow-hidden`}> {/* This div will take all available space and manage its own overflow if needed */}
-          {/* Main text area container: flex-1 and min-h-0 for mobile, specific width for desktop */}
+        <div className={`flex flex-col md:flex-row flex-1 overflow-hidden`}>
           <div className="p-4 sm:p-6 flex flex-col flex-1 md:w-2/3 md:flex-none min-h-0"> 
             <MainTextArea
               value={textInput}
               onChange={handleTextChange}
               onCopy={copyText}
               onClear={clearText}
+              charCount={charCount}
+              lineCount={lineCount}
             />
           </div>
-          {/* Action buttons panel container */}
           <div className={`
               w-full md:w-1/3 p-4 sm:p-6 flex-shrink-0 
-              border-slate-200 dark:border-slate-600 
+              border-gray-200 dark:border-neutral-600 
               md:border-l md:border-t-0 border-t mt-4 md:mt-0 pt-4 md:pt-6 
               border-dashed md:border-solid transition-colors duration-300 ease-in-out
               overflow-y-auto custom-scrollbar md:overflow-y-visible 
@@ -346,13 +382,16 @@ const App: React.FC = () => {
           >
             <ActionButtonsPanel
               onConvert={convertText}
-              onRemoveParentheses={removeParenthesesAndAddComma}
-              onRemoveChinese={removeChinese}
+              onRemoveParentheses={removeParenthesesContent}
+              onRemoveChinese={removeChineseLines}
               onInsertUppercaseNumbers={insertUppercaseNumbers}
               onToggleFullWidth={toggleFullWidth}
               onUndo={undoEdit}
               canUndo={historyStack.length > 1}
-              charCount={textInput.length}
+              onRemoveEmptyLines={removeEmptyLines}
+              onApplyCustomPunctuation={applyCustomPunctuation}
+              customPunctuation={customPunctuation}
+              onCustomPunctuationChange={setCustomPunctuation}
             />
           </div>
         </div>

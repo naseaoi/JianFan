@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { JuanTimeComponents, EmojiParticle } from '../types';
 
@@ -63,7 +64,7 @@ const FooterInfo: React.FC = () => {
     <>
       <div
         id="juan-message"
-        className="fixed bottom-0 left-0 right-0 w-full text-center p-3 bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 text-sm cursor-pointer shadow-inner-top z-40 transition-colors duration-300 ease-in-out" // Added z-40 and transition
+        className="fixed bottom-0 left-0 right-0 w-full text-center p-3 bg-gray-100 dark:bg-neutral-800/80 text-gray-600 dark:text-neutral-300 text-sm cursor-pointer shadow-inner-top z-40 transition-colors duration-300 ease-in-out" // Added z-40 and transition
         onClick={handleMessageClick}
       >
         {getMessageText()}
