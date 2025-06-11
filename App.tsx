@@ -190,25 +190,11 @@ const App: React.FC = () => {
   const removeParenthesesContent = () => {
     commonActionWrapper(
       (currentText) => {
-        let modifiedText = currentText;
-        let tempText;
-        // Regex to match:
-        // 1. Half-width '(' followed by non-parentheses content, closed by ')' or '）'.
-        // 2. Full-width '（' followed by non-parentheses content, closed by ')' or '）'.
-        // 3. Half-width '[' followed by non-parentheses content, closed by ']' or '】'.
-        // 4. Full-width '【' followed by non-parentheses content, closed by ']' or '】'.
-        // The [^()\[\]【】（）]* part ensures it matches content *without* any type of parentheses,
-        // so innermost brackets are processed first in the loop.
-        const parenthesesRegex = /\([^()\[\]【】（）]*[\)）]|（[^()\[\]【】（）]*[\)）]|\[[^()\[\]【】（）]*[\]】]|【[^()\[\]【】（）]*[\]】]/g;
-        
-        do {
-          tempText = modifiedText;
-          modifiedText = tempText.replace(parenthesesRegex, '');
-        } while (modifiedText !== tempText);
-        
-        return modifiedText;
+        // Regex to match only the parenthesis characters: ( ) （ ）
+        const parenthesesCharsRegex = /[()（）]/g;
+        return currentText.replace(parenthesesCharsRegex, '');
       },
-      '已去除括号内文字'
+      '已去除中英文括号字符'
     );
   };
 

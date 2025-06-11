@@ -55,9 +55,7 @@ function generateHighlightedHTML(text: string): string {
 
 const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, onClear, placeholder, charCount, lineCount }) => {
   const contentEditableRef = useRef<HTMLDivElement>(null);
-  // internalHtmlRef stores the HTML string that was last set by this component.
-  // This helps prevent unnecessary innerHTML updates if the content hasn't actually changed.
-  const internalHtmlRef = useRef<string>(''); 
+  const isComposingRef = useRef<boolean>(false);
 
   // Memoize HTML generation to avoid re-computation if `value` hasn't changed relevantly.
   const newHtmlToRender = useMemo(() => generateHighlightedHTML(value), [value]);
@@ -97,7 +95,6 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       }
 
       contentEditableRef.current.innerHTML = newHtmlToRender;
-      // internalHtmlRef.current = newHtmlToRender; // Not needed as we compare with current.innerHTML
 
       // Restore selection/caret
       if (savedSel && contentEditableRef.current && document.activeElement === contentEditableRef.current) {
@@ -149,9 +146,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
             if (startNode && selection) { // Only if we successfully found where to put the start of the range
                 selection.removeAllRanges();
                 selection.addRange(newRange);
-                // Restore selection direction if possible (advanced)
                 if (savedSel.direction === 'backward' && selection.extend && endNode && startNode) {
-                    selection.extend(startNode, startOffsetVal); // Anchor is focus, extend to start
+                    selection.extend(startNode, startOffsetVal); 
                 }
             }
         } catch (e) {
@@ -160,14 +156,24 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newHtmlToRender]); // Only re-run if the HTML content based on `value` changes.
+  }, [newHtmlToRender]); 
 
   const handleInputChange = (event: React.FormEvent<HTMLDivElement>) => {
+    if (isComposingRef.current) {
+      return; // Don't update state during IME composition
+    }
     const plainText = event.currentTarget.innerText;
-    // Update internalHtmlRef before calling onChange to prevent an immediate, potentially conflicting re-render
-    // if the plainText generates the same HTML as what the browser just produced via user input.
-    // However, the source of truth for HTML is `newHtmlToRender` derived from `value`.
-    // The main job here is to get the plain text out.
+    onChange(plainText);
+  };
+
+  const handleCompositionStart = () => {
+    isComposingRef.current = true;
+  };
+
+  const handleCompositionEnd = (event: React.CompositionEvent<HTMLDivElement>) => {
+    isComposingRef.current = false;
+    // Ensure state is updated with the final composed text
+    const plainText = event.currentTarget.innerText;
     onChange(plainText);
   };
   
@@ -180,6 +186,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
         contentEditable={true}
         suppressContentEditableWarning={true} 
         onInput={handleInputChange}
+        onCompositionStart={handleCompositionStart}
+        onCompositionEnd={handleCompositionEnd}
         data-placeholder={currentPlaceholder}
         className="editable-div w-full p-3 pr-12 pb-12 border border-gray-300 dark:border-neutral-600 rounded-lg shadow-sm focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 resize-none text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem] outline-none"
         style={{ whiteSpace: 'pre-wrap', overflowWrap: 'break-word' }}
@@ -187,7 +195,6 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
         aria-multiline="true"
         aria-label="文本输入区域"
         aria-describedby="text-stats"
-        // React does not render children here; content is managed by innerHTML in useEffect
       />
       <div className="absolute top-3 right-3 flex flex-col space-y-2">
         <button
@@ -195,7 +202,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
           className="px-2 py-1 text-xs bg-sky-100 hover:bg-sky-200 dark:bg-sky-400/70 dark:hover:bg-sky-300/70 text-sky-700 dark:text-sky-900 rounded shadow-sm active:bg-sky-300 transition-colors duration-150"
           title="复制文本"
           aria-label="复制文本"
-          disabled={!value} // Disable if no text
+          disabled={!value} 
         >
           复制
         </button>
@@ -204,7 +211,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
           className="px-2 py-1 text-xs bg-rose-100 hover:bg-rose-200 dark:bg-rose-400/70 dark:hover:bg-rose-300/70 text-rose-700 dark:text-rose-900 rounded shadow-sm active:bg-rose-300 transition-colors duration-150"
           title="清空文本"
           aria-label="清空文本"
-          disabled={!value} // Disable if no text
+          disabled={!value} 
         >
           清空
         </button>
