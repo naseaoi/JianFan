@@ -83,6 +83,17 @@
   html.dark .custom-scrollbar {
     scrollbar-color: #737373 #404040; /* thumb (neutral-500) track (neutral-700) */
   }
+
+  /* Placeholder for contentEditable div */
+  .editable-div[contenteditable="true"]:empty::before {
+    content: attr(data-placeholder);
+    color: #a0aec0; /* Tailwind gray-400 for light mode */
+    pointer-events: none;
+    display: block; /* Ensures it takes up space */
+  }
+  html.dark .editable-div[contenteditable="true"]:empty::before {
+    color: #718096; /* Tailwind gray-500 for dark mode */
+  }
 </style>
 <script type="importmap">
 {
@@ -93,11 +104,11 @@
   }
 }
 </script>
+<link rel="stylesheet" href="/index.css">
 </head>
 <body>
     <div id="root"></div>
     <script type="module" src="./index.tsx"></script>
+<script type="module" src="/index.tsx"></script>
 </body>
 </html>
-<link rel="stylesheet" href="index.css">
-<script src="index.tsx" type="module"></script>
