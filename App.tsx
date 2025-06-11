@@ -199,8 +199,7 @@ const App: React.FC = () => {
         // 4. Full-width '【' followed by non-parentheses content, closed by ']' or '】'.
         // The [^()\[\]【】（）]* part ensures it matches content *without* any type of parentheses,
         // so innermost brackets are processed first in the loop.
-        // const parenthesesRegex = /\([^()\[\]【】（）]*[\)）]|（[^()\[\]【】（）]*[\)）]|\[[^()\[\]【】（）]*[\]】]|【[^()\[\]【】（）]*[\]】]/g;
-        const parenthesesRegex = /\([^()\[\]（）]*[\)）]|（[^()\[\]（）]*[\)）]|\[[^()\[\]（）]*[\]]|[^()\[\]（）]*[\]]/g;
+        const parenthesesRegex = /\([^()\[\]【】（）]*[\)）]|（[^()\[\]【】（）]*[\)）]|\[[^()\[\]【】（）]*[\]】]|【[^()\[\]【】（）]*[\]】]/g;
         
         do {
           tempText = modifiedText;
