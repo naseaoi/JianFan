@@ -190,11 +190,23 @@ const App: React.FC = () => {
   const removeParenthesesContent = () => {
     commonActionWrapper(
       (currentText) => {
-        // Regex to match only the parenthesis characters: ( ) （ ）
-        const parenthesesCharsRegex = /[()（）]/g;
-        return currentText.replace(parenthesesCharsRegex, '');
+        let newText = currentText;
+        let previousText;
+        // Regex for innermost English parentheses: \( [^()]*? \)
+        // Regex for innermost Chinese parentheses: （ [^（）]*? ）
+        // Need to escape parentheses for regex: \( and \)
+        const engParenRegex = /\([^()]*?\)/g;
+        const chnParenRegex = /\（[^（）]*?\）/g;
+
+        do {
+          previousText = newText;
+          newText = newText.replace(engParenRegex, '');
+          newText = newText.replace(chnParenRegex, '');
+        } while (newText !== previousText); // Keep removing until no more changes are made
+
+        return newText;
       },
-      '已去除中英文括号字符'
+      '已去除括号及其内容' // Updated message
     );
   };
 

@@ -11,8 +11,6 @@ interface MainTextAreaProps {
   lineCount: number;
 }
 
-const PARENTHESES_REGEX = /(\([^)]*\)|\[[^\]]*\]|{[^}]*}|（[^）]*）|【[^】]*】|｛[^｝]*｝)/g;
-
 // Function to generate HTML string with highlights
 function generateHighlightedHTML(text: string): string {
   if (text === null || text === undefined) {
@@ -26,30 +24,129 @@ function generateHighlightedHTML(text: string): string {
        .replace(/"/g, '&quot;')
        .replace(/'/g, '&#039;');
 
-  // Process line by line to correctly handle newlines with white-space: pre-wrap
+  const parenPairs = [
+    { open: '(', close: ')' }, { open: '[', close: ']' }, { open: '{', close: '}' },
+    { open: '（', close: '）' }, { open: '【', close: '】' }, { open: '｛', close: '｝' }
+  ];
+
   const lines = text.split('\n');
   const htmlLines = lines.map(line => {
-    if (line === '') return ''; // Preserve empty lines
+    if (line === '') return '';
 
-    let lineHtml = '';
-    let lastIndex = 0;
-    let match;
-    PARENTHESES_REGEX.lastIndex = 0; // Reset regex for each line
+    let overrideAndHighlightAll = false;
+    let openForBalanceCheck: string | null = null;
+    let closeForBalanceCheck: string | null = null;
 
-    while ((match = PARENTHESES_REGEX.exec(line)) !== null) {
-      if (match.index > lastIndex) {
-        lineHtml += escapeHTML(line.substring(lastIndex, match.index));
+    if (line.length > 0) {
+        for (const p of parenPairs) {
+            if (line[0] === p.open) {
+                openForBalanceCheck = p.open;
+                closeForBalanceCheck = p.close;
+                break;
+            }
+        }
+    }
+
+    if (openForBalanceCheck && closeForBalanceCheck && line.endsWith(closeForBalanceCheck)) {
+        // Line starts with a specific opening paren type and ends with its corresponding closing type.
+        // Check if this line is NOT perfectly balanced with respect to this outer pair.
+        let isLineBalanced = true;
+        let currentBalance = 0;
+        for (const char of line) {
+            if (char === openForBalanceCheck) {
+                currentBalance++;
+            } else if (char === closeForBalanceCheck) {
+                currentBalance--;
+            }
+            // Check for premature closing parenthesis related to the *specific pair* being tracked
+            if (currentBalance < 0 && char === closeForBalanceCheck) {
+                isLineBalanced = false;
+                break;
+            }
+        }
+        if (currentBalance !== 0) {
+            isLineBalanced = false;
+        }
+
+        if (!isLineBalanced) {
+            // If the line starts/ends with a matching pair but is not balanced internally
+            // (e.g., "（内容1（内容2）" or "（内容2）内容3）"), override to highlight the whole line.
+            overrideAndHighlightAll = true;
+        }
+    }
+
+    if (overrideAndHighlightAll) {
+        return `<span class="text-red-600 dark:text-red-500">${escapeHTML(line)}</span>`;
+    }
+
+    // If no override, proceed with the existing iterative logic for finding balanced pairs.
+    let iterLineHtml = '';
+    let iterCurrentIndex = 0;
+    
+    while (iterCurrentIndex < line.length) {
+      let firstOpenParenIndex = -1;
+      let openParenChar = '';
+      let closeParenChar = '';
+
+      // Find the earliest occurrence of any type of opening parenthesis from iterCurrentIndex
+      let searchIdx = iterCurrentIndex;
+      for (; searchIdx < line.length; searchIdx++) {
+        const char = line[searchIdx];
+        let found = false;
+        for (const pair of parenPairs) {
+          if (char === pair.open) {
+            firstOpenParenIndex = searchIdx;
+            openParenChar = pair.open;
+            closeParenChar = pair.close;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
       }
-      lineHtml += `<span class="text-red-600 dark:text-red-500">${escapeHTML(match[0])}</span>`;
-      lastIndex = PARENTHESES_REGEX.lastIndex;
+
+      if (firstOpenParenIndex === -1) {
+        // No more opening parentheses found in the rest of the line
+        iterLineHtml += escapeHTML(line.substring(iterCurrentIndex));
+        break; 
+      }
+
+      // Append text before this opening parenthesis
+      if (firstOpenParenIndex > iterCurrentIndex) {
+        iterLineHtml += escapeHTML(line.substring(iterCurrentIndex, firstOpenParenIndex));
+      }
+      
+      let balance = 0;
+      let endParenIndex = -1;
+
+      // Scan to find the matching closing parenthesis for the one at firstOpenParenIndex
+      for (let k = firstOpenParenIndex; k < line.length; k++) {
+        if (line[k] === openParenChar) {
+          balance++;
+        } else if (line[k] === closeParenChar) {
+          balance--;
+          if (balance === 0) {
+            endParenIndex = k;
+            break; 
+          }
+        }
+      }
+
+      if (endParenIndex !== -1) {
+        // Found a balanced pair
+        const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
+        iterLineHtml += `<span class="text-red-600 dark:text-red-500">${escapeHTML(parenContent)}</span>`;
+        iterCurrentIndex = endParenIndex + 1;
+      } else {
+        // Unbalanced opening parenthesis, treat the openParenChar as literal and continue
+        iterLineHtml += escapeHTML(line.substring(firstOpenParenIndex, firstOpenParenIndex + 1));
+        iterCurrentIndex = firstOpenParenIndex + 1;
+      }
     }
-    if (lastIndex < line.length) {
-      lineHtml += escapeHTML(line.substring(lastIndex));
-    }
-    return lineHtml;
+    return iterLineHtml;
   });
   
-  return htmlLines.join('\n'); // Join with \n, white-space: pre-wrap will render them
+  return htmlLines.join('\n');
 }
 
 
@@ -57,21 +154,17 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
   const contentEditableRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef<boolean>(false);
 
-  // Memoize HTML generation to avoid re-computation if `value` hasn't changed relevantly.
   const newHtmlToRender = useMemo(() => generateHighlightedHTML(value), [value]);
 
   useEffect(() => {
     if (contentEditableRef.current && newHtmlToRender !== contentEditableRef.current.innerHTML) {
-      // Preserve selection/caret
       const selection = window.getSelection();
       let savedSel: { start: number, end: number, direction: 'forward' | 'backward' | 'none' } | null = null;
 
       if (selection && selection.rangeCount > 0 && contentEditableRef.current.contains(selection.anchorNode)) {
-        // Check if focus is indeed within the contentEditable element
         if (document.activeElement === contentEditableRef.current) {
             const range = selection.getRangeAt(0);
             
-            // Calculate start and end offsets based on plain text length
             const preSelectionRange = document.createRange();
             preSelectionRange.selectNodeContents(contentEditableRef.current);
             preSelectionRange.setEnd(range.startContainer, range.startOffset);
@@ -82,7 +175,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
             const end = preSelectionRange.toString().length;
             
             let direction: 'forward' | 'backward' | 'none' = 'none';
-            if (selection.anchorNode) { // Check if anchorNode is not null
+            if (selection.anchorNode) { 
               const position = selection.anchorNode.compareDocumentPosition(selection.focusNode as Node);
               if (position === Node.DOCUMENT_POSITION_FOLLOWING || (position === 0 && selection.anchorOffset < selection.focusOffset)) {
                 direction = 'forward';
@@ -96,7 +189,6 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
 
       contentEditableRef.current.innerHTML = newHtmlToRender;
 
-      // Restore selection/caret
       if (savedSel && contentEditableRef.current && document.activeElement === contentEditableRef.current) {
         try {
             const newRange = document.createRange();
@@ -139,11 +231,11 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
             }
             if (endNode) {
                  newRange.setEnd(endNode, endOffsetVal);
-            } else if (startNode) { // If endNode wasn't found (e.g. selection was collapsed or at the very end)
-                newRange.setEnd(startNode, startOffsetVal); // Collapse to start
+            } else if (startNode) { 
+                newRange.setEnd(startNode, startOffsetVal); 
             }
             
-            if (startNode && selection) { // Only if we successfully found where to put the start of the range
+            if (startNode && selection) { 
                 selection.removeAllRanges();
                 selection.addRange(newRange);
                 if (savedSel.direction === 'backward' && selection.extend && endNode && startNode) {
@@ -160,7 +252,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
 
   const handleInputChange = (event: React.FormEvent<HTMLDivElement>) => {
     if (isComposingRef.current) {
-      return; // Don't update state during IME composition
+      return; 
     }
     const plainText = event.currentTarget.innerText;
     onChange(plainText);
@@ -172,7 +264,6 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
 
   const handleCompositionEnd = (event: React.CompositionEvent<HTMLDivElement>) => {
     isComposingRef.current = false;
-    // Ensure state is updated with the final composed text
     const plainText = event.currentTarget.innerText;
     onChange(plainText);
   };
