@@ -37,11 +37,10 @@ const App: React.FC = () => {
   const [history, setHistory] = useState<string[]>([]);
   const [notification, setNotification] = useState<NotificationState>({ message: '', show: false, key: 0 });
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme || 'light'));
-  const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false); 
+  const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
   const [customPunctuation, setCustomPunctuation] = useState<string>('。');
   const [isPortrait, setIsPortrait] = useState<boolean>(window.innerHeight > window.innerWidth);
-  
-  const appContainerRef = useRef<HTMLDivElement>(null);
+
   const openCCConverterRef = useRef<{
     cn2tw: (text: string) => string;
     tw2cn: (text: string) => string;
@@ -67,12 +66,15 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const checkOrientation = () => {
-      setIsPortrait(window.innerHeight > window.innerWidth);
+      // Avoid changing orientation if app is in its "fullscreen" (viewport-filling) mode
+      if (!isAppFullscreen) {
+        setIsPortrait(window.innerHeight > window.innerWidth);
+      }
     };
     window.addEventListener('resize', checkOrientation);
-    checkOrientation(); 
+    checkOrientation();
     return () => window.removeEventListener('resize', checkOrientation);
-  }, []);
+  }, [isAppFullscreen]); // Re-check orientation if fullscreen state changes, to restore correctly
 
   const showNotification = useCallback((message: string) => {
     setNotification(prev => ({ message, show: true, key: prev.key + 1 }));
@@ -121,7 +123,7 @@ const App: React.FC = () => {
     }
     updateText(converter(text), true, `已转为${to === 'tw' ? '繁体' : '简体'}`);
   };
-  
+
   const handleCopy = () => {
     if (!text) {
       showNotification("内容为空");
@@ -144,9 +146,40 @@ const App: React.FC = () => {
   };
 
   const handleRemoveParentheses = () => {
-    const newText = text.replace(/[（）()【】[\]｛｝{}]/g, '');
-    updateText(newText, true, '括号已去除');
+    const originalText = text;
+    if (!originalText.trim()) {
+      showNotification("内容为空");
+      return;
+    }
+
+    const parenPatterns = [
+      // Full-width parentheses (innermost, non-greedy)
+      /（[^（）]*?）/g,
+      /｛[^｛｝]*?｝/g,
+      /【[^【】]*?】/g,
+      // Half-width parentheses (innermost, non-greedy)
+      /\([^()]*?\)/g,
+      /\{[^{}]*?\}/g,
+      /\[[^[\]]*?\]/g,
+    ];
+
+    let newText = originalText;
+    let textChangedInIteration;
+
+    do {
+      textChangedInIteration = false;
+      for (const pattern of parenPatterns) {
+        const replacedText = newText.replace(pattern, '');
+        if (replacedText !== newText) {
+          newText = replacedText;
+          textChangedInIteration = true;
+        }
+      }
+    } while (textChangedInIteration); // Loop as long as changes are being made
+
+    updateText(newText, true, '括号及其内容已去除');
   };
+
 
   const handleRemoveChinese = () => {
     const newText = text.split('\n').filter(line => !/[\u4e00-\u9fa5]/.test(line)).join('\n');
@@ -157,24 +190,25 @@ const App: React.FC = () => {
     const newText = text
         .split('\n')
         .map(line => {
-            return line.replace(/([,.!?;"':。，、？！；‘’：“”])\s*/g, '$1\n').trim();
+            // Only split by specified punctuations: ，。？！,.?!
+            return line.replace(/([，。？！,.?!])\s*/g, '$1\n').trim();
         })
         .join('\n')
-        .replace(/\n{2,}/g, '\n'); 
+        .replace(/\n{2,}/g, '\n'); // Consolidate multiple newlines into one
     updateText(newText, true, '已自动换行');
   };
-  
+
   const handleToggleFullWidth = () => {
     const toFullWidth = (char: string) => {
       const code = char.charCodeAt(0);
       if (code > 32 && code < 127) return String.fromCharCode(code + 65248);
-      if (code === 32) return String.fromCharCode(12288); 
+      if (code === 32) return String.fromCharCode(12288);
       return char;
     };
     const toHalfWidth = (char: string) => {
       const code = char.charCodeAt(0);
       if (code > 65280 && code < 65375) return String.fromCharCode(code - 65248);
-      if (code === 12288) return String.fromCharCode(32); 
+      if (code === 12288) return String.fromCharCode(32);
       return char;
     };
     const hasHalfWidthPunct = /[!,.:;?]/.test(text);
@@ -186,7 +220,7 @@ const App: React.FC = () => {
     const newText = text.split('\n').filter(line => line.trim() !== '').join('\n');
     updateText(newText, true, '空行已去除');
   };
-  
+
   const handleApplyCustomPunctuation = () => {
     if (!customPunctuation.trim()) {
       showNotification('请输入有效的句末符号');
@@ -195,8 +229,8 @@ const App: React.FC = () => {
     const newText = text
       .split('\n')
       .map(line => {
-        line = line.trimEnd(); 
-        if (line === '') return ''; 
+        line = line.trimEnd();
+        if (line === '') return '';
         const endsWithPunctuation = /[.,;:?!。，；：？！]$/.test(line);
         return endsWithPunctuation ? line : line + customPunctuation;
       })
@@ -214,7 +248,6 @@ const App: React.FC = () => {
     updateText(newText, true, '句末标点已去除');
   };
 
-
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('theme', theme);
@@ -226,53 +259,33 @@ const App: React.FC = () => {
   };
 
   const toggleAppFullscreen = useCallback(() => {
-    if (!appContainerRef.current) return;
-
-    if (document.fullscreenElement === appContainerRef.current) {
-      document.exitFullscreen()
-        .catch(err => console.error(`Error attempting to exit full-screen mode: ${err.message} (${err.name})`));
-    } else if (!document.fullscreenElement) { 
-      appContainerRef.current.requestFullscreen()
-        .catch(err => console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`));
-    }
+    setIsAppFullscreen(prev => !prev);
   }, []);
 
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsAppFullscreen(document.fullscreenElement === appContainerRef.current);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    setIsAppFullscreen(document.fullscreenElement === appContainerRef.current);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
-  
   const charCount = text.length;
   const lineCount = text.split('\n').length;
 
-  let appContainerDynamicClasses = '';
+  let appContainerClasses = `flex flex-col overflow-hidden bg-white dark:bg-neutral-900 transition-all duration-300 ease-in-out`;
+
   if (isAppFullscreen) {
-    // When app is fullscreen, it should take over the screen.
-    // The Fullscreen API makes the element fill the viewport and be the top-most layer.
-    // We remove sizing/positioning constraints like aspect-ratio, max-width, shadow, rounded corners.
-    appContainerDynamicClasses = 'w-full h-full'; 
+    appContainerClasses += ' fixed inset-0 z-50 rounded-none shadow-none';
   } else {
-    appContainerDynamicClasses = isPortrait
-      ? 'w-full max-w-[min(90vw,512px)] aspect-[9/16] max-h-[90vh] shadow-2xl rounded-xl'
-      : 'w-full max-w-screen-xl aspect-[16/9] shadow-2xl rounded-xl';
+    appContainerClasses += ' relative rounded-xl shadow-2xl';
+    if (isPortrait) {
+      appContainerClasses += ' w-full max-w-[min(90vw,512px)] aspect-[9/16] max-h-[90vh]';
+    } else {
+      appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9]';
+    }
   }
 
-
   return (
-    <div 
-      ref={appContainerRef}
-      className={`flex flex-col overflow-hidden bg-white dark:bg-neutral-900 transition-colors duration-300 ease-in-out ${appContainerDynamicClasses}`}
-    >
+    <div className={appContainerClasses}>
       {/* Header */}
-      <header className="flex items-center justify-between p-3.5 border-b border-gray-200 dark:border-neutral-700/70 shadow-sm flex-shrink-0">
+      <header className="relative flex items-center justify-center p-3.5 border-b border-gray-200 dark:border-neutral-700/70 shadow-sm flex-shrink-0">
         <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">
           文本转换工具
         </h1>
-        <div className="flex items-center space-x-3">
+        <div className="absolute right-3.5 top-1/2 transform -translate-y-1/2 flex items-center space-x-3">
           <button
             onClick={toggleTheme}
             className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors"
@@ -284,8 +297,8 @@ const App: React.FC = () => {
           <button
             onClick={toggleAppFullscreen}
             className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors"
-            title={isAppFullscreen ? '退出全屏' : '应用全屏'}
-            aria-label={isAppFullscreen ? '退出全屏' : '应用全屏'}
+            title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
+            aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
           >
             {isAppFullscreen ? <FullscreenExitIcon /> : <FullscreenEnterIcon />}
           </button>
@@ -293,13 +306,13 @@ const App: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex flex-col flex-grow p-4 md:p-6 space-y-4 md:space-y-0 md:space-x-4 overflow-hidden min-h-0">
-        <div className="flex flex-col md:flex-row flex-grow w-full gap-4 min-h-0"> 
-          
-          <div className="flex-grow flex flex-col w-full md:w-3/5 order-2 md:order-1 min-h-0">
+      <main className={`flex flex-col flex-grow p-4 md:p-6 overflow-hidden min-h-0 ${isAppFullscreen ? 'space-y-4' : 'md:space-y-0 md:space-x-4'}`}>
+        <div className={`flex flex-grow w-full gap-4 min-h-0 ${isAppFullscreen ? 'flex-col' : 'flex-col md:flex-row'}`}>
+
+          <div className={`flex flex-col min-h-0 ${isAppFullscreen ? 'w-full flex-grow order-1' : 'w-full md:w-3/5 order-2 md:order-1 flex-grow'}`}>
             <MainTextArea
               value={text}
-              onChange={handleTextChange} 
+              onChange={handleTextChange}
               onCopy={handleCopy}
               onClear={handleClear}
               placeholder="输入文本..."
@@ -308,14 +321,14 @@ const App: React.FC = () => {
             />
           </div>
 
-          <div 
-            className="w-full md:w-2/5 order-1 md:order-2 bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow 
-                       custom-scrollbar overflow-y-auto 
-                       flex flex-col 
-                       min-h-[200px] 
-                       max-h-[45vh] 
-                       md:max-h-none 
-                       "
+          <div
+            className={`
+              bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col
+              ${isAppFullscreen
+                ? 'w-full order-2 flex-shrink-0' // Panel height based on content, no scroll
+                : 'w-full md:w-2/5 order-1 md:order-2 min-h-[200px] max-h-[45vh] md:max-h-none custom-scrollbar overflow-y-auto' // Original scrollable panel
+              }
+            `}
           >
             <ActionButtonsPanel
               onConvert={handleConvert}
@@ -342,4 +355,3 @@ const App: React.FC = () => {
 };
 
 export default App;
-    

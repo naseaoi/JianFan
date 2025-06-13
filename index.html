@@ -95,6 +95,11 @@
   html.dark .editable-div[contenteditable="true"]:empty::before {
     color: #718096; /* Tailwind gray-500 for dark mode */
   }
+
+  /* Style for PNG icons in dark mode */
+  html.dark .filterable-icon-img {
+    filter: invert(1) brightness(0.85); /* Makes black icons grey-white */
+  }
 </style>
 <script type="importmap">
 {

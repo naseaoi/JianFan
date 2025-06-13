@@ -1,5 +1,5 @@
 
-import React, { useRef, useEffect, useMemo } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 
 interface MainTextAreaProps {
   value: string;
@@ -10,6 +10,16 @@ interface MainTextAreaProps {
   charCount: number;
   lineCount: number;
 }
+
+// SVG Icons for Copy and Clear
+const CopyIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <img src="https://cdn-icons-png.flaticon.com/128/9321/9321839.png" alt="Copy icon" className={`${className} filterable-icon-img`} />
+);
+
+const TrashIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <img src="https://cdn-icons-png.flaticon.com/512/7078/7078826.png" alt="Clear icon" className={`${className} filterable-icon-img`} />
+);
+
 
 // Function to generate HTML string with highlights
 function generateHighlightedHTML(text: string): string {
@@ -48,8 +58,6 @@ function generateHighlightedHTML(text: string): string {
     }
 
     if (openForBalanceCheck && closeForBalanceCheck && line.endsWith(closeForBalanceCheck)) {
-        // Line starts with a specific opening paren type and ends with its corresponding closing type.
-        // Check if this line is NOT perfectly balanced with respect to this outer pair.
         let isLineBalanced = true;
         let currentBalance = 0;
         for (const char of line) {
@@ -58,7 +66,6 @@ function generateHighlightedHTML(text: string): string {
             } else if (char === closeForBalanceCheck) {
                 currentBalance--;
             }
-            // Check for premature closing parenthesis related to the *specific pair* being tracked
             if (currentBalance < 0 && char === closeForBalanceCheck) {
                 isLineBalanced = false;
                 break;
@@ -69,8 +76,6 @@ function generateHighlightedHTML(text: string): string {
         }
 
         if (!isLineBalanced) {
-            // If the line starts/ends with a matching pair but is not balanced internally
-            // (e.g., "（内容1（内容2）" or "（内容2）内容3）"), override to highlight the whole line.
             overrideAndHighlightAll = true;
         }
     }
@@ -79,7 +84,6 @@ function generateHighlightedHTML(text: string): string {
         return `<span class="text-red-600 dark:text-red-500">${escapeHTML(line)}</span>`;
     }
 
-    // If no override, proceed with the existing iterative logic for finding balanced pairs.
     let iterLineHtml = '';
     let iterCurrentIndex = 0;
     
@@ -88,7 +92,6 @@ function generateHighlightedHTML(text: string): string {
       let openParenChar = '';
       let closeParenChar = '';
 
-      // Find the earliest occurrence of any type of opening parenthesis from iterCurrentIndex
       let searchIdx = iterCurrentIndex;
       for (; searchIdx < line.length; searchIdx++) {
         const char = line[searchIdx];
@@ -106,12 +109,10 @@ function generateHighlightedHTML(text: string): string {
       }
 
       if (firstOpenParenIndex === -1) {
-        // No more opening parentheses found in the rest of the line
         iterLineHtml += escapeHTML(line.substring(iterCurrentIndex));
         break; 
       }
 
-      // Append text before this opening parenthesis
       if (firstOpenParenIndex > iterCurrentIndex) {
         iterLineHtml += escapeHTML(line.substring(iterCurrentIndex, firstOpenParenIndex));
       }
@@ -119,7 +120,6 @@ function generateHighlightedHTML(text: string): string {
       let balance = 0;
       let endParenIndex = -1;
 
-      // Scan to find the matching closing parenthesis for the one at firstOpenParenIndex
       for (let k = firstOpenParenIndex; k < line.length; k++) {
         if (line[k] === openParenChar) {
           balance++;
@@ -133,12 +133,10 @@ function generateHighlightedHTML(text: string): string {
       }
 
       if (endParenIndex !== -1) {
-        // Found a balanced pair
         const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
         iterLineHtml += `<span class="text-red-600 dark:text-red-500">${escapeHTML(parenContent)}</span>`;
         iterCurrentIndex = endParenIndex + 1;
       } else {
-        // Unbalanced opening parenthesis, treat the openParenChar as literal and continue
         iterLineHtml += escapeHTML(line.substring(firstOpenParenIndex, firstOpenParenIndex + 1));
         iterCurrentIndex = firstOpenParenIndex + 1;
       }
@@ -153,6 +151,7 @@ function generateHighlightedHTML(text: string): string {
 const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, onClear, placeholder, charCount, lineCount }) => {
   const contentEditableRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef<boolean>(false);
+  const [isHovering, setIsHovering] = useState(false);
 
   const newHtmlToRender = useMemo(() => generateHighlightedHTML(value), [value]);
 
@@ -271,7 +270,11 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
   const currentPlaceholder = placeholder || "请输入文本...";
 
   return (
-    <div className="relative flex-grow w-full flex flex-col min-h-0">
+    <div 
+      className="relative flex-grow w-full flex flex-col min-h-0"
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
+    >
       <div
         ref={contentEditableRef}
         contentEditable={true}
@@ -287,26 +290,28 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
         aria-label="文本输入区域"
         aria-describedby="text-stats"
       />
-      <div className="absolute top-3 right-3 flex flex-col space-y-2">
-        <button
-          onClick={onCopy}
-          className="px-2 py-1 text-xs bg-sky-100 hover:bg-sky-200 dark:bg-sky-400/70 dark:hover:bg-sky-300/70 text-sky-700 dark:text-sky-900 rounded shadow-sm active:bg-sky-300 transition-colors duration-150"
-          title="复制文本"
-          aria-label="复制文本"
-          disabled={!value} 
-        >
-          复制
-        </button>
-        <button
-          onClick={onClear}
-          className="px-2 py-1 text-xs bg-rose-100 hover:bg-rose-200 dark:bg-rose-400/70 dark:hover:bg-rose-300/70 text-rose-700 dark:text-rose-900 rounded shadow-sm active:bg-rose-300 transition-colors duration-150"
-          title="清空文本"
-          aria-label="清空文本"
-          disabled={!value} 
-        >
-          清空
-        </button>
-      </div>
+      {isHovering && (
+        <div className="absolute top-3 right-3 flex flex-col space-y-1.5 transition-opacity duration-200">
+          <button
+            onClick={onCopy}
+            className="p-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-neutral-600 dark:hover:bg-neutral-500 text-gray-700 dark:text-neutral-200 rounded shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            title="复制文本"
+            aria-label="复制文本"
+            disabled={!value} 
+          >
+            <CopyIcon className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onClear}
+            className="p-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-neutral-600 dark:hover:bg-neutral-500 text-gray-700 dark:text-neutral-200 rounded shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            title="清空文本"
+            aria-label="清空文本"
+            disabled={!value} 
+          >
+            <TrashIcon className="w-4 h-4" />
+          </button>
+        </div>
+      )}
       <div
         id="text-stats"
         className="absolute bottom-3 right-3 px-2 py-1 bg-gray-200/50 dark:bg-neutral-700/60 text-gray-600 dark:text-neutral-300 text-xs rounded-md pointer-events-none"

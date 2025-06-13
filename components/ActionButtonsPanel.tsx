@@ -6,7 +6,7 @@ interface ActionButtonsPanelProps {
   onConvert: (from: string, to: string) => void;
   onRemoveParentheses: () => void;
   onRemoveChinese: () => void;
-  onAutoWrapLines: () => void; 
+  onAutoWrapLines: () => void;
   onToggleFullWidth: () => void;
   onUndo: () => void;
   canUndo: boolean;
@@ -32,7 +32,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onRemoveEndOfLinePunctuation,
 }) => {
   return (
-    <div className="flex flex-col space-y-3.5 h-full">
+    <div className="flex flex-col space-y-3.5"> {/* Removed h-full */}
       <div>
         <h3 className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mb-2">常规转换</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -56,7 +56,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
           <ActionButton onClick={onRemoveEndOfLinePunctuation} label="去除句末符号" colorScheme="red" />
         </div>
       </div>
-      
+
       <div className="mt-3 pt-3 border-t border-gray-200 dark:border-neutral-700 border-dashed">
         <h3 className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mb-2">格式化</h3>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -68,10 +68,10 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             className="flex-grow p-2.5 border border-gray-300 dark:border-neutral-600 rounded-md bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 text-sm h-[42px]"
             aria-label="自定义句末符号输入框"
           />
-          <ActionButton 
-            onClick={onApplyCustomPunctuation} 
-            label="句末标点" 
-            colorScheme="theme" 
+          <ActionButton
+            onClick={onApplyCustomPunctuation}
+            label="句末标点"
+            colorScheme="theme"
             className="flex-shrink-0 min-w-0 w-full sm:w-auto" // Full width on mobile, auto on sm+
             title="为每行末尾添加指定标点 (若无)"
           />
@@ -86,4 +86,3 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
 };
 
 export default ActionButtonsPanel;
-    
