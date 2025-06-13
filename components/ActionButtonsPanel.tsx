@@ -4,9 +4,9 @@ import ActionButton from './ActionButton';
 
 interface ActionButtonsPanelProps {
   onConvert: (from: string, to: string) => void;
-  onRemoveParentheses: () => void; // Prop name kept, maps to removeParenthesesContent
-  onRemoveChinese: () => void; // Prop name kept, maps to removeChineseLines
-  onInsertUppercaseNumbers: () => void;
+  onRemoveParentheses: () => void;
+  onRemoveChinese: () => void;
+  onAutoWrapLines: () => void; // Changed from onInsertUppercaseNumbers
   onToggleFullWidth: () => void;
   onUndo: () => void;
   canUndo: boolean;
@@ -14,13 +14,14 @@ interface ActionButtonsPanelProps {
   onApplyCustomPunctuation: () => void;
   customPunctuation: string;
   onCustomPunctuationChange: (value: string) => void;
+  onRemoveEndOfLinePunctuation: () => void; // Added new prop
 }
 
 const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onConvert,
   onRemoveParentheses,
   onRemoveChinese,
-  onInsertUppercaseNumbers,
+  onAutoWrapLines, // Changed from onInsertUppercaseNumbers
   onToggleFullWidth,
   onUndo,
   canUndo,
@@ -28,6 +29,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onApplyCustomPunctuation,
   customPunctuation,
   onCustomPunctuationChange,
+  onRemoveEndOfLinePunctuation, // Added new prop
 }) => {
   return (
     <div className="flex flex-col space-y-3.5 h-full">
@@ -38,7 +40,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
           <ActionButton onClick={() => onConvert('tw', 'cn')} label="转为简体" colorScheme="blue" />
         </div>
         <div className="grid grid-cols-2 gap-3 mt-3">
-          <ActionButton onClick={onInsertUppercaseNumbers} label="大写数字" colorScheme="green" />
+          <ActionButton onClick={onAutoWrapLines} label="自动换行" colorScheme="green" /> {/* Changed label and onClick */}
           <ActionButton onClick={onToggleFullWidth} label="全/半角" colorScheme="green" />
         </div>
       </div>
@@ -49,8 +51,9 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
           <ActionButton onClick={onRemoveParentheses} label="去除括号" colorScheme="red" />
           <ActionButton onClick={onRemoveChinese} label="去除中文行" colorScheme="red" />
         </div>
-         <div className="grid grid-cols-1 gap-3 mt-3">
+         <div className="grid grid-cols-2 gap-3 mt-3"> {/* Changed to grid-cols-2 */}
           <ActionButton onClick={onRemoveEmptyLines} label="去除空行" colorScheme="red" />
+          <ActionButton onClick={onRemoveEndOfLinePunctuation} label="去除句末符号" colorScheme="red" /> {/* New button */}
         </div>
       </div>
       
@@ -62,14 +65,14 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             value={customPunctuation}
             onChange={(e) => onCustomPunctuationChange(e.target.value)}
             placeholder="输入符号"
-            className="flex-grow p-2.5 border border-gray-300 dark:border-neutral-600 rounded-md bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 text-sm h-[42px]" // Matched height with ActionButton approx
+            className="flex-grow p-2.5 border border-gray-300 dark:border-neutral-600 rounded-md bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 text-sm h-[42px]"
             aria-label="自定义句末符号输入框"
           />
           <ActionButton 
             onClick={onApplyCustomPunctuation} 
             label="句末标点" 
             colorScheme="theme" 
-            className="flex-shrink-0 min-w-0" // Allow shrinking, adjust label or add icon if too long
+            className="flex-shrink-0 min-w-0"
             title="为每行末尾添加指定标点 (若无)"
           />
         </div>
