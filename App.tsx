@@ -36,9 +36,10 @@ const App: React.FC = () => {
   const [text, setText] = useState<string>('');
   const [history, setHistory] = useState<string[]>([]);
   const [notification, setNotification] = useState<NotificationState>({ message: '', show: false, key: 0 });
-  const [theme, setTheme] = useState<Theme>(localStorage.getItem('theme') as Theme || 'light');
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(document.fullscreenElement !== null);
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme || 'light'));
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false); // Initialized to false, effect updates
   const [customPunctuation, setCustomPunctuation] = useState<string>('。');
+  
   const openCCConverterRef = useRef<{
     cn2tw: (text: string) => string;
     tw2cn: (text: string) => string;
@@ -46,117 +47,166 @@ const App: React.FC = () => {
 
   useEffect(() => {
     if (window.OpenCC) {
-      openCCConverterRef.current = {
-        cn2tw: window.OpenCC.Converter({ from: 'cn', to: 'twp' }), // twp for Taiwan Standard
-        tw2cn: window.OpenCC.Converter({ from: 'twp', to: 'cn' }),
-      };
+      try {
+        openCCConverterRef.current = {
+          cn2tw: window.OpenCC.Converter({ from: 'cn', to: 'twp' }),
+          tw2cn: window.OpenCC.Converter({ from: 'twp', to: 'cn' }),
+        };
+      } catch (error) {
+        console.error("Error initializing OpenCC:", error);
+        showNotification("繁简转换库加载失败");
+      }
     } else {
       console.warn("OpenCC library not found. Conversion features will be unavailable.");
+       showNotification("OpenCC库未找到");
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const showNotification = useCallback((message: string) => {
     setNotification(prev => ({ message, show: true, key: prev.key + 1 }));
   }, []);
 
-  const addToHistory = useCallback((newText: string) => {
-    // Only add to history if the text actually changed
-    if (newText !== text) {
-      setHistory(prev => [...prev, text]); // Save current text before update
-      setText(newText);
-    }
-  }, [text]);
-
-  const handleTextChange = useCallback((newText: string) => {
-    setText(newText); // Direct update, history is managed by operations
+  const dismissNotification = useCallback(() => {
+    setNotification(prev => ({ ...prev, show: false }));
   }, []);
 
-  const undo = useCallback(() => {
+  const updateText = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {
+    if (text !== newText) {
+      setHistory(prev => [...prev, text]);
+      setText(newText);
+      if (showNotif) {
+        showNotification(notifMessage || '操作完成');
+      }
+    } else if (showNotif) {
+      showNotification('内容无变化');
+    }
+  }, [text, showNotification]);
+
+  const handleTextChange = (newText: string) => {
+    // No history push on direct typing, only from actions
+    setText(newText);
+  };
+
+  const handleUndo = () => {
     if (history.length > 0) {
       const previousText = history[history.length - 1];
-      setText(previousText);
       setHistory(prev => prev.slice(0, -1));
+      setText(previousText);
       showNotification('已撤销');
+    } else {
+      showNotification('没有可撤销的操作');
     }
-  }, [history, showNotification]);
+  };
 
-  const convertText = useCallback((from: string, to: string) => {
+  const handleConvert = (from: string, to: string) => {
     if (!openCCConverterRef.current) {
-        showNotification("OpenCC 转换器未加载!");
-        return;
-    }
-    const converter = from === 'cn' ? openCCConverterRef.current.cn2tw : openCCConverterRef.current.tw2cn;
-    const convertedText = converter(text);
-    addToHistory(convertedText);
-    showNotification(from === 'cn' ? '已转为繁体' : '已转为简体');
-  }, [text, addToHistory, showNotification]);
-
-  const removeParentheses = useCallback(() => {
-    const newText = text.replace(/[（）()\[\]【】{}｛｝]/g, '');
-    addToHistory(newText);
-    showNotification('括号已移除');
-  }, [text, addToHistory, showNotification]);
-
-  const removeChinese = useCallback(() => {
-    const newText = text.split('\n').filter(line => !/[\u4e00-\u9fa5]/.test(line)).join('\n');
-    addToHistory(newText);
-    showNotification('中文行已移除');
-  }, [text, addToHistory, showNotification]);
-
-  const autoWrapLines = useCallback(() => {
-    const punctuation = /([，。！？,.!?])(?!\n|$)/g; // Added lookahead for existing newlines or end of string
-    const newText = text.replace(punctuation, '$1\n');
-    addToHistory(newText);
-    showNotification('已自动换行');
-  }, [text, addToHistory, showNotification]);
-
-
-  const toggleFullWidth = useCallback(() => {
-    const newText = text.replace(/[\uff01-\uff5e]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xFEE0))
-                        .replace(/[!-~]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0xFEE0));
-    addToHistory(newText);
-    showNotification('全/半角已切换');
-  }, [text, addToHistory, showNotification]);
-
-  const removeEmptyLines = useCallback(() => {
-    const newText = text.split('\n').filter(line => line.trim() !== '').join('\n');
-    addToHistory(newText);
-    showNotification('空行已去除');
-  }, [text, addToHistory, showNotification]);
-
-  const applyCustomPunctuation = useCallback(() => {
-    if (!customPunctuation.trim()) {
-      showNotification('请输入自定义标点');
+      showNotification("转换功能不可用");
       return;
     }
-    const lines = text.split('\n');
-    const newText = lines.map(line => {
-      const trimmedLine = line.trimEnd();
-      if (trimmedLine === '') return ''; // Keep empty lines as they are
-      // Avoid adding if the line already ends with any common punctuation or the custom one
-      if (/[，。！？,.!?]$/.test(trimmedLine) || trimmedLine.endsWith(customPunctuation)) {
-        return line; // Return original line to preserve original spacing if needed
-      }
-      return trimmedLine + customPunctuation;
-    }).join('\n');
-    addToHistory(newText);
-    showNotification(`已添加句末标点 "${customPunctuation}"`);
-  }, [text, customPunctuation, addToHistory, showNotification]);
+    const converter = from === 'cn' ? openCCConverterRef.current.cn2tw : openCCConverterRef.current.tw2cn;
+    if (!text.trim()) {
+        showNotification("请输入文本后再转换");
+        return;
+    }
+    updateText(converter(text), true, `已转为${to === 'tw' ? '繁体' : '简体'}`);
+  };
+  
+  const handleCopy = () => {
+    if (!text) {
+      showNotification("内容为空");
+      return;
+    }
+    navigator.clipboard.writeText(text)
+      .then(() => showNotification('已复制到剪贴板'))
+      .catch(err => {
+        console.error('Failed to copy: ', err);
+        showNotification('复制失败');
+      });
+  };
 
-  const removeEndOfLinePunctuation = useCallback(() => {
-    const lines = text.split('\n');
-    const newText = lines.map(line => {
-      let trimmedLine = line.trimEnd(); // Remove trailing spaces first
-      // Regex to match one or more common punctuation marks at the end of the string
-      const punctuationRegex = /[.,;:!?。，；：！？]$/;
-      while (punctuationRegex.test(trimmedLine)) {
-        trimmedLine = trimmedLine.slice(0, -1);
-      }
-      return trimmedLine.trimEnd(); // Trim again in case removing symbols revealed new spaces
-    }).join('\n');
-    addToHistory(newText);
-    showNotification('已去除句末符号');
-  }, [text, addToHistory, showNotification]);
+  const handleClear = () => {
+    if (!text) {
+        showNotification("内容已为空");
+        return;
+    }
+    updateText('', true, '已清空');
+  };
+
+  const handleRemoveParentheses = () => {
+    const newText = text.replace(/[（）()【】[\]｛｝{}]/g, '');
+    updateText(newText, true, '括号已去除');
+  };
+
+  const handleRemoveChinese = () => {
+    const newText = text.split('\n').filter(line => !/[\u4e00-\u9fa5]/.test(line)).join('\n');
+    updateText(newText, true, '中文行已去除');
+  };
+
+  const handleAutoWrapLines = () => {
+    const newText = text
+        .split('\n')
+        .map(line => {
+            // Updated regex to handle various punctuations and preserve them
+            return line.replace(/([,.!?;"':。，、？！；‘’：“”])\s*/g, '$1\n').trim();
+        })
+        .join('\n')
+        .replace(/\n{2,}/g, '\n'); // Remove multiple newlines created
+    updateText(newText, true, '已自动换行');
+  };
+  
+  const handleToggleFullWidth = () => {
+    const toFullWidth = (char: string) => {
+      const code = char.charCodeAt(0);
+      if (code > 32 && code < 127) return String.fromCharCode(code + 65248);
+      if (code === 32) return String.fromCharCode(12288); // Space
+      return char;
+    };
+    const toHalfWidth = (char: string) => {
+      const code = char.charCodeAt(0);
+      if (code > 65280 && code < 65375) return String.fromCharCode(code - 65248);
+      if (code === 12288) return String.fromCharCode(32); // Space
+      return char;
+    };
+    // Basic check: if some common half-width punctuation exists, convert to full. Otherwise, to half.
+    const hasHalfWidthPunct = /[!,.:;?]/.test(text);
+    const newText = Array.from(text).map(hasHalfWidthPunct ? toFullWidth : toHalfWidth).join('');
+    updateText(newText, true, `已转换为${hasHalfWidthPunct ? '全角' : '半角'}`);
+  };
+
+  const handleRemoveEmptyLines = () => {
+    const newText = text.split('\n').filter(line => line.trim() !== '').join('\n');
+    updateText(newText, true, '空行已去除');
+  };
+  
+  const handleApplyCustomPunctuation = () => {
+    if (!customPunctuation.trim()) {
+      showNotification('请输入有效的句末符号');
+      return;
+    }
+    const newText = text
+      .split('\n')
+      .map(line => {
+        line = line.trimEnd(); // Trim trailing spaces before checking/adding punctuation
+        if (line === '') return ''; // Keep empty lines as they are
+        // Regex to check if the line ends with any common punctuation
+        const endsWithPunctuation = /[.,;:?!。，；：？！]$/.test(line);
+        return endsWithPunctuation ? line : line + customPunctuation;
+      })
+      .join('\n');
+    updateText(newText, true, `句末符号 (${customPunctuation}) 已应用`);
+  };
+
+  const handleRemoveEndOfLinePunctuation = () => {
+    const newText = text
+      .split('\n')
+      .map(line => {
+        // More comprehensive list of punctuations including Chinese and English ones
+        return line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, '');
+      })
+      .join('\n');
+    updateText(newText, true, '句末标点已去除');
+  };
 
 
   useEffect(() => {
@@ -164,100 +214,103 @@ const App: React.FC = () => {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  const toggleTheme = useCallback(() => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
-  }, []);
+  const toggleTheme = () => {
+    setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+    showNotification(`主题切换为 ${theme === 'light' ? '深色' : '浅色'}`);
+  };
 
-  const toggleFullscreen = useCallback(async () => {
+  const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
-      try {
-        await document.documentElement.requestFullscreen();
-      } catch (err) {
-        console.error("Fullscreen request failed:", err);
-        showNotification("进入全屏失败");
-      }
+      document.documentElement.requestFullscreen()
+        .catch(err => console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`));
     } else {
       if (document.exitFullscreen) {
-        try {
-          await document.exitFullscreen();
-        } catch (err) {
-          console.error("Exit fullscreen failed:", err);
-          showNotification("退出全屏失败");
-        }
+        document.exitFullscreen();
       }
     }
-  }, [showNotification]);
+  }, []);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(document.fullscreenElement !== null);
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
+    // Initial check
+    setIsFullscreen(document.fullscreenElement !== null);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
-
+  
   const charCount = text.length;
   const lineCount = text.split('\n').length;
 
+
   return (
-    <div className="flex flex-col h-screen bg-gray-100 dark:bg-neutral-900 transition-colors duration-300 ease-in-out">
-      <header className="p-3 bg-white dark:bg-neutral-850 shadow-md flex justify-between items-center transition-colors duration-300 ease-in-out">
-        <div className="flex items-center">
-          <img src="https://cdn-icons-png.flaticon.com/128/8417/8417157.png" alt="App Logo" className="w-8 h-8 mr-3" />
-          <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">文本转换工具</h1>
-        </div>
+    <div className="flex flex-col h-screen bg-gray-100 dark:bg-neutral-850 transition-colors duration-300 ease-in-out">
+      {/* Header */}
+      <header className="flex items-center justify-between p-3.5 border-b border-gray-200 dark:border-neutral-700/70 shadow-sm flex-shrink-0">
+        <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">
+          文本转换工具
+        </h1>
         <div className="flex items-center space-x-3">
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors duration-150"
-            aria-label={theme === 'light' ? "切换到深色模式" : "切换到浅色模式"}
-            title={theme === 'light' ? "切换到深色模式" : "切换到浅色模式"}
+            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors"
+            title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
+            aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
           >
             {theme === 'light' ? <MoonIcon /> : <SunIcon />}
           </button>
           <button
             onClick={toggleFullscreen}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors duration-150"
-            aria-label={isFullscreen ? "退出全屏" : "进入全屏"}
-            title={isFullscreen ? "退出全屏" : "进入全屏"}
+            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors"
+            title={isFullscreen ? '退出全屏' : '进入全屏'}
+            aria-label={isFullscreen ? '退出全屏' : '进入全屏'}
           >
             {isFullscreen ? <FullscreenExitIcon /> : <FullscreenEnterIcon />}
           </button>
         </div>
       </header>
 
-      <main className="flex-grow flex flex-col md:flex-row p-4 gap-4 overflow-hidden min-h-0"> {/* Ensure min-h-0 for flex children */}
-        <div className="flex-grow md:w-3/5 min-w-0"> {/* Ensure min-w-0 */}
-          <MainTextArea
-            value={text}
-            onChange={handleTextChange}
-            onCopy={() => { navigator.clipboard.writeText(text); showNotification('已复制到剪贴板'); }}
-            onClear={() => { if (text) { addToHistory(''); showNotification('文本已清空');} }}
-            placeholder="在此输入或粘贴文本..."
-            charCount={charCount}
-            lineCount={lineCount}
-          />
+      {/* Main Content Area */}
+      <main className="flex flex-col flex-grow p-4 md:p-6 space-y-4 md:space-y-0 md:space-x-4 overflow-hidden">
+        <div className="flex flex-col md:flex-row flex-grow w-full gap-4 min-h-0"> {/* This div splits into text area and action buttons panel */}
+          
+          {/* Text Area Column */}
+          <div className="flex-grow flex flex-col w-full md:w-3/5 order-2 md:order-1 min-h-0">
+            <MainTextArea
+              value={text}
+              onChange={handleTextChange} // Changed to direct state update
+              onCopy={handleCopy}
+              onClear={handleClear}
+              placeholder="输入文本..."
+              charCount={charCount}
+              lineCount={lineCount}
+            />
+          </div>
+
+          {/* Action Buttons Column */}
+          <div className="w-full md:w-2/5 order-1 md:order-2 bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow custom-scrollbar overflow-y-auto min-h-0 max-h-[calc(100vh-200px)] md:max-h-none"> {/* Added min-h-0 and max-height for mobile scroll */}
+            <ActionButtonsPanel
+              onConvert={handleConvert}
+              onRemoveParentheses={handleRemoveParentheses}
+              onRemoveChinese={handleRemoveChinese}
+              onAutoWrapLines={handleAutoWrapLines}
+              onToggleFullWidth={handleToggleFullWidth}
+              onUndo={handleUndo}
+              canUndo={history.length > 0}
+              onRemoveEmptyLines={handleRemoveEmptyLines}
+              onApplyCustomPunctuation={handleApplyCustomPunctuation}
+              customPunctuation={customPunctuation}
+              onCustomPunctuationChange={setCustomPunctuation}
+              onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
+            />
+          </div>
         </div>
-        <aside className="md:w-2/5 lg:w-1/4 xl:w-1/5 bg-white dark:bg-neutral-850 p-4 rounded-lg shadow-lg overflow-y-auto custom-scrollbar transition-colors duration-300 ease-in-out">
-          <ActionButtonsPanel
-            onConvert={convertText}
-            onRemoveParentheses={removeParentheses}
-            onRemoveChinese={removeChinese}
-            onAutoWrapLines={autoWrapLines}
-            onToggleFullWidth={toggleFullWidth}
-            onUndo={undo}
-            canUndo={history.length > 0}
-            onRemoveEmptyLines={removeEmptyLines}
-            onApplyCustomPunctuation={applyCustomPunctuation}
-            customPunctuation={customPunctuation}
-            onCustomPunctuationChange={setCustomPunctuation}
-            onRemoveEndOfLinePunctuation={removeEndOfLinePunctuation}
-          />
-        </aside>
       </main>
-      
+
+      {/* Footer & Notifications */}
       <FooterInfo />
-      <NotificationToast notification={notification} onDismiss={() => setNotification(prev => ({ ...prev, show: false }))} />
+      <NotificationToast notification={notification} onDismiss={dismissNotification} />
     </div>
   );
 };
