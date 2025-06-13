@@ -39,7 +39,7 @@ const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme || 'light'));
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
   const [customPunctuation, setCustomPunctuation] = useState<string>('。');
-  const [isPortrait, setIsPortrait] = useState<boolean>(window.innerHeight > window.innerWidth);
+  const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
 
   const openCCConverterRef = useRef<{
     cn2tw: (text: string) => string;
@@ -66,15 +66,12 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const checkOrientation = () => {
-      // Avoid changing orientation if app is in its "fullscreen" (viewport-filling) mode
-      if (!isAppFullscreen) {
-        setIsPortrait(window.innerHeight > window.innerWidth);
-      }
+      setIsPortrait(window.innerHeight > window.innerWidth);
     };
     window.addEventListener('resize', checkOrientation);
-    checkOrientation();
+    checkOrientation(); // Initial check
     return () => window.removeEventListener('resize', checkOrientation);
-  }, [isAppFullscreen]); // Re-check orientation if fullscreen state changes, to restore correctly
+  }, []);
 
   const showNotification = useCallback((message: string) => {
     setNotification(prev => ({ message, show: true, key: prev.key + 1 }));
@@ -153,19 +150,11 @@ const App: React.FC = () => {
     }
 
     const parenPatterns = [
-      // Full-width parentheses (innermost, non-greedy)
-      /（[^（）]*?）/g,
-      /｛[^｛｝]*?｝/g,
-      /【[^【】]*?】/g,
-      // Half-width parentheses (innermost, non-greedy)
-      /\([^()]*?\)/g,
-      /\{[^{}]*?\}/g,
-      /\[[^[\]]*?\]/g,
+      /（[^（）]*?）/g, /｛[^｛｝]*?｝/g, /【[^【】]*?】/g,
+      /\([^()]*?\)/g, /\{[^{}]*?\}/g, /\[[^[\]]*?\]/g,
     ];
-
     let newText = originalText;
     let textChangedInIteration;
-
     do {
       textChangedInIteration = false;
       for (const pattern of parenPatterns) {
@@ -175,11 +164,9 @@ const App: React.FC = () => {
           textChangedInIteration = true;
         }
       }
-    } while (textChangedInIteration); // Loop as long as changes are being made
-
+    } while (textChangedInIteration);
     updateText(newText, true, '括号及其内容已去除');
   };
-
 
   const handleRemoveChinese = () => {
     const newText = text.split('\n').filter(line => !/[\u4e00-\u9fa5]/.test(line)).join('\n');
@@ -189,12 +176,9 @@ const App: React.FC = () => {
   const handleAutoWrapLines = () => {
     const newText = text
         .split('\n')
-        .map(line => {
-            // Only split by specified punctuations: ，。？！,.?!
-            return line.replace(/([，。？！,.?!])\s*/g, '$1\n').trim();
-        })
+        .map(line => line.replace(/([，。？！,.?!])\s*/g, '$1\n').trim())
         .join('\n')
-        .replace(/\n{2,}/g, '\n'); // Consolidate multiple newlines into one
+        .replace(/\n{2,}/g, '\n');
     updateText(newText, true, '已自动换行');
   };
 
@@ -241,9 +225,7 @@ const App: React.FC = () => {
   const handleRemoveEndOfLinePunctuation = () => {
     const newText = text
       .split('\n')
-      .map(line => {
-        return line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, '');
-      })
+      .map(line => line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, ''))
       .join('\n');
     updateText(newText, true, '句末标点已去除');
   };
@@ -266,17 +248,22 @@ const App: React.FC = () => {
   const lineCount = text.split('\n').length;
 
   let appContainerClasses = `flex flex-col overflow-hidden bg-white dark:bg-neutral-900 transition-all duration-300 ease-in-out`;
-
   if (isAppFullscreen) {
     appContainerClasses += ' fixed inset-0 z-50 rounded-none shadow-none';
   } else {
-    appContainerClasses += ' relative rounded-xl shadow-2xl';
+    appContainerClasses += ' relative rounded-xl shadow-lg'; // Reduced shadow
     if (isPortrait) {
       appContainerClasses += ' w-full max-w-[min(90vw,512px)] aspect-[9/16] max-h-[90vh]';
     } else {
-      appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9]';
+      appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9]'; 
     }
   }
+
+  const isMobileOrPortraitLayout = isPortrait || (typeof window !== 'undefined' && window.innerWidth < 768);
+
+  const mainContentLayoutClasses = isMobileOrPortraitLayout
+    ? 'flex-col space-y-4' // Vertical for mobile/portrait (fullscreen or not)
+    : 'flex-row space-x-4'; // Horizontal for wider landscape (fullscreen or not)
 
   return (
     <div className={appContainerClasses}>
@@ -306,45 +293,46 @@ const App: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className={`flex flex-col flex-grow p-4 md:p-6 overflow-hidden min-h-0 ${isAppFullscreen ? 'space-y-4' : 'md:space-y-0 md:space-x-4'}`}>
-        <div className={`flex flex-grow w-full gap-4 min-h-0 ${isAppFullscreen ? 'flex-col' : 'flex-col md:flex-row'}`}>
+      <main className={`
+        flex flex-grow p-4 md:p-6 overflow-hidden min-h-0
+        ${mainContentLayoutClasses}
+      `}>
+        {/* MainTextArea Container */}
+        <div className={`
+          flex flex-col min-h-0 order-1 flex-grow
+          ${isMobileOrPortraitLayout ? 'w-full' : 'w-3/5'}
+        `}>
+          <MainTextArea
+            value={text}
+            onChange={handleTextChange}
+            onCopy={handleCopy}
+            onClear={handleClear}
+            placeholder="输入文本..."
+            charCount={charCount}
+            lineCount={lineCount}
+          />
+        </div>
 
-          <div className={`flex flex-col min-h-0 ${isAppFullscreen ? 'w-full flex-grow order-1' : 'w-full md:w-3/5 order-2 md:order-1 flex-grow'}`}>
-            <MainTextArea
-              value={text}
-              onChange={handleTextChange}
-              onCopy={handleCopy}
-              onClear={handleClear}
-              placeholder="输入文本..."
-              charCount={charCount}
-              lineCount={lineCount}
-            />
-          </div>
-
-          <div
-            className={`
-              bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col
-              ${isAppFullscreen
-                ? 'w-full order-2 flex-shrink-0' // Panel height based on content, no scroll
-                : 'w-full md:w-2/5 order-1 md:order-2 min-h-[200px] max-h-[45vh] md:max-h-none custom-scrollbar overflow-y-auto' // Original scrollable panel
-              }
-            `}
-          >
-            <ActionButtonsPanel
-              onConvert={handleConvert}
-              onRemoveParentheses={handleRemoveParentheses}
-              onRemoveChinese={handleRemoveChinese}
-              onAutoWrapLines={handleAutoWrapLines}
-              onToggleFullWidth={handleToggleFullWidth}
-              onUndo={handleUndo}
-              canUndo={history.length > 0}
-              onRemoveEmptyLines={handleRemoveEmptyLines}
-              onApplyCustomPunctuation={handleApplyCustomPunctuation}
-              customPunctuation={customPunctuation}
-              onCustomPunctuationChange={setCustomPunctuation}
-              onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
-            />
-          </div>
+        {/* ActionButtonsPanel Container */}
+        <div className={`
+          bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col order-2 custom-scrollbar overflow-y-auto
+          ${isMobileOrPortraitLayout ? 'w-full flex-shrink-0' : 'w-2/5'}
+          ${!isMobileOrPortraitLayout ? 'h-full' : ''}
+        `}>
+          <ActionButtonsPanel
+            onConvert={handleConvert}
+            onRemoveParentheses={handleRemoveParentheses}
+            onRemoveChinese={handleRemoveChinese}
+            onAutoWrapLines={handleAutoWrapLines}
+            onToggleFullWidth={handleToggleFullWidth}
+            onUndo={handleUndo}
+            canUndo={history.length > 0}
+            onRemoveEmptyLines={handleRemoveEmptyLines}
+            onApplyCustomPunctuation={handleApplyCustomPunctuation}
+            customPunctuation={customPunctuation}
+            onCustomPunctuationChange={setCustomPunctuation}
+            onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
+          />
         </div>
       </main>
 

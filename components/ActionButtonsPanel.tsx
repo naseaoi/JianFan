@@ -32,14 +32,14 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onRemoveEndOfLinePunctuation,
 }) => {
   return (
-    <div className="flex flex-col space-y-3.5"> {/* Removed h-full */}
+    <div className="flex flex-col space-y-3.5">
       <div>
         <h3 className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mb-2">常规转换</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3"> {/* Changed to grid-cols-2 */}
           <ActionButton onClick={() => onConvert('cn', 'tw')} label="转为繁体" colorScheme="blue" />
           <ActionButton onClick={() => onConvert('tw', 'cn')} label="转为简体" colorScheme="blue" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+        <div className="grid grid-cols-2 gap-3 mt-3"> {/* Changed to grid-cols-2 */}
           <ActionButton onClick={onAutoWrapLines} label="自动换行" colorScheme="green" />
           <ActionButton onClick={onToggleFullWidth} label="全/半角" colorScheme="green" />
         </div>
@@ -47,11 +47,11 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
 
       <div className="mt-3 pt-3 border-t border-gray-200 dark:border-neutral-700 border-dashed">
         <h3 className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mb-2">文本清理</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3"> {/* Changed to grid-cols-2 */}
           <ActionButton onClick={onRemoveParentheses} label="去除括号" colorScheme="red" />
           <ActionButton onClick={onRemoveChinese} label="去除中文行" colorScheme="red" />
         </div>
-         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+         <div className="grid grid-cols-2 gap-3 mt-3"> {/* Changed to grid-cols-2 */}
           <ActionButton onClick={onRemoveEmptyLines} label="去除空行" colorScheme="red" />
           <ActionButton onClick={onRemoveEndOfLinePunctuation} label="去除句末符号" colorScheme="red" />
         </div>
@@ -59,7 +59,8 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
 
       <div className="mt-3 pt-3 border-t border-gray-200 dark:border-neutral-700 border-dashed">
         <h3 className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mb-2">格式化</h3>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        {/* Changed to flex-row and simplified ActionButton className */}
+        <div className="flex flex-row items-center gap-2">
           <input
             type="text"
             value={customPunctuation}
@@ -72,7 +73,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             onClick={onApplyCustomPunctuation}
             label="句末标点"
             colorScheme="theme"
-            className="flex-shrink-0 min-w-0 w-full sm:w-auto" // Full width on mobile, auto on sm+
+            className="flex-shrink-0" 
             title="为每行末尾添加指定标点 (若无)"
           />
         </div>
