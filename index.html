@@ -15,7 +15,8 @@
           extend: {
             colors: { // Extending neutral palette if needed, though direct use of Tailwind's neutral should be fine
               neutral: {
-                850: '#1F1F1F', // Example custom shade if needed, not used in this pass
+                850: '#1F1F1F', 
+                950: '#0c0c0c' // Added for body background in dark mode
               }
             },
             keyframes: {
@@ -99,7 +100,6 @@
 {
   "imports": {
     "react-dom/": "https://esm.sh/react-dom@^19.1.0/",
-    "@google/genai": "https://cdn.jsdelivr.net/npm/@google/genai@1.5.0/+esm",
     "react/": "https://esm.sh/react@^19.1.0/",
     "react": "https://esm.sh/react@^19.1.0"
   }
@@ -107,8 +107,8 @@
 </script>
 <link rel="stylesheet" href="/index.css">
 </head>
-<body>
-    <div id="root"></div>
+<body class="flex items-center justify-center min-h-screen bg-slate-200 dark:bg-neutral-950 transition-colors duration-300 ease-in-out">
+    <div id="root" class="w-full h-full flex items-center justify-center"></div>
     <script type="module" src="./index.tsx"></script>
 <script type="module" src="/index.tsx"></script>
 </body>
