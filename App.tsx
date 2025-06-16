@@ -33,18 +33,26 @@ const MoonIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) =
 
 
 const App: React.FC = () => {
-  const [text, setText] = useState<string>('');
+  const [text, setText] = useState<string>(() => {
+    // Load saved text from localStorage or default to empty string
+    return localStorage.getItem('savedText') || '';
+  });
   const [history, setHistory] = useState<string[]>([]);
   const [notification, setNotification] = useState<NotificationState>({ message: '', show: false, key: 0 });
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme || 'light'));
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
-  const [customPunctuation, setCustomPunctuation] = useState<string>('。');
+  const [customPunctuation, setCustomPunctuation] = useState<string>(''); // Default to empty
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
 
   const openCCConverterRef = useRef<{
     cn2tw: (text: string) => string;
     tw2cn: (text: string) => string;
   } | null>(null);
+
+  // Effect to save text to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('savedText', text);
+  }, [text]);
 
   useEffect(() => {
     if (window.OpenCC) {
@@ -82,26 +90,27 @@ const App: React.FC = () => {
   }, []);
 
   const updateText = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {
-    if (text !== newText) {
-      setHistory(prev => [...prev, text]);
-      setText(newText);
+    const currentText = localStorage.getItem('savedText') || ''; // Get current value for comparison
+    if (currentText !== newText) {
+      setHistory(prev => [...prev, currentText]); // Save old text (from localStorage/state) to history
+      setText(newText); // This will trigger the useEffect to save to localStorage
       if (showNotif) {
         showNotification(notifMessage || '操作完成');
       }
     } else if (showNotif) {
       showNotification('内容无变化');
     }
-  }, [text, showNotification]);
+  }, [showNotification]); // Removed `text` from dependency array as it might cause stale closures
 
   const handleTextChange = (newText: string) => {
-    setText(newText);
+    setText(newText); // This will trigger the useEffect to save to localStorage
   };
 
   const handleUndo = () => {
     if (history.length > 0) {
       const previousText = history[history.length - 1];
       setHistory(prev => prev.slice(0, -1));
-      setText(previousText);
+      setText(previousText); // This will trigger the useEffect to save to localStorage
       showNotification('已撤销');
     } else {
       showNotification('没有可撤销的操作');
@@ -139,7 +148,7 @@ const App: React.FC = () => {
         showNotification("内容已为空");
         return;
     }
-    updateText('', true, '已清空');
+    updateText('', true, '已清空'); // updateText will handle saving empty string to localStorage
   };
 
   const handleRemoveParentheses = () => {
