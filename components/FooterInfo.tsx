@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { JuanTimeComponents, EmojiParticle } from '../types';
 
 const JUAN_LEAVE_DATE = "2025-03-01";
-const VIEWPORT_BOTTOM_THRESHOLD = 15; // Pixels from the bottom edge to trigger footer visibility
+const VIEWPORT_BOTTOM_THRESHOLD = 60; // Pixels from the bottom edge to trigger footer visibility
 
 const FooterInfo: React.FC = () => {
   const [timeComponents, setTimeComponents] = useState<JuanTimeComponents | null>(null);
