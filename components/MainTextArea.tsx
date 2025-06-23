@@ -151,7 +151,13 @@ function generateHighlightedHTML(text: string): string {
 const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, onClear, placeholder, charCount, lineCount }) => {
   const contentEditableRef = useRef<HTMLDivElement>(null);
   const isComposingRef = useRef<boolean>(false);
-  const [isHovering, setIsHovering] = useState(false);
+  const animationTimeoutRef = useRef<number | null>(null);
+
+  // States for button animation
+  const [isHovering, setIsHovering] = useState(false); // Kept to track actual hover state
+  const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
+  const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
+
 
   const newHtmlToRender = useMemo(() => generateHighlightedHTML(value), [value]);
 
@@ -269,11 +275,57 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
   
   const currentPlaceholder = placeholder || "请输入文本...";
 
+  const handleMouseEnter = () => {
+    if (animationTimeoutRef.current) {
+      clearTimeout(animationTimeoutRef.current);
+      animationTimeoutRef.current = null;
+    }
+    setIsHovering(true);
+    setActionButtonsVisible(true);
+    setActionButtonsAnimation('in');
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+    setActionButtonsAnimation('out');
+    animationTimeoutRef.current = window.setTimeout(() => {
+      // Only hide if mouse is still not hovering (to prevent flicker if mouse re-enters quickly)
+      if (!isHovering) {
+          setActionButtonsVisible(false);
+          setActionButtonsAnimation('');
+      }
+      animationTimeoutRef.current = null;
+    }, 300); // Animation duration
+  };
+  
+  useEffect(() => {
+    // This effect ensures that if isHovering becomes true (e.g. rapid re-entry)
+    // while a hide timeout is pending, we re-trigger the 'in' animation.
+    if (isHovering && !actionButtonsVisible) {
+        setActionButtonsVisible(true);
+        setActionButtonsAnimation('in');
+        if (animationTimeoutRef.current) {
+            clearTimeout(animationTimeoutRef.current);
+            animationTimeoutRef.current = null;
+        }
+    }
+  }, [isHovering, actionButtonsVisible]);
+
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (animationTimeoutRef.current) {
+        clearTimeout(animationTimeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div 
       className="relative flex-grow w-full flex flex-col min-h-0"
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <div
         ref={contentEditableRef}
@@ -290,8 +342,12 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
         aria-label="文本输入区域"
         aria-describedby="text-stats"
       />
-      {isHovering && (
-        <div className="absolute top-3 right-3 flex flex-col space-y-1.5 transition-opacity duration-200">
+      {actionButtonsVisible && (
+        <div className={`
+            absolute top-3 right-3 flex flex-col space-y-1.5
+            ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
+            ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
+          `}>
           <button
             onClick={onCopy}
             className="p-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-neutral-600 dark:hover:bg-neutral-500 text-gray-700 dark:text-neutral-200 rounded shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
