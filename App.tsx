@@ -31,6 +31,21 @@ const MoonIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) =
   </svg>
 );
 
+// Helper function to determine the initial theme
+const getInitialTheme = (): Theme => {
+  // 1. Priority: User's choice in localStorage
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
+    return savedTheme as Theme;
+  }
+  // 2. Fallback: System preference
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  // 3. Default
+  return 'light';
+};
+
 
 const App: React.FC = () => {
   const [text, setText] = useState<string>(() => {
@@ -39,7 +54,7 @@ const App: React.FC = () => {
   });
   const [history, setHistory] = useState<string[]>([]);
   const [notification, setNotification] = useState<NotificationState>({ message: '', show: false, key: 0 });
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('theme') as Theme || 'light'));
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
   const [customPunctuation, setCustomPunctuation] = useState<string>(''); // Default to empty
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
@@ -239,14 +254,32 @@ const App: React.FC = () => {
     updateText(newText, true, '句末标点已去除');
   };
 
+  // Effect to apply theme class and save to localStorage
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('theme', theme);
+    // Only save to localStorage if it's different from the initial system-derived theme,
+    // or if the user explicitly clicks the toggle button.
+    // The toggle function will handle this saving explicitly.
   }, [theme]);
 
+  // Effect to listen for system theme changes
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleThemeChange = (e: MediaQueryListEvent) => {
+      // Only apply system theme change if the user has NOT made a manual choice
+      if (!localStorage.getItem('theme')) {
+        setTheme(e.matches ? 'dark' : 'light');
+      }
+    };
+    mediaQuery.addEventListener('change', handleThemeChange);
+    return () => mediaQuery.removeEventListener('change', handleThemeChange);
+  }, []);
+
   const toggleTheme = () => {
-    setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
-    showNotification(`主题切换为 ${theme === 'light' ? '深色' : '浅色'}`);
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    localStorage.setItem('theme', newTheme); // User makes an explicit choice
+    showNotification(`主题切换为 ${newTheme === 'dark' ? '深色' : '浅色'}`);
   };
 
   const toggleAppFullscreen = useCallback(() => {
@@ -279,7 +312,7 @@ const App: React.FC = () => {
       {/* Header */}
       <header className="relative flex items-center justify-center p-3.5 border-b border-gray-200 dark:border-neutral-700/70 shadow-sm flex-shrink-0">
         <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">
-          文本转换工具
+          文本编辑工具
         </h1>
         <div className="absolute right-3.5 top-1/2 transform -translate-y-1/2 flex items-center space-x-3">
           <button
@@ -325,6 +358,7 @@ const App: React.FC = () => {
         {/* ActionButtonsPanel Container */}
         <div className={`
           bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col order-2 custom-scrollbar overflow-y-auto
+          transition-colors duration-300 ease-in-out
           ${isMobileOrPortraitLayout ? 'w-full flex-shrink-0' : 'w-2/5'}
           ${!isMobileOrPortraitLayout ? 'h-full' : ''}
         `}>

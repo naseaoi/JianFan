@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文本转换工具</title>
+    <title>文本编辑工具</title>
     <link rel="icon" href="https://cdn-icons-png.flaticon.com/128/8417/8417157.png" type="image/png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
@@ -93,17 +92,6 @@
   }
   html.dark .custom-scrollbar {
     scrollbar-color: #737373 #404040; /* thumb (neutral-500) track (neutral-700) */
-  }
-
-  /* Placeholder for contentEditable div */
-  .editable-div[contenteditable="true"]:empty::before {
-    content: attr(data-placeholder);
-    color: #a0aec0; /* Tailwind gray-400 for light mode */
-    pointer-events: none;
-    display: block; /* Ensures it takes up space */
-  }
-  html.dark .editable-div[contenteditable="true"]:empty::before {
-    color: #718096; /* Tailwind gray-500 for dark mode */
   }
 
   /* Style for PNG icons in dark mode */

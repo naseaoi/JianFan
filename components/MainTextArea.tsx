@@ -1,4 +1,3 @@
-
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 
 interface MainTextAreaProps {
@@ -149,131 +148,33 @@ function generateHighlightedHTML(text: string): string {
 
 
 const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, onClear, placeholder, charCount, lineCount }) => {
-  const contentEditableRef = useRef<HTMLDivElement>(null);
-  const isComposingRef = useRef<boolean>(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const highlightRef = useRef<HTMLDivElement>(null);
   const animationTimeoutRef = useRef<number | null>(null);
 
   // States for button animation
-  const [isHovering, setIsHovering] = useState(false); // Kept to track actual hover state
+  const [isHovering, setIsHovering] = useState(false);
   const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
   const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
 
+  const newHtmlToRender = useMemo(() => {
+    // Add a trailing space to the text if it ends with a newline.
+    // This ensures the highlight div has the same height as the textarea,
+    // which is crucial for preventing scroll mismatch when the last line is empty.
+    const processedText = value.endsWith('\n') ? `${value} ` : value;
+    return generateHighlightedHTML(processedText);
+  }, [value]);
 
-  const newHtmlToRender = useMemo(() => generateHighlightedHTML(value), [value]);
-
-  useEffect(() => {
-    if (contentEditableRef.current && newHtmlToRender !== contentEditableRef.current.innerHTML) {
-      const selection = window.getSelection();
-      let savedSel: { start: number, end: number, direction: 'forward' | 'backward' | 'none' } | null = null;
-
-      if (selection && selection.rangeCount > 0 && contentEditableRef.current.contains(selection.anchorNode)) {
-        if (document.activeElement === contentEditableRef.current) {
-            const range = selection.getRangeAt(0);
-            
-            const preSelectionRange = document.createRange();
-            preSelectionRange.selectNodeContents(contentEditableRef.current);
-            preSelectionRange.setEnd(range.startContainer, range.startOffset);
-            const start = preSelectionRange.toString().length;
-
-            preSelectionRange.selectNodeContents(contentEditableRef.current);
-            preSelectionRange.setEnd(range.endContainer, range.endOffset);
-            const end = preSelectionRange.toString().length;
-            
-            let direction: 'forward' | 'backward' | 'none' = 'none';
-            if (selection.anchorNode) { 
-              const position = selection.anchorNode.compareDocumentPosition(selection.focusNode as Node);
-              if (position === Node.DOCUMENT_POSITION_FOLLOWING || (position === 0 && selection.anchorOffset < selection.focusOffset)) {
-                direction = 'forward';
-              } else if (position === Node.DOCUMENT_POSITION_PRECEDING || (position === 0 && selection.anchorOffset > selection.focusOffset)) {
-                direction = 'backward';
-              }
-            }
-            savedSel = { start, end, direction };
-        }
-      }
-
-      contentEditableRef.current.innerHTML = newHtmlToRender;
-
-      if (savedSel && contentEditableRef.current && document.activeElement === contentEditableRef.current) {
-        try {
-            const newRange = document.createRange();
-            let charIndex = 0;
-            let startNode: Node | null = null;
-            let startOffsetVal = 0;
-            let endNode: Node | null = null;
-            let endOffsetVal = 0;
-            let foundStart = false;
-            let foundEnd = false;
-
-            function findNodeOffsetRecursive(node: Node) {
-                if (foundStart && foundEnd) return;
-
-                if (node.nodeType === Node.TEXT_NODE) {
-                    const textLength = node.textContent?.length || 0;
-                    if (!foundStart && charIndex + textLength >= (savedSel as NonNullable<typeof savedSel>).start) {
-                        startNode = node;
-                        startOffsetVal = (savedSel as NonNullable<typeof savedSel>).start - charIndex;
-                        foundStart = true;
-                    }
-                    if (!foundEnd && charIndex + textLength >= (savedSel as NonNullable<typeof savedSel>).end) {
-                        endNode = node;
-                        endOffsetVal = (savedSel as NonNullable<typeof savedSel>).end - charIndex;
-                        foundEnd = true;
-                    }
-                    charIndex += textLength;
-                } else {
-                    for (let i = 0; i < node.childNodes.length; i++) {
-                        findNodeOffsetRecursive(node.childNodes[i]);
-                        if (foundStart && foundEnd) break; 
-                    }
-                }
-            }
-            
-            findNodeOffsetRecursive(contentEditableRef.current);
-
-            if (startNode) {
-                newRange.setStart(startNode, startOffsetVal);
-            }
-            if (endNode) {
-                 newRange.setEnd(endNode, endOffsetVal);
-            } else if (startNode) { 
-                newRange.setEnd(startNode, startOffsetVal); 
-            }
-            
-            if (startNode && selection) { 
-                selection.removeAllRanges();
-                selection.addRange(newRange);
-                if (savedSel.direction === 'backward' && selection.extend && endNode && startNode) {
-                    selection.extend(startNode, startOffsetVal); 
-                }
-            }
-        } catch (e) {
-            console.error("Error restoring selection:", e);
-        }
-      }
+  const handleScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
+    if (highlightRef.current) {
+      highlightRef.current.scrollTop = event.currentTarget.scrollTop;
+      highlightRef.current.scrollLeft = event.currentTarget.scrollLeft;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newHtmlToRender]); 
-
-  const handleInputChange = (event: React.FormEvent<HTMLDivElement>) => {
-    if (isComposingRef.current) {
-      return; 
-    }
-    const plainText = event.currentTarget.innerText;
-    onChange(plainText);
-  };
-
-  const handleCompositionStart = () => {
-    isComposingRef.current = true;
-  };
-
-  const handleCompositionEnd = (event: React.CompositionEvent<HTMLDivElement>) => {
-    isComposingRef.current = false;
-    const plainText = event.currentTarget.innerText;
-    onChange(plainText);
   };
   
-  const currentPlaceholder = placeholder || "请输入文本...";
+  const handleTextChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onChange(event.target.value);
+  };
 
   const handleMouseEnter = () => {
     if (animationTimeoutRef.current) {
@@ -320,6 +221,16 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       }
     };
   }, []);
+  
+  const sharedClasses = `w-full p-3 pr-12 pb-12 rounded-lg text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
+  const sharedStyles: React.CSSProperties = {
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+    fontFamily: 'inherit',
+    fontSize: 'inherit',
+    lineHeight: 'inherit',
+  };
+
 
   return (
     <div 
@@ -327,24 +238,42 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <div
-        ref={contentEditableRef}
-        contentEditable={true}
-        suppressContentEditableWarning={true} 
-        onInput={handleInputChange}
-        onCompositionStart={handleCompositionStart}
-        onCompositionEnd={handleCompositionEnd}
-        data-placeholder={currentPlaceholder}
-        className="editable-div w-full p-3 pr-12 pb-12 border border-gray-300 dark:border-neutral-600 rounded-lg shadow-sm focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 resize-none text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem] outline-none"
-        style={{ whiteSpace: 'pre-wrap', overflowWrap: 'break-word' }}
-        role="textbox"
-        aria-multiline="true"
-        aria-label="文本输入区域"
-        aria-describedby="text-stats"
-      />
+      <div className="relative w-full flex-grow min-h-0 group">
+          {/* Highlight Layer (bottom) */}
+          <div
+              ref={highlightRef}
+              className={`${sharedClasses} absolute top-0 left-0 h-full
+                         border border-gray-300 dark:border-neutral-600
+                         group-focus-within:ring-2 group-focus-within:ring-sky-400 group-focus-within:border-sky-400
+                         dark:group-focus-within:ring-sky-500 dark:group-focus-within:border-sky-500
+                         bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100
+                         shadow-sm pointer-events-none`}
+              style={sharedStyles}
+              dangerouslySetInnerHTML={{ __html: newHtmlToRender }}
+              aria-hidden="true"
+          />
+          {/* Text Input Layer (top) */}
+          <textarea
+              ref={textareaRef}
+              value={value}
+              onChange={handleTextChange}
+              onScroll={handleScroll}
+              placeholder={placeholder || "请输入文本..."}
+              className={`${sharedClasses} absolute top-0 left-0 h-full 
+                         bg-transparent text-transparent caret-gray-900 dark:caret-neutral-100 
+                         resize-none z-10 border border-transparent outline-none`}
+              style={sharedStyles}
+              spellCheck="false"
+              role="textbox"
+              aria-multiline="true"
+              aria-label="文本输入区域"
+              aria-describedby="text-stats"
+          />
+      </div>
+      
       {actionButtonsVisible && (
         <div className={`
-            absolute top-3 right-3 flex flex-col space-y-1.5
+            absolute top-3 right-3 flex flex-col space-y-1.5 z-20
             ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
             ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
           `}>
@@ -370,7 +299,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       )}
       <div
         id="text-stats"
-        className="absolute bottom-3 right-3 px-2 py-1 bg-gray-200/50 dark:bg-neutral-700/60 text-gray-600 dark:text-neutral-300 text-xs rounded-md pointer-events-none"
+        className="absolute bottom-3 right-3 px-2 py-1 bg-gray-200/80 dark:bg-neutral-800/80 backdrop-blur-sm text-gray-600 dark:text-neutral-300 text-xs rounded-md pointer-events-none z-20"
         aria-live="polite"
       >
         字数: {charCount} | 行数: {lineCount}

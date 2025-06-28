@@ -1,6 +1,6 @@
 {
-  "name": "简繁体转换v2",
-  "description": "A React and Tailwind CSS application for various text manipulations, including character conversion, text cleaning, and theme customization. It replicates the functionality of the provided HTML/CSS/JS example.",
+  "name": "文本编辑工具",
+  "description": "一个基于 React 和 Tailwind CSS 的多功能文本编辑应用，提供繁简转换、文本清理、格式化和主题定制等功能。",
   "requestFramePermissions": [],
   "prompt": ""
 }
