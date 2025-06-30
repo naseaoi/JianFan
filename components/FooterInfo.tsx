@@ -74,9 +74,9 @@ const FooterInfo: React.FC = () => {
     if (!timeComponents) return "";
     const { days, hours, timeDiff } = timeComponents;
     if (timeDiff > 0) {
-      return `🕘距离娟离开还有${days}天${hours}小时，舍不得TA😭`;
+      return `🕘距离娟离开还有${days}天${hours}小时😭`;
     } else {
-      return `🕘娟离开的第${days}天${hours}小时，想TA😭`;
+      return `🕘娟离开的第${days}天${hours}小时😭`;
     }
   };
 
