@@ -74,8 +74,8 @@ const App: React.FC = () => {
     if (window.OpenCC) {
       try {
         openCCConverterRef.current = {
-          cn2tw: window.OpenCC.Converter({ from: 'cn', to: 'twp' }),
-          tw2cn: window.OpenCC.Converter({ from: 'twp', to: 'cn' }),
+          cn2tw: window.OpenCC.Converter({ from: 'cn', to: 'tw' }),
+          tw2cn: window.OpenCC.Converter({ from: 'tw', to: 'cn' }),
         };
       } catch (error) {
         console.error("Error initializing OpenCC:", error);
@@ -379,11 +379,7 @@ const App: React.FC = () => {
         <div className={`
           bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col order-2 custom-scrollbar overflow-y-auto
           transition-colors duration-300 ease-in-out
-<<<<<<< HEAD
           ${panelWidthClass}
-=======
-          ${isMobileOrPortraitLayout ? 'w-full flex-shrink-0' : 'w-2/5'}
->>>>>>> 31e9d99d1907339b2800a7c74eba67f3a07e3fdf
           ${!isMobileOrPortraitLayout ? 'h-full' : ''}
         `}>
           <ActionButtonsPanel
