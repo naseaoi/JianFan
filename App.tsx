@@ -294,9 +294,10 @@ const App: React.FC = () => {
   if (isAppFullscreen) {
     appContainerClasses += ' fixed inset-0 z-50 rounded-none shadow-none';
   } else {
-    appContainerClasses += ' relative rounded-xl shadow-lg'; // Reduced shadow
+    appContainerClasses += ' relative rounded-xl shadow-lg';
     if (isPortrait) {
-      appContainerClasses += ' w-full max-w-[min(90vw,512px)] aspect-[9/16] max-h-[90vh]';
+      // Use h-full and max-h-90vh to be flexible instead of a fixed aspect ratio.
+      appContainerClasses += ' w-full max-w-[min(90vw,512px)] h-full max-h-[90vh]';
     } else {
       appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9]'; 
     }
@@ -305,8 +306,11 @@ const App: React.FC = () => {
   const isMobileOrPortraitLayout = isPortrait || (typeof window !== 'undefined' && window.innerWidth < 768);
 
   const mainContentLayoutClasses = isMobileOrPortraitLayout
-    ? 'flex-col space-y-4' // Vertical for mobile/portrait (fullscreen or not)
-    : 'flex-row space-x-4'; // Horizontal for wider landscape (fullscreen or not)
+    ? 'flex-col space-y-4' // Vertical for mobile/portrait
+    : 'flex-row space-x-4'; // Horizontal for wider landscape
+
+  // On mobile/portrait, the main area scrolls. On landscape, it's fixed and panels scroll internally.
+  const mainContainerScrollClass = isMobileOrPortraitLayout ? 'overflow-y-auto custom-scrollbar' : 'overflow-hidden';
 
   let textAreaWidthClass: string;
   let panelWidthClass: string;
@@ -317,15 +321,20 @@ const App: React.FC = () => {
   } else {
     // Landscape layout
     if (isAppFullscreen) {
-      // User wants wider text area in fullscreen, so we adjust the ratio
-      textAreaWidthClass = 'w-3/4'; // 75% for textarea
-      panelWidthClass = 'w-1/4'; // 25% for panel
+      textAreaWidthClass = 'w-3/4';
+      panelWidthClass = 'w-1/4';
     } else {
-      // Default landscape layout
-      textAreaWidthClass = 'w-3/5'; // 60%
-      panelWidthClass = 'w-2/5'; // 40%
+      textAreaWidthClass = 'w-3/5';
+      panelWidthClass = 'w-2/5';
     }
   }
+  
+  const panelContainerClasses = `
+    bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col order-2
+    transition-colors duration-300 ease-in-out
+    ${panelWidthClass}
+    ${!isMobileOrPortraitLayout ? 'h-full custom-scrollbar overflow-y-auto' : ''}
+  `;
 
   return (
     <div className={appContainerClasses}>
@@ -337,7 +346,7 @@ const App: React.FC = () => {
         <div className="absolute right-3.5 top-1/2 transform -translate-y-1/2 flex items-center space-x-3">
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors"
+            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
             title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
             aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
           >
@@ -345,7 +354,7 @@ const App: React.FC = () => {
           </button>
           <button
             onClick={toggleAppFullscreen}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-colors"
+            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
             title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
             aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
           >
@@ -356,8 +365,9 @@ const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className={`
-        flex flex-grow p-4 md:p-6 overflow-hidden min-h-0
+        flex flex-grow p-4 md:p-6 min-h-0
         ${mainContentLayoutClasses}
+        ${mainContainerScrollClass}
       `}>
         {/* MainTextArea Container */}
         <div className={`
@@ -376,12 +386,7 @@ const App: React.FC = () => {
         </div>
 
         {/* ActionButtonsPanel Container */}
-        <div className={`
-          bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col order-2 custom-scrollbar overflow-y-auto
-          transition-colors duration-300 ease-in-out
-          ${panelWidthClass}
-          ${!isMobileOrPortraitLayout ? 'h-full' : ''}
-        `}>
+        <div className={panelContainerClasses}>
           <ActionButtonsPanel
             onConvert={handleConvert}
             onRemoveParentheses={handleRemoveParentheses}

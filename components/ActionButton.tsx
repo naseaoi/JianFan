@@ -12,9 +12,10 @@ interface ActionButtonProps {
 
 const ActionButton: React.FC<ActionButtonProps> = ({ onClick, label, colorScheme = 'gray', fullWidth = false, className = '', disabled = false, title }) => {
   const baseStyle = `
-    px-5 py-2.5 rounded-md font-semibold text-sm shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-neutral-900
+    px-5 h-[42px] flex items-center justify-center rounded-md font-semibold text-sm shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-neutral-900
     transition-opacity transition-transform transition-shadow duration-150 ease-in-out 
     transition-colors duration-300 ease-in-out
+    hover:scale-[1.05]
     active:transform active:translate-y-px active:shadow-sm disabled:opacity-60 disabled:cursor-not-allowed
   `;
 

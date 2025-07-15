@@ -66,7 +66,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             value={customPunctuation}
             onChange={(e) => onCustomPunctuationChange(e.target.value)}
             placeholder="输入符号"
-            className="flex-grow p-2.5 border border-gray-300 dark:border-neutral-600 rounded-md bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 text-sm h-[42px]"
+            className="flex-grow min-w-0 p-2.5 border border-gray-300 dark:border-neutral-600 rounded-md bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 dark:focus:ring-sky-500 dark:focus:border-sky-500 text-sm h-[42px]"
             aria-label="自定义句末符号输入框"
           />
           <ActionButton
