@@ -1,5 +1,7 @@
+
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Theme, NotificationState } from './types';
+import { Theme, NotificationItem } from './types';
 import MainTextArea from './components/MainTextArea';
 import ActionButtonsPanel from './components/ActionButtonsPanel';
 import NotificationToast from './components/NotificationToast';
@@ -40,30 +42,24 @@ const UndoIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) =
 
 // Helper function to determine the initial theme
 const getInitialTheme = (): Theme => {
-  // 1. Priority: User's choice in localStorage
   const savedTheme = localStorage.getItem('theme');
   if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
     return savedTheme as Theme;
   }
-  // 2. Fallback: System preference
   if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
     return 'dark';
   }
-  // 3. Default
   return 'light';
 };
 
 
 const App: React.FC = () => {
-  const [text, setText] = useState<string>(() => {
-    // Load saved text from localStorage or default to empty string
-    return localStorage.getItem('savedText') || '';
-  });
+  const [text, setText] = useState<string>(() => localStorage.getItem('savedText') || '');
   const [history, setHistory] = useState<string[]>([]);
-  const [notification, setNotification] = useState<NotificationState>({ message: '', show: false, key: 0 });
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
-  const [customPunctuation, setCustomPunctuation] = useState<string>(''); // Default to empty
+  const [customPunctuation, setCustomPunctuation] = useState<string>('');
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
 
   const openCCConverterRef = useRef<{
@@ -71,7 +67,6 @@ const App: React.FC = () => {
     tw2cn: (text: string) => string;
   } | null>(null);
 
-  // Effect to save text to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('savedText', text);
   }, [text]);
@@ -85,54 +80,51 @@ const App: React.FC = () => {
         };
       } catch (error) {
         console.error("Error initializing OpenCC:", error);
-        showNotification("繁简转换库加载失败");
       }
     } else {
       console.warn("OpenCC library not found. Conversion features will be unavailable.");
-       showNotification("OpenCC库未找到");
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    const checkOrientation = () => {
-      setIsPortrait(window.innerHeight > window.innerWidth);
-    };
+    const checkOrientation = () => setIsPortrait(window.innerHeight > window.innerWidth);
     window.addEventListener('resize', checkOrientation);
-    checkOrientation(); // Initial check
+    checkOrientation();
     return () => window.removeEventListener('resize', checkOrientation);
   }, []);
 
   const showNotification = useCallback((message: string) => {
-    setNotification(prev => ({ message, show: true, key: prev.key + 1 }));
+    const newItem = { message, id: Date.now() };
+    // Add new notification and keep a maximum of 3
+    setNotifications(prev => [...prev, newItem].slice(-3));
   }, []);
 
-  const dismissNotification = useCallback(() => {
-    setNotification(prev => ({ ...prev, show: false }));
+  const dismissNotification = useCallback((id: number) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
   }, []);
 
   const updateText = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {
-    const currentText = localStorage.getItem('savedText') || ''; // Get current value for comparison
+    const currentText = text;
     if (currentText !== newText) {
-      setHistory(prev => [...prev, currentText]); // Save old text (from localStorage/state) to history
-      setText(newText); // This will trigger the useEffect to save to localStorage
+      setHistory(prev => [...prev, currentText]);
+      setText(newText);
       if (showNotif) {
         showNotification(notifMessage || '操作完成');
       }
     } else if (showNotif) {
       showNotification('内容无变化');
     }
-  }, [showNotification]); // Removed `text` from dependency array as it might cause stale closures
+  }, [showNotification, text]);
 
   const handleTextChange = (newText: string) => {
-    setText(newText); // This will trigger the useEffect to save to localStorage
+    setText(newText);
   };
 
   const handleUndo = () => {
     if (history.length > 0) {
       const previousText = history[history.length - 1];
       setHistory(prev => prev.slice(0, -1));
-      setText(previousText); // This will trigger the useEffect to save to localStorage
+      setText(previousText);
       showNotification('已撤销');
     } else {
       showNotification('没有可撤销的操作');
@@ -170,7 +162,7 @@ const App: React.FC = () => {
         showNotification("内容已为空");
         return;
     }
-    updateText('', true, '已清空'); // updateText will handle saving empty string to localStorage
+    updateText('', true, '已清空');
   };
 
   const handleRemoveParentheses = () => {
@@ -261,19 +253,13 @@ const App: React.FC = () => {
     updateText(newText, true, '句末标点已去除');
   };
 
-  // Effect to apply theme class and save to localStorage
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    // Only save to localStorage if it's different from the initial system-derived theme,
-    // or if the user explicitly clicks the toggle button.
-    // The toggle function will handle this saving explicitly.
   }, [theme]);
 
-  // Effect to listen for system theme changes
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleThemeChange = (e: MediaQueryListEvent) => {
-      // Only apply system theme change if the user has NOT made a manual choice
       if (!localStorage.getItem('theme')) {
         setTheme(e.matches ? 'dark' : 'light');
       }
@@ -285,7 +271,7 @@ const App: React.FC = () => {
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(newTheme);
-    localStorage.setItem('theme', newTheme); // User makes an explicit choice
+    localStorage.setItem('theme', newTheme);
     showNotification(`主题切换为 ${newTheme === 'dark' ? '深色' : '浅色'}`);
   };
 
@@ -302,7 +288,6 @@ const App: React.FC = () => {
   } else {
     appContainerClasses += ' relative rounded-xl shadow-lg';
     if (isPortrait) {
-      // Use h-full and max-h-90vh to be flexible instead of a fixed aspect ratio.
       appContainerClasses += ' w-full max-w-[min(90vw,512px)] h-full max-h-[90vh]';
     } else {
       appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9]'; 
@@ -312,10 +297,9 @@ const App: React.FC = () => {
   const isMobileOrPortraitLayout = isPortrait || (typeof window !== 'undefined' && window.innerWidth < 768);
 
   const mainContentLayoutClasses = isMobileOrPortraitLayout
-    ? 'flex-col space-y-4' // Vertical for mobile/portrait
-    : 'flex-row space-x-4'; // Horizontal for wider landscape
+    ? 'flex-col space-y-4'
+    : 'flex-row space-x-4';
 
-  // On mobile/portrait, the main area scrolls. On landscape, it's fixed and panels scroll internally.
   const mainContainerScrollClass = isMobileOrPortraitLayout ? 'overflow-y-auto custom-scrollbar' : 'overflow-hidden';
 
   let textAreaWidthClass: string;
@@ -325,7 +309,6 @@ const App: React.FC = () => {
     textAreaWidthClass = 'w-full';
     panelWidthClass = 'w-full flex-shrink-0';
   } else {
-    // Landscape layout
     if (isAppFullscreen) {
       textAreaWidthClass = 'w-3/4';
       panelWidthClass = 'w-1/4';
@@ -344,7 +327,6 @@ const App: React.FC = () => {
 
   return (
     <div className={appContainerClasses}>
-      {/* Header */}
       <header className="relative flex items-center justify-center p-3.5 border-b border-gray-200 dark:border-neutral-700/70 shadow-sm flex-shrink-0">
         <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">
           文本编辑工具
@@ -378,13 +360,11 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <main className={`
         flex flex-grow p-4 md:p-6 min-h-0
         ${mainContentLayoutClasses}
         ${mainContainerScrollClass}
       `}>
-        {/* MainTextArea Container */}
         <div className={`
           flex flex-col min-h-0 order-1 flex-grow
           ${textAreaWidthClass}
@@ -400,7 +380,6 @@ const App: React.FC = () => {
           />
         </div>
 
-        {/* ActionButtonsPanel Container */}
         <div className={panelContainerClasses}>
           <ActionButtonsPanel
             onConvert={handleConvert}
@@ -418,7 +397,21 @@ const App: React.FC = () => {
       </main>
 
       {!isAppFullscreen && <FooterInfo />}
-      {notification.show && <NotificationToast notification={notification} onDismiss={dismissNotification} />}
+      
+      {/* Notification Container */}
+      <div className="fixed bottom-5 right-5 z-50 w-full max-w-sm pointer-events-none" aria-live="assertive">
+        <div className="relative w-full">
+          {notifications.map((n, index) => (
+            <NotificationToast
+              key={n.id}
+              message={n.message}
+              // Position 0 is the newest (bottom), 1 is middle, 2 is oldest (top)
+              position={notifications.length - 1 - index}
+              onDismiss={() => dismissNotification(n.id)}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

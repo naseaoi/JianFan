@@ -1,10 +1,9 @@
 
 export type Theme = 'light' | 'dark';
 
-export interface NotificationState {
+export interface NotificationItem {
+  id: number;
   message: string;
-  show: boolean;
-  key: number; // To re-trigger animation
 }
 
 export interface JuanTimeComponents {
