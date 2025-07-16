@@ -1,4 +1,5 @@
 
+
 import React from 'react';
 import ActionButton from './ActionButton';
 
@@ -8,8 +9,6 @@ interface ActionButtonsPanelProps {
   onRemoveChinese: () => void;
   onAutoWrapLines: () => void;
   onToggleFullWidth: () => void;
-  onUndo: () => void;
-  canUndo: boolean;
   onRemoveEmptyLines: () => void;
   onApplyCustomPunctuation: () => void;
   customPunctuation: string;
@@ -23,8 +22,6 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onRemoveChinese,
   onAutoWrapLines,
   onToggleFullWidth,
-  onUndo,
-  canUndo,
   onRemoveEmptyLines,
   onApplyCustomPunctuation,
   customPunctuation,
@@ -77,10 +74,6 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             title="为每行末尾添加指定标点 (若无)"
           />
         </div>
-      </div>
-
-      <div className="mt-auto pt-6 border-t border-gray-200 dark:border-neutral-700 border-dashed">
-         <ActionButton onClick={onUndo} label="撤销编辑" colorScheme="gray" disabled={!canUndo} fullWidth />
       </div>
     </div>
   );

@@ -1,5 +1,3 @@
-
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Theme, NotificationState } from './types';
 import MainTextArea from './components/MainTextArea';
@@ -21,14 +19,22 @@ const FullscreenExitIcon: React.FC<{ className?: string }> = ({ className = "w-5
 );
 
 const SunIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={className}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+    <path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+    <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />
   </svg>
 );
 
 const MoonIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={className}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21c3.089 0 5.897-1.156 7.996-3.002S21.752 15.002 21.752 15.002z" />
+  </svg>
+);
+
+const UndoIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M8 7V11L2 6L8 1V5H13C17.4183 5 21 8.58172 21 13C21 17.4183 17.4183 21 13 21H4V19H13C16.3137 19 19 16.3137 19 13C19 9.68629 16.3137 7 13 7H8Z"></path>
   </svg>
 );
 
@@ -343,10 +349,19 @@ const App: React.FC = () => {
         <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">
           文本编辑工具
         </h1>
-        <div className="absolute right-3.5 top-1/2 transform -translate-y-1/2 flex items-center space-x-3">
+        <div className="absolute right-3.5 top-1/2 transform -translate-y-1/2 flex items-center space-x-2">
+           <button
+            onClick={handleUndo}
+            disabled={history.length === 0}
+            className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent dark:disabled:hover:bg-transparent disabled:scale-100"
+            title="撤销编辑"
+            aria-label="撤销编辑"
+          >
+            <UndoIcon />
+          </button>
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
+            className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
             title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
             aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
           >
@@ -354,7 +369,7 @@ const App: React.FC = () => {
           </button>
           <button
             onClick={toggleAppFullscreen}
-            className="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
+            className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
             title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
             aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
           >
@@ -393,8 +408,6 @@ const App: React.FC = () => {
             onRemoveChinese={handleRemoveChinese}
             onAutoWrapLines={handleAutoWrapLines}
             onToggleFullWidth={handleToggleFullWidth}
-            onUndo={handleUndo}
-            canUndo={history.length > 0}
             onRemoveEmptyLines={handleRemoveEmptyLines}
             onApplyCustomPunctuation={handleApplyCustomPunctuation}
             customPunctuation={customPunctuation}
@@ -405,7 +418,7 @@ const App: React.FC = () => {
       </main>
 
       {!isAppFullscreen && <FooterInfo />}
-      <NotificationToast notification={notification} onDismiss={dismissNotification} />
+      {notification.show && <NotificationToast notification={notification} onDismiss={dismissNotification} />}
     </div>
   );
 };
