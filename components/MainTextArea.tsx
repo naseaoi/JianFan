@@ -222,7 +222,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
     };
   }, []);
   
-  const sharedClasses = `w-full p-3 pr-12 pb-12 rounded-lg text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
+  const sharedClasses = `w-full p-3 pr-12 rounded-lg text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
   const sharedStyles: React.CSSProperties = {
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',

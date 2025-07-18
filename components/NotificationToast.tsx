@@ -43,7 +43,7 @@ const NotificationToast: React.FC<NotificationToastProps> = ({ message, onDismis
 
   // This useCallback has an empty dependency array, making it a stable function
   // that won't be recreated on re-renders. This is key to the fix.
-  const handleDismiss = useCallback((_event?: React.MouseEvent) => {
+  const handleDismiss = useCallback(() => {
     if (dismissTimerRef.current) {
       clearTimeout(dismissTimerRef.current);
       dismissTimerRef.current = undefined;
@@ -74,7 +74,7 @@ const NotificationToast: React.FC<NotificationToastProps> = ({ message, onDismis
       setIsEntering(false);
     }, 10);
 
-    dismissTimerRef.current = window.setTimeout(handleDismiss, NOTIFICATION_LIFETIME + ANIMATION_DURATION);
+    dismissTimerRef.current = window.setTimeout(() => handleDismiss(), NOTIFICATION_LIFETIME + ANIMATION_DURATION);
 
     return () => {
       clearTimeout(enterTimeout);
