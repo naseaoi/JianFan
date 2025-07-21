@@ -32,7 +32,7 @@ const ANIMATION_DURATION = 300; // 0.3 seconds
 const NotificationToast: React.FC<NotificationToastProps> = ({ message, onDismiss, position }) => {
   const [isEntering, setIsEntering] = useState(true);
   const [isExiting, setIsExiting] = useState(false);
-  const dismissTimerRef = useRef<number>();
+  const dismissTimerRef = useRef<number | undefined>();
 
   // Use a ref to hold the latest onDismiss callback. This prevents its change
   // from causing hooks that depend on it to re-run.

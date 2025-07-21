@@ -297,13 +297,21 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
           </button>
         </div>
       )}
-      <div
-        id="text-stats"
-        className="absolute bottom-3 right-3 px-2 py-1 bg-gray-200/80 dark:bg-neutral-800/80 backdrop-blur-sm text-gray-600 dark:text-neutral-300 text-xs rounded-md pointer-events-none z-20"
-        aria-live="polite"
-      >
-        字数: {charCount} | 行数: {lineCount}
-      </div>
+      
+      {actionButtonsVisible && (
+        <div
+          id="text-stats"
+          className={`
+            absolute bottom-3 right-3 px-2 py-1 bg-gray-200/80 dark:bg-neutral-800/80 backdrop-blur-sm 
+            text-gray-600 dark:text-neutral-300 text-xs rounded-md pointer-events-none z-20
+            ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
+            ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
+          `}
+          aria-live="polite"
+        >
+          字数: {charCount} | 行数: {lineCount}
+        </div>
+      )}
     </div>
   );
 };
