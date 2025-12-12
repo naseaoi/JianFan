@@ -9,13 +9,13 @@
     <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
     <script>
       tailwind.config = {
-        darkMode: 'class', // or 'media'
+        darkMode: 'class',
         theme: {
           extend: {
-            colors: { // Extending neutral palette if needed, though direct use of Tailwind's neutral should be fine
+            colors: {
               neutral: {
                 850: '#1F1F1F',
-                950: '#0c0c0c' // Added for body background in dark mode
+                950: '#0a0a0a'
               }
             },
             keyframes: {
@@ -30,59 +30,74 @@
               'button-group-slide-fade-out': {
                 '0%': { opacity: '1', transform: 'translateX(0)' },
                 '100%': { opacity: '0', transform: 'translateX(1rem)' },
+              },
+              'gradient-y': {
+                '0%, 100%': {
+                  'background-size': '400% 400%',
+                  'background-position': 'center top'
+                },
+                '50%': {
+                  'background-size': '200% 200%',
+                  'background-position': 'center center'
+                }
               }
             },
             animation: {
               'emoji-fade-out': 'emoji-fade-out 1.5s ease-out forwards',
               'button-group-slide-fade-in': 'button-group-slide-fade-in 0.3s ease-out forwards',
               'button-group-slide-fade-out': 'button-group-slide-fade-out 0.3s ease-out forwards',
+              'gradient-x': 'gradient-y 15s ease infinite',
             }
           }
         }
       }
     </script>
 <style>
-  /* Custom Scrollbar Styles - More minimalist approach */
-  /* For Webkit browsers (Chrome, Safari, Edge) */
+  /* Custom Scrollbar Styles - Enhanced for Glassmorphism */
   .custom-scrollbar::-webkit-scrollbar {
-    width: 8px; /* Thinner scrollbar */
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent; /* Makes the track invisible */
+    background: transparent;
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #a1a1aa; /* Tailwind zinc-400 */
-    border-radius: 4px;
-    /* No border or background-clip for a cleaner look */
+    background-color: rgba(161, 161, 170, 0.4); /* Semi-transparent zinc */
+    border-radius: 9999px;
   }
   html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #71717a; /* Tailwind zinc-500 */
+    background-color: rgba(113, 113, 122, 0.4);
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #71717a; /* Tailwind zinc-500 */
+    background-color: rgba(161, 161, 170, 0.8);
   }
   html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background-color: #52525b; /* Tailwind zinc-600 */
+    background-color: rgba(113, 113, 122, 0.8);
   }
 
-  /* For Firefox */
-  .custom-scrollbar {
-    scrollbar-width: thin; /* 'thin' is the best we can do for minimal look */
-  }
-  html:not(.dark) .custom-scrollbar {
-    scrollbar-color: #a1a1aa transparent; /* thumb (zinc-400) & track (transparent) */
-  }
-  html.dark .custom-scrollbar {
-    scrollbar-color: #71717a transparent; /* thumb (zinc-500) & track (transparent) */
-  }
-
-  /* Style for PNG icons in dark mode */
+  /* Filter adjustments for icons */
   html.dark .filterable-icon-img {
-    filter: invert(1) brightness(0.85); /* Makes black icons grey-white */
+    filter: invert(1) brightness(0.85);
+  }
+  
+  /* Background gradients */
+  .bg-gradient-modern {
+    background: radial-gradient(circle at 0% 0%, #e0f2fe 0, transparent 50%), 
+                radial-gradient(circle at 100% 0%, #f0f9ff 0, transparent 50%), 
+                radial-gradient(circle at 100% 100%, #e0e7ff 0, transparent 50%), 
+                radial-gradient(circle at 0% 100%, #f3f4f6 0, transparent 50%);
+    background-color: #f8fafc;
+  }
+  
+  html.dark .bg-gradient-modern {
+    background: radial-gradient(circle at 0% 0%, #172554 0, transparent 50%), 
+                radial-gradient(circle at 100% 0%, #1e1b4b 0, transparent 50%), 
+                radial-gradient(circle at 100% 100%, #111827 0, transparent 50%), 
+                radial-gradient(circle at 0% 100%, #000000 0, transparent 50%);
+    background-color: #000000;
   }
 </style>
 <script type="importmap">
@@ -96,7 +111,7 @@
 </script>
 <link rel="stylesheet" href="/index.css">
 </head>
-<body class="flex items-center justify-center min-h-screen bg-slate-200 dark:bg-neutral-950 transition-colors duration-300 ease-in-out">
+<body class="flex items-center justify-center min-h-screen bg-gradient-modern transition-colors duration-500 ease-in-out selection:bg-sky-200 selection:text-sky-900 dark:selection:bg-sky-900 dark:selection:text-sky-100">
     <div id="root" class="w-full h-full flex items-center justify-center"></div>
     <script type="module" src="./index.tsx"></script>
 <script type="module" src="/index.tsx"></script>

@@ -1,3 +1,4 @@
+
 import React, { useRef, useEffect, useMemo, useState } from 'react';
 
 interface MainTextAreaProps {
@@ -80,7 +81,7 @@ function generateHighlightedHTML(text: string): string {
     }
 
     if (overrideAndHighlightAll) {
-        return `<span class="text-red-600 dark:text-red-500">${escapeHTML(line)}</span>`;
+        return `<span class="text-rose-500 font-medium bg-rose-100/30 dark:bg-rose-900/30 rounded px-0.5">${escapeHTML(line)}</span>`;
     }
 
     let iterLineHtml = '';
@@ -133,7 +134,7 @@ function generateHighlightedHTML(text: string): string {
 
       if (endParenIndex !== -1) {
         const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
-        iterLineHtml += `<span class="text-red-600 dark:text-red-500">${escapeHTML(parenContent)}</span>`;
+        iterLineHtml += `<span class="text-rose-500 font-medium bg-rose-100/30 dark:bg-rose-900/30 rounded px-0.5">${escapeHTML(parenContent)}</span>`;
         iterCurrentIndex = endParenIndex + 1;
       } else {
         iterLineHtml += escapeHTML(line.substring(firstOpenParenIndex, firstOpenParenIndex + 1));
@@ -152,15 +153,11 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
   const highlightRef = useRef<HTMLDivElement>(null);
   const animationTimeoutRef = useRef<number | null>(null);
 
-  // States for button animation
   const [isHovering, setIsHovering] = useState(false);
   const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
   const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
 
   const newHtmlToRender = useMemo(() => {
-    // Add a trailing space to the text if it ends with a newline.
-    // This ensures the highlight div has the same height as the textarea,
-    // which is crucial for preventing scroll mismatch when the last line is empty.
     const processedText = value.endsWith('\n') ? `${value} ` : value;
     return generateHighlightedHTML(processedText);
   }, [value]);
@@ -190,18 +187,15 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
     setIsHovering(false);
     setActionButtonsAnimation('out');
     animationTimeoutRef.current = window.setTimeout(() => {
-      // Only hide if mouse is still not hovering (to prevent flicker if mouse re-enters quickly)
       if (!isHovering) {
           setActionButtonsVisible(false);
           setActionButtonsAnimation('');
       }
       animationTimeoutRef.current = null;
-    }, 300); // Animation duration
+    }, 300);
   };
   
   useEffect(() => {
-    // This effect ensures that if isHovering becomes true (e.g. rapid re-entry)
-    // while a hide timeout is pending, we re-trigger the 'in' animation.
     if (isHovering && !actionButtonsVisible) {
         setActionButtonsVisible(true);
         setActionButtonsAnimation('in');
@@ -213,7 +207,6 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
   }, [isHovering, actionButtonsVisible]);
 
 
-  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
       if (animationTimeoutRef.current) {
@@ -222,7 +215,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
     };
   }, []);
   
-  const sharedClasses = `w-full p-3 pr-12 rounded-lg text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
+  const sharedClasses = `w-full p-6 rounded-2xl text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
   const sharedStyles: React.CSSProperties = {
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',
@@ -243,11 +236,13 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
           <div
               ref={highlightRef}
               className={`${sharedClasses} absolute top-0 left-0 h-full
-                         border border-gray-300 dark:border-neutral-600
-                         group-focus-within:ring-2 group-focus-within:ring-sky-400 group-focus-within:border-sky-400
-                         dark:group-focus-within:ring-sky-500 dark:group-focus-within:border-sky-500
-                         bg-gray-50 dark:bg-neutral-700 text-gray-900 dark:text-neutral-100
-                         shadow-sm pointer-events-none`}
+                         bg-white/50 dark:bg-white/5
+                         border border-white/60 dark:border-white/5
+                         text-gray-900 dark:text-neutral-100
+                         group-focus-within:bg-white/80 dark:group-focus-within:bg-black/20
+                         group-focus-within:ring-2 group-focus-within:ring-sky-500/30 group-focus-within:border-sky-500/50
+                         shadow-inner
+                         pointer-events-none`}
               style={sharedStyles}
               dangerouslySetInnerHTML={{ __html: newHtmlToRender }}
               aria-hidden="true"
@@ -260,7 +255,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
               onScroll={handleScroll}
               placeholder={placeholder || "请输入文本..."}
               className={`${sharedClasses} absolute top-0 left-0 h-full 
-                         bg-transparent text-transparent caret-gray-900 dark:caret-neutral-100 
+                         bg-transparent text-transparent caret-sky-600 dark:caret-sky-400
                          resize-none z-10 border border-transparent outline-none`}
               style={sharedStyles}
               spellCheck="false"
@@ -271,47 +266,49 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
           />
       </div>
       
+      {/* Floating Action Buttons */}
       {actionButtonsVisible && (
         <div className={`
-            absolute top-3 right-3 flex flex-col space-y-1.5 z-20
+            absolute top-4 right-4 flex flex-col space-y-2 z-20
             ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
             ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
           `}>
           <button
             onClick={onCopy}
-            className="p-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-neutral-600 dark:hover:bg-neutral-500 text-gray-700 dark:text-neutral-200 rounded shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
+            className="p-2 bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
             title="复制文本"
             aria-label="复制文本"
             disabled={!value} 
           >
-            <CopyIcon className="w-4 h-4" />
+            <CopyIcon className="w-5 h-5" />
           </button>
           <button
             onClick={onClear}
-            className="p-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-neutral-600 dark:hover:bg-neutral-500 text-gray-700 dark:text-neutral-200 rounded shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
+            className="p-2 bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
             title="清空文本"
             aria-label="清空文本"
             disabled={!value} 
           >
-            <TrashIcon className="w-4 h-4" />
+            <TrashIcon className="w-5 h-5" />
           </button>
         </div>
       )}
       
-      {actionButtonsVisible && (
-        <div
+      {/* Stats Badge */}
+      <div
           id="text-stats"
           className={`
-            absolute bottom-3 right-3 px-2 py-1 bg-gray-200/80 dark:bg-neutral-800/80 backdrop-blur-sm 
-            text-gray-600 dark:text-neutral-300 text-xs rounded-md pointer-events-none z-20
-            ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
-            ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
+            absolute bottom-4 right-4 px-3 py-1.5 
+            bg-white/80 dark:bg-black/60 backdrop-blur-md 
+            border border-white/40 dark:border-white/5 shadow-sm
+            text-gray-600 dark:text-gray-300 font-medium text-xs rounded-full pointer-events-none z-20
+            transition-opacity duration-300
+            ${actionButtonsVisible ? 'opacity-100' : 'opacity-50'}
           `}
           aria-live="polite"
         >
-          字数: {charCount} | 行数: {lineCount}
-        </div>
-      )}
+          字数 <span className="text-sky-600 dark:text-sky-400">{charCount}</span> · 行数 <span className="text-sky-600 dark:text-sky-400">{lineCount}</span>
+      </div>
     </div>
   );
 };

@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 interface ActionButtonProps {
@@ -11,31 +12,69 @@ interface ActionButtonProps {
 }
 
 const ActionButton: React.FC<ActionButtonProps> = ({ onClick, label, colorScheme = 'gray', fullWidth = false, className = '', disabled = false, title }) => {
+  // Modern base style: pill/rounded-xl shape, subtle border, smooth transitions
   const baseStyle = `
-    px-5 h-[42px] flex items-center justify-center rounded-md font-semibold text-sm shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-neutral-900
-    transition-opacity transition-transform transition-shadow duration-150 ease-in-out 
-    transition-colors duration-300 ease-in-out
-    hover:scale-[1.05]
-    active:transform active:translate-y-px active:shadow-sm disabled:opacity-60 disabled:cursor-not-allowed
+    px-4 h-[42px] flex items-center justify-center rounded-xl font-medium text-sm
+    border border-transparent
+    focus:outline-none focus:ring-2 focus:ring-offset-1 dark:focus:ring-offset-neutral-900
+    transition-all duration-200 ease-out
+    hover:-translate-y-0.5 active:translate-y-0 active:scale-95
+    disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:transform-none
+    shadow-sm hover:shadow-md
   `;
 
   let colorClasses = '';
   switch (colorScheme) {
     case 'blue': // Sky
-      colorClasses = 'bg-sky-300 hover:bg-sky-400 dark:bg-sky-400 dark:hover:bg-sky-300 text-sky-900 dark:text-sky-900 focus:ring-sky-400 dark:focus:ring-sky-500';
+      colorClasses = `
+        bg-sky-50 dark:bg-sky-900/30 
+        text-sky-700 dark:text-sky-200 
+        border-sky-100 dark:border-sky-800/50
+        hover:bg-sky-100 dark:hover:bg-sky-900/50
+        hover:border-sky-200 dark:hover:border-sky-700
+        focus:ring-sky-400
+      `;
       break;
     case 'red': // Rose
-      colorClasses = 'bg-rose-300 hover:bg-rose-400 dark:bg-rose-400 dark:hover:bg-rose-300 text-rose-900 dark:text-rose-900 focus:ring-rose-400 dark:focus:ring-rose-500';
+      colorClasses = `
+        bg-rose-50 dark:bg-rose-900/30 
+        text-rose-700 dark:text-rose-200 
+        border-rose-100 dark:border-rose-800/50
+        hover:bg-rose-100 dark:hover:bg-rose-900/50
+        hover:border-rose-200 dark:hover:border-rose-700
+        focus:ring-rose-400
+      `;
       break;
     case 'green': // Emerald
-      colorClasses = 'bg-emerald-300 hover:bg-emerald-400 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-emerald-900 dark:text-emerald-900 focus:ring-emerald-400 dark:focus:ring-emerald-500';
+      colorClasses = `
+        bg-emerald-50 dark:bg-emerald-900/30 
+        text-emerald-700 dark:text-emerald-200 
+        border-emerald-100 dark:border-emerald-800/50
+        hover:bg-emerald-100 dark:hover:bg-emerald-900/50
+        hover:border-emerald-200 dark:hover:border-emerald-700
+        focus:ring-emerald-400
+      `;
       break;
     case 'theme': // Indigo
-      colorClasses = 'bg-indigo-300 hover:bg-indigo-400 dark:bg-indigo-400 dark:hover:bg-indigo-300 text-indigo-900 dark:text-indigo-900 focus:ring-indigo-400 dark:focus:ring-indigo-500';
+      colorClasses = `
+        bg-indigo-50 dark:bg-indigo-900/30 
+        text-indigo-700 dark:text-indigo-200 
+        border-indigo-100 dark:border-indigo-800/50
+        hover:bg-indigo-100 dark:hover:bg-indigo-900/50
+        hover:border-indigo-200 dark:hover:border-indigo-700
+        focus:ring-indigo-400
+      `;
       break;
     case 'gray': // Neutral
     default:
-      colorClasses = 'bg-gray-300 hover:bg-gray-400 dark:bg-neutral-500 dark:hover:bg-neutral-400 text-gray-900 dark:text-neutral-100 focus:ring-gray-400 dark:focus:ring-neutral-400';
+      colorClasses = `
+        bg-white dark:bg-white/5
+        text-gray-700 dark:text-gray-200
+        border-gray-200 dark:border-white/10
+        hover:bg-gray-50 dark:hover:bg-white/10
+        hover:border-gray-300 dark:hover:border-white/20
+        focus:ring-gray-400
+      `;
       break;
   }
 
@@ -43,7 +82,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, label, colorScheme
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[120px]'} ${className}`}
+      className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[100px]'} ${className}`}
       aria-label={label}
       title={title || label}
     >

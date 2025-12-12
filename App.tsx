@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Theme, NotificationItem } from './types';
 import MainTextArea from './components/MainTextArea';
@@ -282,15 +281,24 @@ const App: React.FC = () => {
   const charCount = text.length;
   const lineCount = text.split('\n').length;
 
-  let appContainerClasses = `flex flex-col overflow-hidden bg-white dark:bg-neutral-900 transition-all duration-300 ease-in-out`;
+  // Glassmorphism Base Classes
+  let appContainerClasses = `
+    flex flex-col overflow-hidden 
+    bg-white/80 dark:bg-black/40 
+    backdrop-blur-xl 
+    border border-white/50 dark:border-white/10
+    transition-all duration-500 ease-in-out
+  `;
+
   if (isAppFullscreen) {
     appContainerClasses += ' fixed inset-0 z-50 rounded-none shadow-none';
   } else {
-    appContainerClasses += ' relative rounded-xl shadow-lg';
+    // Increased rounding and added a softer, colored shadow for "float" effect
+    appContainerClasses += ' relative rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]';
     if (isPortrait) {
-      appContainerClasses += ' w-full max-w-[min(90vw,512px)] h-full max-h-[90vh]';
+      appContainerClasses += ' w-full max-w-[min(92vw,540px)] h-full max-h-[92vh]';
     } else {
-      appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9]'; 
+      appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9] max-h-[90vh]'; 
     }
   }
 
@@ -298,7 +306,7 @@ const App: React.FC = () => {
 
   const mainContentLayoutClasses = isMobileOrPortraitLayout
     ? 'flex-col space-y-4'
-    : 'flex-row space-x-4';
+    : 'flex-row space-x-6';
 
   const mainContainerScrollClass = isMobileOrPortraitLayout ? 'overflow-y-auto custom-scrollbar' : 'overflow-hidden';
 
@@ -318,24 +326,28 @@ const App: React.FC = () => {
     }
   }
   
+  // Panel now uses transparency to blend with the glass container
   const panelContainerClasses = `
-    bg-gray-50 dark:bg-neutral-800 p-4 rounded-lg shadow flex flex-col order-2
-    transition-colors duration-300 ease-in-out
+    p-5 rounded-2xl flex flex-col order-2
+    bg-white/50 dark:bg-white/5 
+    border border-white/40 dark:border-white/5
+    shadow-sm backdrop-blur-md
+    transition-all duration-300 ease-in-out
     ${panelWidthClass}
     ${!isMobileOrPortraitLayout ? 'h-full custom-scrollbar overflow-y-auto' : ''}
   `;
 
   return (
     <div className={appContainerClasses}>
-      <header className="relative flex items-center justify-center p-3.5 border-b border-gray-200 dark:border-neutral-700/70 shadow-sm flex-shrink-0">
-        <h1 className="text-xl font-semibold text-sky-600 dark:text-sky-400">
+      <header className="relative flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
+        <h1 className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400">
           文本编辑工具
         </h1>
-        <div className="absolute right-3.5 top-1/2 transform -translate-y-1/2 flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5">
            <button
             onClick={handleUndo}
             disabled={history.length === 0}
-            className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent dark:disabled:hover:bg-transparent disabled:scale-100"
+            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
             title="撤销编辑"
             aria-label="撤销编辑"
           >
@@ -343,7 +355,7 @@ const App: React.FC = () => {
           </button>
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
+            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
             title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
             aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
           >
@@ -351,7 +363,7 @@ const App: React.FC = () => {
           </button>
           <button
             onClick={toggleAppFullscreen}
-            className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-neutral-300 transition-all duration-150 ease-in-out hover:scale-110 active:scale-95"
+            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
             title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
             aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
           >
@@ -374,7 +386,7 @@ const App: React.FC = () => {
             onChange={handleTextChange}
             onCopy={handleCopy}
             onClear={handleClear}
-            placeholder="输入文本..."
+            placeholder="在此处输入文本..."
             charCount={charCount}
             lineCount={lineCount}
           />
@@ -399,13 +411,13 @@ const App: React.FC = () => {
       {!isAppFullscreen && <FooterInfo />}
       
       {/* Notification Container */}
-      <div className="fixed bottom-5 right-5 z-50 w-full max-w-sm pointer-events-none" aria-live="assertive">
-        <div className="relative w-full">
+      <div className="fixed bottom-6 right-6 z-[60] w-full max-w-sm pointer-events-none" aria-live="assertive">
+        <div className="relative w-full flex flex-col items-end space-y-2">
           {notifications.map((n, index) => (
             <NotificationToast
               key={n.id}
               message={n.message}
-              // Position 0 is the newest (bottom), 1 is middle, 2 is oldest (top)
+              // Stack them visually
               position={notifications.length - 1 - index}
               onDismiss={() => dismissNotification(n.id)}
             />
