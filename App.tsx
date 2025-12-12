@@ -281,7 +281,7 @@ const App: React.FC = () => {
   const charCount = text.length;
   const lineCount = text.split('\n').length;
 
-  // Glassmorphism Base Classes
+  // Glassmorphism Base Classes for the App Container
   let appContainerClasses = `
     flex flex-col overflow-hidden 
     bg-white/80 dark:bg-black/40 
@@ -338,79 +338,81 @@ const App: React.FC = () => {
   `;
 
   return (
-    <div className={appContainerClasses}>
-      <header className="relative flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
-        <h1 className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400">
-          文本编辑工具
-        </h1>
-        <div className="flex items-center space-x-1.5">
-           <button
-            onClick={handleUndo}
-            disabled={history.length === 0}
-            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
-            title="撤销编辑"
-            aria-label="撤销编辑"
-          >
-            <UndoIcon />
-          </button>
-          <button
-            onClick={toggleTheme}
-            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
-            title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
-            aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
-          >
-            {theme === 'light' ? <MoonIcon /> : <SunIcon />}
-          </button>
-          <button
-            onClick={toggleAppFullscreen}
-            className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
-            title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
-            aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
-          >
-            {isAppFullscreen ? <FullscreenExitIcon /> : <FullscreenEnterIcon />}
-          </button>
-        </div>
-      </header>
+    <>
+      <div className={appContainerClasses}>
+        <header className="relative flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
+          <h1 className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400">
+            文本编辑工具
+          </h1>
+          <div className="flex items-center space-x-1.5">
+            <button
+              onClick={handleUndo}
+              disabled={history.length === 0}
+              className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+              title="撤销编辑"
+              aria-label="撤销编辑"
+            >
+              <UndoIcon />
+            </button>
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
+              title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
+              aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
+            >
+              {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+            </button>
+            <button
+              onClick={toggleAppFullscreen}
+              className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
+              title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
+              aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
+            >
+              {isAppFullscreen ? <FullscreenExitIcon /> : <FullscreenEnterIcon />}
+            </button>
+          </div>
+        </header>
 
-      <main className={`
-        flex flex-grow p-4 md:p-6 min-h-0
-        ${mainContentLayoutClasses}
-        ${mainContainerScrollClass}
-      `}>
-        <div className={`
-          flex flex-col min-h-0 order-1 flex-grow
-          ${textAreaWidthClass}
+        <main className={`
+          flex flex-grow p-4 md:p-6 min-h-0
+          ${mainContentLayoutClasses}
+          ${mainContainerScrollClass}
         `}>
-          <MainTextArea
-            value={text}
-            onChange={handleTextChange}
-            onCopy={handleCopy}
-            onClear={handleClear}
-            placeholder="在此处输入文本..."
-            charCount={charCount}
-            lineCount={lineCount}
-          />
-        </div>
+          <div className={`
+            flex flex-col min-h-0 order-1 flex-grow
+            ${textAreaWidthClass}
+          `}>
+            <MainTextArea
+              value={text}
+              onChange={handleTextChange}
+              onCopy={handleCopy}
+              onClear={handleClear}
+              placeholder="在此处输入文本..."
+              charCount={charCount}
+              lineCount={lineCount}
+            />
+          </div>
 
-        <div className={panelContainerClasses}>
-          <ActionButtonsPanel
-            onConvert={handleConvert}
-            onRemoveParentheses={handleRemoveParentheses}
-            onRemoveChinese={handleRemoveChinese}
-            onAutoWrapLines={handleAutoWrapLines}
-            onToggleFullWidth={handleToggleFullWidth}
-            onRemoveEmptyLines={handleRemoveEmptyLines}
-            onApplyCustomPunctuation={handleApplyCustomPunctuation}
-            customPunctuation={customPunctuation}
-            onCustomPunctuationChange={setCustomPunctuation}
-            onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
-          />
-        </div>
-      </main>
+          <div className={panelContainerClasses}>
+            <ActionButtonsPanel
+              onConvert={handleConvert}
+              onRemoveParentheses={handleRemoveParentheses}
+              onRemoveChinese={handleRemoveChinese}
+              onAutoWrapLines={handleAutoWrapLines}
+              onToggleFullWidth={handleToggleFullWidth}
+              onRemoveEmptyLines={handleRemoveEmptyLines}
+              onApplyCustomPunctuation={handleApplyCustomPunctuation}
+              customPunctuation={customPunctuation}
+              onCustomPunctuationChange={setCustomPunctuation}
+              onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
+            />
+          </div>
+        </main>
+      </div>
 
       {!isAppFullscreen && <FooterInfo />}
       
-      {/* Notification Container */}
+      {/* Notification Container - Moved outside the main glass container to fix positioning */}
       <div className="fixed bottom-6 right-6 z-[60] w-full max-w-sm pointer-events-none" aria-live="assertive">
         <div className="relative w-full flex flex-col items-end space-y-2">
           {notifications.map((n, index) => (
@@ -424,7 +426,7 @@ const App: React.FC = () => {
           ))}
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

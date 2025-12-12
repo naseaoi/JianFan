@@ -83,7 +83,7 @@ const NotificationToast: React.FC<NotificationToastProps> = ({ message, onDismis
 
   return (
     <div
-      className="absolute bottom-0 right-0 pointer-events-auto w-full"
+      className="absolute bottom-0 right-0 pointer-events-auto w-auto max-w-full"
       style={{
         transform: transformStyle,
         opacity: opacity,
@@ -91,9 +91,14 @@ const NotificationToast: React.FC<NotificationToastProps> = ({ message, onDismis
       }}
       role="alert"
     >
-      <div className="flex items-center p-4 bg-white/90 dark:bg-neutral-900/90 backdrop-blur-xl rounded-2xl shadow-xl border border-white/20 dark:border-white/10">
+      <div className="flex items-center p-4 
+        bg-white/80 dark:bg-black/60 
+        backdrop-blur-xl 
+        rounded-2xl shadow-lg hover:shadow-xl
+        border border-white/40 dark:border-white/10
+        transition-all duration-300">
           <SuccessIcon />
-          <div className="ms-3 me-3 text-sm font-medium text-gray-800 dark:text-gray-200 whitespace-nowrap">
+          <div className="ms-3 me-3 text-sm font-medium text-gray-800 dark:text-gray-200">
             {message}
           </div>
           <CloseButton onClick={handleDismiss} />
