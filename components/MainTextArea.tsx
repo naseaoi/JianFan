@@ -80,8 +80,11 @@ function generateHighlightedHTML(text: string): string {
         }
     }
 
+    // FIX: Removed font-medium and px-0.5 to ensure the highlighted layer 
+    // has exactly the same width geometry as the transparent textarea layer.
+    // Any horizontal padding or font-weight change causes misalignment.
     if (overrideAndHighlightAll) {
-        return `<span class="text-rose-500 font-medium bg-rose-100/30 dark:bg-rose-900/30 rounded px-0.5">${escapeHTML(line)}</span>`;
+        return `<span class="text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded">${escapeHTML(line)}</span>`;
     }
 
     let iterLineHtml = '';
@@ -134,7 +137,8 @@ function generateHighlightedHTML(text: string): string {
 
       if (endParenIndex !== -1) {
         const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
-        iterLineHtml += `<span class="text-rose-500 font-medium bg-rose-100/30 dark:bg-rose-900/30 rounded px-0.5">${escapeHTML(parenContent)}</span>`;
+        // FIX: Removed font-medium and px-0.5 here as well
+        iterLineHtml += `<span class="text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded">${escapeHTML(parenContent)}</span>`;
         iterCurrentIndex = endParenIndex + 1;
       } else {
         iterLineHtml += escapeHTML(line.substring(firstOpenParenIndex, firstOpenParenIndex + 1));
@@ -295,20 +299,22 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       )}
       
       {/* Stats Badge */}
-      <div
-          id="text-stats"
-          className={`
-            absolute bottom-4 right-4 px-3 py-1.5 
-            bg-white/80 dark:bg-black/60 backdrop-blur-md 
-            border border-white/40 dark:border-white/5 shadow-sm
-            text-gray-600 dark:text-gray-300 font-medium text-xs rounded-full pointer-events-none z-20
-            transition-opacity duration-300
-            ${actionButtonsVisible ? 'opacity-100' : 'opacity-50'}
-          `}
-          aria-live="polite"
-        >
-          字数 <span className="text-sky-600 dark:text-sky-400">{charCount}</span> · 行数 <span className="text-sky-600 dark:text-sky-400">{lineCount}</span>
-      </div>
+      {actionButtonsVisible && (
+        <div
+            id="text-stats"
+            className={`
+              absolute bottom-4 right-4 px-3 py-1.5 
+              bg-white/80 dark:bg-black/60 backdrop-blur-md 
+              border border-white/40 dark:border-white/5 shadow-sm
+              text-gray-600 dark:text-gray-300 font-medium text-xs rounded-full pointer-events-none z-20
+              ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
+              ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
+            `}
+            aria-live="polite"
+          >
+            字数 <span className="text-sky-600 dark:text-sky-400">{charCount}</span> · 行数 <span className="text-sky-600 dark:text-sky-400">{lineCount}</span>
+        </div>
+      )}
     </div>
   );
 };
