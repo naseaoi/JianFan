@@ -5,6 +5,7 @@ import MainTextArea from './components/MainTextArea';
 import ActionButtonsPanel from './components/ActionButtonsPanel';
 import NotificationToast from './components/NotificationToast';
 import FooterInfo from './components/FooterInfo';
+import SettingsPanel from './components/SettingsPanel';
 
 // SVG Icons
 const FullscreenEnterIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
@@ -19,17 +20,9 @@ const FullscreenExitIcon: React.FC<{ className?: string }> = ({ className = "w-5
   </svg>
 );
 
-const SunIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-    <path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
-    <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />
-  </svg>
-);
-
-const MoonIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className={className}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21c3.089 0 5.897-1.156 7.996-3.002S21.752 15.002 21.752 15.002z" />
+const SettingsIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M9.95401 2.2106C11.2876 1.93144 12.6807 1.92263 14.0449 2.20785C14.2219 3.3674 14.9048 4.43892 15.9997 5.07103C17.0945 5.70313 18.364 5.75884 19.4566 5.3323C20.3858 6.37118 21.0747 7.58203 21.4997 8.87652C20.5852 9.60958 19.9997 10.736 19.9997 11.9992C19.9997 13.2632 20.5859 14.3902 21.5013 15.1232C21.29 15.7636 21.0104 16.3922 20.6599 16.9992C20.3094 17.6063 19.9049 18.1627 19.4559 18.6659C18.3634 18.2396 17.0943 18.2955 15.9997 18.9274C14.9057 19.559 14.223 20.6294 14.0453 21.7879C12.7118 22.067 11.3187 22.0758 9.95443 21.7906C9.77748 20.6311 9.09451 19.5595 7.99967 18.9274C6.90484 18.2953 5.63539 18.2396 4.54272 18.6662C3.61357 17.6273 2.92466 16.4164 2.49964 15.1219C3.41412 14.3889 3.99968 13.2624 3.99968 11.9992C3.99968 10.7353 3.41344 9.60827 2.49805 8.87524C2.70933 8.23482 2.98894 7.60629 3.33942 6.99923C3.68991 6.39217 4.09443 5.83576 4.54341 5.33257C5.63593 5.75881 6.90507 5.703 7.99967 5.07103C9.09364 4.43942 9.7764 3.3691 9.95401 2.2106ZM11.9997 14.9992C13.6565 14.9992 14.9997 13.6561 14.9997 11.9992C14.9997 10.3424 13.6565 8.99923 11.9997 8.99923C10.3428 8.99923 8.99967 10.3424 8.99967 11.9992C8.99967 13.6561 10.3428 14.9992 11.9997 14.9992Z"></path>
   </svg>
 );
 
@@ -41,23 +34,23 @@ const UndoIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) =
 
 // Helper function to determine the initial theme
 const getInitialTheme = (): Theme => {
+  if (typeof window === 'undefined') return 'system';
   const savedTheme = localStorage.getItem('theme');
-  if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
+  if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
     return savedTheme as Theme;
   }
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
-  }
-  return 'light';
+  return 'system';
 };
 
 
 const App: React.FC = () => {
   const [text, setText] = useState<string>(() => localStorage.getItem('savedText') || '');
   const [history, setHistory] = useState<string[]>([]);
+  const [historyLimit, setHistoryLimit] = useState<number>(10);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [customPunctuation, setCustomPunctuation] = useState<string>('');
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
 
@@ -105,7 +98,10 @@ const App: React.FC = () => {
   const updateText = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {
     const currentText = text;
     if (currentText !== newText) {
-      setHistory(prev => [...prev, currentText]);
+      setHistory(prev => {
+        const newHistory = [...prev, currentText];
+        return newHistory.slice(-historyLimit);
+      });
       setText(newText);
       if (showNotif) {
         showNotification(notifMessage || '操作完成');
@@ -113,7 +109,7 @@ const App: React.FC = () => {
     } else if (showNotif) {
       showNotification('内容无变化');
     }
-  }, [showNotification, text]);
+  }, [showNotification, text, historyLimit]);
 
   const handleTextChange = (newText: string) => {
     setText(newText);
@@ -128,6 +124,10 @@ const App: React.FC = () => {
     } else {
       showNotification('没有可撤销的操作');
     }
+  };
+
+  const handleRestoreHistory = (restoredText: string) => {
+    updateText(restoredText, true, '已恢复历史记录');
   };
 
   const handleConvert = (from: string, to: string) => {
@@ -252,26 +252,32 @@ const App: React.FC = () => {
     updateText(newText, true, '句末标点已去除');
   };
 
+  // Theme management effect
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
+    const applyTheme = () => {
+      const isDark = 
+        theme === 'dark' || 
+        (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      
+      document.documentElement.classList.toggle('dark', isDark);
+    };
 
-  useEffect(() => {
+    applyTheme();
+
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleThemeChange = (e: MediaQueryListEvent) => {
-      if (!localStorage.getItem('theme')) {
-        setTheme(e.matches ? 'dark' : 'light');
+    const handleSystemChange = () => {
+      if (theme === 'system') {
+        applyTheme();
       }
     };
-    mediaQuery.addEventListener('change', handleThemeChange);
-    return () => mediaQuery.removeEventListener('change', handleThemeChange);
-  }, []);
 
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
+    mediaQuery.addEventListener('change', handleSystemChange);
+    return () => mediaQuery.removeEventListener('change', handleSystemChange);
+  }, [theme]);
+
+  const handleThemeChange = (newTheme: Theme) => {
     setTheme(newTheme);
     localStorage.setItem('theme', newTheme);
-    showNotification(`主题切换为 ${newTheme === 'dark' ? '深色' : '浅色'}`);
   };
 
   const toggleAppFullscreen = useCallback(() => {
@@ -355,12 +361,12 @@ const App: React.FC = () => {
               <UndoIcon />
             </button>
             <button
-              onClick={toggleTheme}
+              onClick={() => setIsSettingsOpen(true)}
               className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95"
-              title={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
-              aria-label={theme === 'light' ? '切换到深色模式' : '切换到浅色模式'}
+              title="设置"
+              aria-label="打开设置"
             >
-              {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+              <SettingsIcon />
             </button>
             <button
               onClick={toggleAppFullscreen}
@@ -410,16 +416,26 @@ const App: React.FC = () => {
         </main>
       </div>
 
+      <SettingsPanel
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        theme={theme}
+        onToggleTheme={handleThemeChange}
+        historyLimit={historyLimit}
+        onHistoryLimitChange={setHistoryLimit}
+        history={history}
+        onRestoreHistory={handleRestoreHistory}
+      />
+
       {!isAppFullscreen && <FooterInfo />}
       
-      {/* Notification Container - Moved outside the main glass container to fix positioning */}
+      {/* Notification Container */}
       <div className="fixed bottom-6 right-6 z-[60] w-full max-w-sm pointer-events-none" aria-live="assertive">
         <div className="relative w-full flex flex-col items-end space-y-2">
           {notifications.map((n, index) => (
             <NotificationToast
               key={n.id}
               message={n.message}
-              // Stack them visually
               position={notifications.length - 1 - index}
               onDismiss={() => dismissNotification(n.id)}
             />

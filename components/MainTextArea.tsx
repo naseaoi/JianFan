@@ -80,9 +80,6 @@ function generateHighlightedHTML(text: string): string {
         }
     }
 
-    // FIX: Removed font-medium and px-0.5 to ensure the highlighted layer 
-    // has exactly the same width geometry as the transparent textarea layer.
-    // Any horizontal padding or font-weight change causes misalignment.
     if (overrideAndHighlightAll) {
         return `<span class="text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded">${escapeHTML(line)}</span>`;
     }
@@ -137,7 +134,6 @@ function generateHighlightedHTML(text: string): string {
 
       if (endParenIndex !== -1) {
         const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
-        // FIX: Removed font-medium and px-0.5 here as well
         iterLineHtml += `<span class="text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded">${escapeHTML(parenContent)}</span>`;
         iterCurrentIndex = endParenIndex + 1;
       } else {
@@ -270,7 +266,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
           />
       </div>
       
-      {/* Floating Action Buttons */}
+      {/* Floating Action Buttons (Top Right) */}
       {actionButtonsVisible && (
         <div className={`
             absolute top-4 right-4 flex flex-col space-y-2 z-20
@@ -298,17 +294,17 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
         </div>
       )}
       
-      {/* Stats Badge */}
+      {/* Stats Badge (Bottom Left) */}
       {actionButtonsVisible && (
         <div
             id="text-stats"
             className={`
-              absolute bottom-4 right-4 px-3 py-1.5 
+              absolute bottom-4 left-4 px-3 py-1.5 
               bg-white/80 dark:bg-black/60 backdrop-blur-md 
               border border-white/40 dark:border-white/5 shadow-sm
               text-gray-600 dark:text-gray-300 font-medium text-xs rounded-full pointer-events-none z-20
-              ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
-              ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
+              ${actionButtonsAnimation === 'in' ? 'animate-stats-slide-up-fade-in' : ''}
+              ${actionButtonsAnimation === 'out' ? 'animate-stats-slide-down-fade-out' : ''}
             `}
             aria-live="polite"
           >

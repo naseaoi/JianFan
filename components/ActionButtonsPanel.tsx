@@ -15,6 +15,13 @@ interface ActionButtonsPanelProps {
   onRemoveEndOfLinePunctuation: () => void;
 }
 
+const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
+    <div className="flex items-center mb-3">
+        <div className="w-1 h-3 bg-sky-500 rounded-full mr-2"></div>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{title}</h3>
+    </div>
+);
+
 const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onConvert,
   onRemoveParentheses,
@@ -30,7 +37,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   return (
     <div className="flex flex-col space-y-6">
       <div>
-        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3 ml-1">常规转换</h3>
+        <SectionHeader title="常规转换" />
         <div className="grid grid-cols-2 gap-3">
           <ActionButton onClick={() => onConvert('cn', 'tw')} label="转为繁体" colorScheme="blue" />
           <ActionButton onClick={() => onConvert('tw', 'cn')} label="转为简体" colorScheme="blue" />
@@ -41,8 +48,8 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
         </div>
       </div>
 
-      <div className="pt-4 border-t border-gray-200/50 dark:border-white/10 border-dashed">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3 ml-1">文本清理</h3>
+      <div className="pt-2">
+        <SectionHeader title="文本清理" />
         <div className="grid grid-cols-2 gap-3">
           <ActionButton onClick={onRemoveParentheses} label="去除括号" colorScheme="red" />
           <ActionButton onClick={onRemoveChinese} label="去除中文行" colorScheme="red" />
@@ -53,8 +60,8 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
         </div>
       </div>
 
-      <div className="pt-4 border-t border-gray-200/50 dark:border-white/10 border-dashed">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3 ml-1">格式化</h3>
+      <div className="pt-2">
+        <SectionHeader title="句末符号" />
         <div className="flex flex-row items-center gap-2">
           <input
             type="text"
