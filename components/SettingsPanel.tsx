@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Theme } from '../types';
 
 interface SettingsPanelProps {
@@ -36,27 +36,10 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
   onClose,
   theme,
   onToggleTheme,
-  historyLimit,
-  onHistoryLimitChange,
   history,
   onRestoreHistory,
 }) => {
-  const [localLimit, setLocalLimit] = useState<string>(historyLimit.toString());
-
-  useEffect(() => {
-    setLocalLimit(historyLimit.toString());
-  }, [historyLimit]);
-
-  const handleLimitChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setLocalLimit(val);
-    const num = parseInt(val, 10);
-    if (!isNaN(num)) {
-       let safeNum = Math.max(1, Math.min(10, num));
-       onHistoryLimitChange(safeNum);
-    }
-  };
-
+  
   if (!isOpen) return null;
 
   return (
@@ -77,7 +60,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
         overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-white/5">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-white/5 flex-shrink-0">
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 tracking-tight">设置</h2>
           <button 
             onClick={onClose}
@@ -88,7 +71,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8 pb-8">
           
           {/* Theme Section */}
           <div className="space-y-3">
@@ -123,33 +106,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </div>
 
-          {/* History Limit Section */}
-          <div className="space-y-3">
-             <div className="flex items-center justify-between pl-1">
-                <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  历史记录设置
-                </h3>
-             </div>
-             
-             <div className="flex items-center justify-between p-4 bg-gray-50/50 dark:bg-white/5 rounded-2xl border border-gray-100 dark:border-white/5">
-                <span className="text-sm text-gray-700 dark:text-gray-300 font-medium">保存条数上限</span>
-                <div className="flex items-center space-x-2">
-                  <input 
-                    type="number" 
-                    min="1" 
-                    max="10" 
-                    value={localLimit}
-                    onChange={handleLimitChange}
-                    className="w-16 px-2 py-1.5 text-center text-sm font-semibold 
-                      border border-gray-200 dark:border-white/10 rounded-lg 
-                      bg-white dark:bg-black/30 text-gray-900 dark:text-white 
-                      focus:outline-none focus:ring-2 focus:ring-sky-500/50 transition-all"
-                  />
-                  <span className="text-xs text-gray-400 font-medium">(Max 10)</span>
-                </div>
-             </div>
-          </div>
-
           {/* History List Section */}
           <div className="space-y-3">
              <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-1">
@@ -174,7 +130,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                            恢复此版
                          </button>
                       </div>
-                      <div className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2 font-mono break-all leading-relaxed">
+                      <div className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2 break-all leading-relaxed">
                         {item || <span className="text-gray-400 italic">空文本</span>}
                       </div>
                     </div>
@@ -183,16 +139,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
              )}
           </div>
 
-        </div>
-
-        {/* Footer */}
-        <div className="p-5 border-t border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-white/5 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-8 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-sky-500/20 active:scale-95"
-          >
-            保存
-          </button>
         </div>
       </div>
     </div>
