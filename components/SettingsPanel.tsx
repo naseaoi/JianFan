@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Theme } from '../types';
 
 interface SettingsPanelProps {
@@ -39,6 +39,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
   history,
   onRestoreHistory,
 }) => {
+  const [viewingIndex, setViewingIndex] = useState<number | null>(null);
   
   if (!isOpen) return null;
 
@@ -116,25 +117,42 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   <span className="text-gray-400 text-sm">暂无历史记录</span>
                 </div>
              ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
-                  {[...history].reverse().map((item, index) => (
-                    <div key={index} className="group relative p-3.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-gray-100 dark:border-white/5 hover:border-sky-200 dark:hover:border-sky-700/50 hover:shadow-md transition-all duration-200">
-                      <div className="flex justify-between items-start mb-1.5">
-                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
-                           #{history.length - index}
-                         </span>
-                         <button 
-                           onClick={() => { onRestoreHistory(item); onClose(); }}
-                           className="text-xs font-semibold text-sky-600 dark:text-sky-400 opacity-0 group-hover:opacity-100 transition-opacity hover:underline"
-                         >
-                           恢复此版
-                         </button>
+                <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1 custom-scrollbar">
+                  {[...history].reverse().map((item, index) => {
+                    const isViewing = viewingIndex === index;
+                    return (
+                      <div key={index} className="group relative p-3.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-gray-100 dark:border-white/5 hover:border-sky-200 dark:hover:border-sky-700/50 hover:shadow-md transition-all duration-200">
+                        <div className="flex justify-between items-center mb-2">
+                           <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
+                             #{history.length - index}
+                           </span>
+                           
+                           <div className="flex items-center space-x-3">
+                              <button 
+                                onClick={() => setViewingIndex(isViewing ? null : index)}
+                                className="text-xs font-semibold text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+                              >
+                                {isViewing ? '收起' : '查看'}
+                              </button>
+                              <div className="w-px h-3 bg-gray-200 dark:bg-white/10"></div>
+                              <button 
+                                onClick={() => { onRestoreHistory(item); onClose(); }}
+                                className="text-xs font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 transition-colors"
+                              >
+                                恢复
+                              </button>
+                           </div>
+                        </div>
+                        
+                        <div className={`
+                          text-sm text-gray-700 dark:text-gray-300 break-all leading-relaxed transition-all duration-300
+                          ${isViewing ? 'whitespace-pre-wrap' : 'line-clamp-2'}
+                        `}>
+                          {item || <span className="text-gray-400 italic">空文本</span>}
+                        </div>
                       </div>
-                      <div className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2 break-all leading-relaxed">
-                        {item || <span className="text-gray-400 italic">空文本</span>}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
              )}
           </div>
