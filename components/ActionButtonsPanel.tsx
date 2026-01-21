@@ -13,6 +13,7 @@ interface ActionButtonsPanelProps {
   customPunctuation: string;
   onCustomPunctuationChange: (value: string) => void;
   onRemoveEndOfLinePunctuation: () => void;
+  onFindReplace: (find: string, replace: string) => void;
 }
 
 const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
@@ -33,7 +34,11 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   customPunctuation,
   onCustomPunctuationChange,
   onRemoveEndOfLinePunctuation,
+  onFindReplace,
 }) => {
+  const [findText, setFindText] = React.useState('');
+  const [replaceText, setReplaceText] = React.useState('');
+
   return (
     <div className="flex flex-col space-y-6">
       <div>
@@ -83,6 +88,48 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             colorScheme="theme"
             className="flex-shrink-0 w-auto px-6" 
             title="为每行末尾添加指定标点 (若无)"
+          />
+        </div>
+      </div>
+
+      <div className="pt-2">
+        <SectionHeader title="查找 / 替换" />
+        <div className="flex flex-row gap-2">
+          <input
+            type="text"
+            value={findText}
+            onChange={(e) => setFindText(e.target.value)}
+            placeholder="查找"
+            className="w-1/3 min-w-0 px-3 py-2.5 
+              border border-gray-200 dark:border-white/10 
+              rounded-xl bg-white/60 dark:bg-black/20 
+              text-gray-900 dark:text-gray-100 
+              focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:outline-none
+              transition-all duration-200
+              text-sm placeholder-gray-400 dark:placeholder-gray-600"
+            aria-label="查找内容"
+          />
+          <input
+            type="text"
+            value={replaceText}
+            onChange={(e) => setReplaceText(e.target.value)}
+            placeholder="替换为"
+            className="w-1/3 min-w-0 px-3 py-2.5 
+              border border-gray-200 dark:border-white/10 
+              rounded-xl bg-white/60 dark:bg-black/20 
+              text-gray-900 dark:text-gray-100 
+              focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:outline-none
+              transition-all duration-200
+              text-sm placeholder-gray-400 dark:placeholder-gray-600"
+            aria-label="替换内容"
+          />
+          <ActionButton
+            onClick={() => onFindReplace(findText, replaceText)}
+            label="替换"
+            colorScheme="theme"
+            className="flex-1 w-auto px-2"
+            title="替换所有匹配项"
+            disabled={!findText}
           />
         </div>
       </div>

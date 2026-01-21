@@ -250,6 +250,31 @@ const App: React.FC = () => {
     updateText(newText, true, '句末标点已去除');
   };
 
+  const handleFindReplace = (findText: string, replaceText: string) => {
+    if (!findText) {
+      showNotification('请输入查找内容');
+      return;
+    }
+    if (!text) {
+      showNotification('文本内容为空');
+      return;
+    }
+
+    // Escape special characters in findText to use it in RegExp
+    const escapedFindText = findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escapedFindText, 'g');
+
+    const matchCount = (text.match(regex) || []).length;
+
+    if (matchCount === 0) {
+      showNotification('未找到匹配内容');
+      return;
+    }
+
+    const newText = text.replace(regex, replaceText);
+    updateText(newText, true, `已替换 ${matchCount} 处内容`);
+  };
+
   // Theme management effect
   useEffect(() => {
     const applyTheme = () => {
@@ -312,14 +337,14 @@ const App: React.FC = () => {
     ? 'flex-col space-y-4'
     : 'flex-row space-x-6';
 
-  const mainContainerScrollClass = isMobileOrPortraitLayout ? 'overflow-y-auto custom-scrollbar' : 'overflow-hidden';
+  const mainContainerScrollClass = 'overflow-hidden';
 
   let textAreaWidthClass: string;
   let panelWidthClass: string;
 
   if (isMobileOrPortraitLayout) {
-    textAreaWidthClass = 'w-full';
-    panelWidthClass = 'w-full flex-shrink-0';
+    textAreaWidthClass = 'w-full h-[40vh] flex-shrink-0';
+    panelWidthClass = 'w-full flex-grow min-h-0';
   } else {
     if (isAppFullscreen) {
       textAreaWidthClass = 'w-3/4';
@@ -338,7 +363,7 @@ const App: React.FC = () => {
     shadow-sm backdrop-blur-md
     transition-all duration-300 ease-in-out
     ${panelWidthClass}
-    ${!isMobileOrPortraitLayout ? 'h-full custom-scrollbar overflow-y-auto' : ''}
+    custom-scrollbar overflow-y-auto
   `;
 
   return (
@@ -409,6 +434,7 @@ const App: React.FC = () => {
               customPunctuation={customPunctuation}
               onCustomPunctuationChange={setCustomPunctuation}
               onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
+              onFindReplace={handleFindReplace}
             />
           </div>
         </main>
