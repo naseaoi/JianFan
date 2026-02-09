@@ -3,6 +3,8 @@ import React from 'react';
 
 interface ActionButtonProps {
   onClick: () => void;
+  onMouseEnter?: () => void;
+  onFocus?: () => void;
   label: string;
   colorScheme?: 'blue' | 'red' | 'green' | 'gray' | 'theme';
   fullWidth?: boolean;
@@ -11,7 +13,7 @@ interface ActionButtonProps {
   title?: string; 
 }
 
-const ActionButton: React.FC<ActionButtonProps> = ({ onClick, label, colorScheme = 'gray', fullWidth = false, className = '', disabled = false, title }) => {
+const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFocus, label, colorScheme = 'gray', fullWidth = false, className = '', disabled = false, title }) => {
   // Modern base style: pill/rounded-xl shape, subtle border, smooth transitions
   const baseStyle = `
     px-4 h-[42px] flex items-center justify-center rounded-xl font-medium text-sm
@@ -81,6 +83,8 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, label, colorScheme
   return (
     <button
       onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onFocus={onFocus}
       disabled={disabled}
       className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[100px]'} ${className}`}
       aria-label={label}

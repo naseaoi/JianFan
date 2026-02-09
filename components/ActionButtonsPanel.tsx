@@ -1,9 +1,11 @@
 
 import React from 'react';
 import ActionButton from './ActionButton';
+import { countFindMatches, FindReplaceOptions } from '../utils/textTransforms';
 
 interface ActionButtonsPanelProps {
-  onConvert: (from: string, to: string) => void;
+  onConvert: (from: 'cn' | 'tw', to: 'cn' | 'tw') => void;
+  onPreloadConvert: (from: 'cn' | 'tw') => void;
   onRemoveParentheses: () => void;
   onRemoveChinese: () => void;
   onAutoWrapLines: () => void;
@@ -13,7 +15,10 @@ interface ActionButtonsPanelProps {
   customPunctuation: string;
   onCustomPunctuationChange: (value: string) => void;
   onRemoveEndOfLinePunctuation: () => void;
-  onFindReplace: (find: string, replace: string) => void;
+  onFindReplace: (find: string, replace: string, options: FindReplaceOptions) => void;
+  currentText: string;
+  registerFindShortcut: (handler: () => void) => void;
+  registerReplaceShortcut: (handler: () => void) => void;
 }
 
 const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
@@ -23,8 +28,13 @@ const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
     </div>
 );
 
+const optionLabelClass = 'inline-flex items-center gap-1.5';
+const FIND_PREVIEW_DEBOUNCE_MS = 150;
+const FIND_PREVIEW_MAX_TEXT_LENGTH = 300000;
+
 const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onConvert,
+  onPreloadConvert,
   onRemoveParentheses,
   onRemoveChinese,
   onAutoWrapLines,
@@ -35,17 +45,102 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onCustomPunctuationChange,
   onRemoveEndOfLinePunctuation,
   onFindReplace,
+  currentText,
+  registerFindShortcut,
+  registerReplaceShortcut,
 }) => {
   const [findText, setFindText] = React.useState('');
+  const [debouncedFindText, setDebouncedFindText] = React.useState('');
   const [replaceText, setReplaceText] = React.useState('');
+  const [caseSensitive, setCaseSensitive] = React.useState(false);
+  const [wholeWord, setWholeWord] = React.useState(false);
+  const [useRegex, setUseRegex] = React.useState(false);
+  const findInputRef = React.useRef<HTMLInputElement>(null);
+  const replaceInputRef = React.useRef<HTMLInputElement>(null);
+
+  const findOptions = React.useMemo<FindReplaceOptions>(() => ({
+    caseSensitive,
+    wholeWord,
+    useRegex,
+  }), [caseSensitive, wholeWord, useRegex]);
+
+  React.useEffect(() => {
+    if (!findText) {
+      setDebouncedFindText('');
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedFindText(findText);
+    }, FIND_PREVIEW_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [findText]);
+
+  const findPreview = React.useMemo(() => {
+    if (!debouncedFindText) {
+      return { matchCount: 0 as number, error: undefined as string | undefined, degraded: false };
+    }
+    if (currentText.length > FIND_PREVIEW_MAX_TEXT_LENGTH) {
+      return { matchCount: 0, error: undefined as string | undefined, degraded: true };
+    }
+    return { ...countFindMatches(currentText, debouncedFindText, findOptions), degraded: false };
+  }, [currentText, debouncedFindText, findOptions]);
+
+  React.useEffect(() => {
+    registerFindShortcut(() => {
+      findInputRef.current?.focus();
+      findInputRef.current?.select();
+    });
+  }, [registerFindShortcut]);
+
+  React.useEffect(() => {
+    registerReplaceShortcut(() => {
+      replaceInputRef.current?.focus();
+      replaceInputRef.current?.select();
+    });
+  }, [registerReplaceShortcut]);
+
+  const toggleOption = React.useCallback((key: 'caseSensitive' | 'wholeWord' | 'useRegex') => {
+    const targetInput = document.activeElement === replaceInputRef.current ? replaceInputRef.current : findInputRef.current;
+    if (key === 'caseSensitive') {
+      setCaseSensitive(prev => !prev);
+    } else if (key === 'wholeWord') {
+      setWholeWord(prev => !prev);
+    } else {
+      setUseRegex(prev => !prev);
+    }
+    window.requestAnimationFrame(() => targetInput?.focus());
+  }, []);
+
+  const optionChipClass = (active: boolean) => `
+    h-8 px-3 rounded-lg border text-xs font-semibold tracking-wide
+    transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40
+    ${active
+      ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-300/70 dark:border-sky-700/70 shadow-sm'
+      : 'bg-white/60 dark:bg-black/20 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-white/10 hover:bg-white/90 dark:hover:bg-black/40'
+    }
+  `;
 
   return (
     <div className="flex flex-col space-y-6">
       <div>
         <SectionHeader title="常规转换" />
         <div className="grid grid-cols-2 gap-3">
-          <ActionButton onClick={() => onConvert('cn', 'tw')} label="转为繁体" colorScheme="blue" />
-          <ActionButton onClick={() => onConvert('tw', 'cn')} label="转为简体" colorScheme="blue" />
+          <ActionButton
+            onClick={() => onConvert('cn', 'tw')}
+            onMouseEnter={() => onPreloadConvert('cn')}
+            onFocus={() => onPreloadConvert('cn')}
+            label="转为繁体"
+            colorScheme="blue"
+          />
+          <ActionButton
+            onClick={() => onConvert('tw', 'cn')}
+            onMouseEnter={() => onPreloadConvert('tw')}
+            onFocus={() => onPreloadConvert('tw')}
+            label="转为简体"
+            colorScheme="blue"
+          />
         </div>
         <div className="grid grid-cols-2 gap-3 mt-3">
           <ActionButton onClick={onAutoWrapLines} label="自动换行" colorScheme="green" />
@@ -93,9 +188,16 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
       </div>
 
       <div className="pt-2">
-        <SectionHeader title="查找 / 替换" />
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center">
+            <div className="w-1 h-3 bg-sky-500 rounded-full mr-2"></div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">查找 / 替换</h3>
+          </div>
+          <span className="text-[11px] text-gray-400 dark:text-gray-500">Ctrl+F / Ctrl+H</span>
+        </div>
         <div className="flex flex-row gap-2">
           <input
+            ref={findInputRef}
             type="text"
             value={findText}
             onChange={(e) => setFindText(e.target.value)}
@@ -110,6 +212,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             aria-label="查找内容"
           />
           <input
+            ref={replaceInputRef}
             type="text"
             value={replaceText}
             onChange={(e) => setReplaceText(e.target.value)}
@@ -124,13 +227,61 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
             aria-label="替换内容"
           />
           <ActionButton
-            onClick={() => onFindReplace(findText, replaceText)}
+            onClick={() => onFindReplace(findText, replaceText, findOptions)}
             label="替换"
             colorScheme="theme"
             className="flex-1 w-auto px-2"
             title="替换所有匹配项"
-            disabled={!findText}
+            disabled={!findText || !!findPreview.error}
           />
+        </div>
+        <div className="mt-2 rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-black/20 px-2 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => toggleOption('caseSensitive')}
+                aria-pressed={caseSensitive}
+                className={optionChipClass(caseSensitive)}
+                title="区分大小写"
+              >
+                <span className={optionLabelClass}>
+                  <span className="text-[10px] opacity-75">A</span>
+                  <span>Aa</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => toggleOption('wholeWord')}
+                aria-pressed={wholeWord}
+                className={optionChipClass(wholeWord)}
+                title="全词匹配"
+              >
+                <span className={optionLabelClass}>
+                  <span className="text-[10px] opacity-75">T</span>
+                  <span>W</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => toggleOption('useRegex')}
+                aria-pressed={useRegex}
+                className={optionChipClass(useRegex)}
+                title="正则表达式"
+              >
+                <span className={optionLabelClass}>
+                  <span className="text-[10px] opacity-75">R</span>
+                  <span>.*</span>
+                </span>
+              </button>
+            </div>
+            <span className={`rounded-md px-2 py-1 text-xs font-medium ${findPreview.error ? 'bg-rose-500/10 text-rose-500' : findPreview.degraded ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' : findText ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-gray-500/10 text-gray-500 dark:text-gray-400'}`}>
+              {findPreview.error ? findPreview.error : findPreview.degraded ? '文本较大，预览已降级' : `命中 ${findPreview.matchCount} 处`}
+            </span>
+          </div>
         </div>
       </div>
     </div>

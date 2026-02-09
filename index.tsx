@@ -2,7 +2,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/App'; // Changed import path
-import './types'; // Ensure global types are included, especially for Window.OpenCC
+import './index.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

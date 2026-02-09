@@ -4,12 +4,16 @@ import { JuanTimeComponents, EmojiParticle } from '../types';
 
 const JUAN_LEAVE_DATE = "2025-03-01";
 const VIEWPORT_BOTTOM_THRESHOLD = 60; // Pixels from the bottom edge to trigger footer visibility
+const HOVER_MEDIA_QUERY = '(hover: hover) and (pointer: fine)';
 
 const FooterInfo: React.FC = () => {
   const [timeComponents, setTimeComponents] = useState<JuanTimeComponents | null>(null);
   const [particles, setParticles] = useState<EmojiParticle[]>([]);
   const [isFooterVisible, setIsFooterVisible] = useState<boolean>(false); // State for footer visibility
   const particleIdCounterRef = useRef(0); // Use ref for persistent counter
+  const lastPointerYRef = useRef<number | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const footerVisibleRef = useRef(false);
 
   const calculateDaysDetailed = useCallback((): JuanTimeComponents => {
     const startDate = new Date(JUAN_LEAVE_DATE);
@@ -29,25 +33,57 @@ const FooterInfo: React.FC = () => {
     const updateMessage = () => {
       setTimeComponents(calculateDaysDetailed());
     };
+
     updateMessage();
-    const intervalId = setInterval(updateMessage, 1000);
-    return () => clearInterval(intervalId);
-  }, [calculateDaysDetailed]);
+
+    if (!isFooterVisible) {
+      return;
+    }
+
+    const intervalId = window.setInterval(updateMessage, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [calculateDaysDetailed, isFooterVisible]);
 
   useEffect(() => {
-    const handleMouseMove = (event: MouseEvent) => {
-      if ((window.innerHeight - event.clientY) < VIEWPORT_BOTTOM_THRESHOLD) {
-        setIsFooterVisible(true);
-      } else {
-        setIsFooterVisible(false);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia(HOVER_MEDIA_QUERY);
+    if (!mediaQuery.matches) {
+      setIsFooterVisible(true);
+      footerVisibleRef.current = true;
+      return;
+    }
+
+    const updateVisibility = () => {
+      rafIdRef.current = null;
+
+      if (lastPointerYRef.current === null) {
+        return;
+      }
+
+      const shouldShow = (window.innerHeight - lastPointerYRef.current) < VIEWPORT_BOTTOM_THRESHOLD;
+      if (shouldShow !== footerVisibleRef.current) {
+        footerVisibleRef.current = shouldShow;
+        setIsFooterVisible(shouldShow);
       }
     };
 
-    // Listen to mousemove on the whole document element
-    document.documentElement.addEventListener('mousemove', handleMouseMove);
+    const handlePointerMove = (event: PointerEvent) => {
+      lastPointerYRef.current = event.clientY;
+      if (rafIdRef.current === null) {
+        rafIdRef.current = window.requestAnimationFrame(updateVisibility);
+      }
+    };
+
+    document.documentElement.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     return () => {
-      document.documentElement.removeEventListener('mousemove', handleMouseMove);
+      document.documentElement.removeEventListener('pointermove', handlePointerMove);
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+      }
     };
   }, []); // Empty dependency array ensures this runs only on mount and unmount
 

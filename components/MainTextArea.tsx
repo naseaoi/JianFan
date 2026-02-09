@@ -1,5 +1,6 @@
 
 import React, { useRef, useEffect, useMemo, useState } from 'react';
+import { buildHighlightLines, buildPlainLines, HighlightSegment } from '../utils/highlightSegments';
 
 interface MainTextAreaProps {
   value: string;
@@ -21,146 +22,89 @@ const TrashIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) 
 );
 
 
-// Function to generate HTML string with highlights
-function generateHighlightedHTML(text: string): string {
-  if (text === null || text === undefined) {
-    return '';
-  }
-
-  const escapeHTML = (str: string) =>
-    str.replace(/&/g, '&amp;')
-       .replace(/</g, '&lt;')
-       .replace(/>/g, '&gt;')
-       .replace(/"/g, '&quot;')
-       .replace(/'/g, '&#039;');
-
-  const parenPairs = [
-    { open: '(', close: ')' }, { open: '[', close: ']' }, { open: '{', close: '}' },
-    { open: '（', close: '）' }, { open: '【', close: '】' }, { open: '｛', close: '｝' }
-  ];
-
-  const lines = text.split('\n');
-  const htmlLines = lines.map(line => {
-    if (line === '') return '';
-
-    let overrideAndHighlightAll = false;
-    let openForBalanceCheck: string | null = null;
-    let closeForBalanceCheck: string | null = null;
-
-    if (line.length > 0) {
-        for (const p of parenPairs) {
-            if (line[0] === p.open) {
-                openForBalanceCheck = p.open;
-                closeForBalanceCheck = p.close;
-                break;
-            }
-        }
-    }
-
-    if (openForBalanceCheck && closeForBalanceCheck && line.endsWith(closeForBalanceCheck)) {
-        let isLineBalanced = true;
-        let currentBalance = 0;
-        for (const char of line) {
-            if (char === openForBalanceCheck) {
-                currentBalance++;
-            } else if (char === closeForBalanceCheck) {
-                currentBalance--;
-            }
-            if (currentBalance < 0 && char === closeForBalanceCheck) {
-                isLineBalanced = false;
-                break;
-            }
-        }
-        if (currentBalance !== 0) {
-            isLineBalanced = false;
-        }
-
-        if (!isLineBalanced) {
-            overrideAndHighlightAll = true;
-        }
-    }
-
-    if (overrideAndHighlightAll) {
-        return `<span class="text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded">${escapeHTML(line)}</span>`;
-    }
-
-    let iterLineHtml = '';
-    let iterCurrentIndex = 0;
-    
-    while (iterCurrentIndex < line.length) {
-      let firstOpenParenIndex = -1;
-      let openParenChar = '';
-      let closeParenChar = '';
-
-      let searchIdx = iterCurrentIndex;
-      for (; searchIdx < line.length; searchIdx++) {
-        const char = line[searchIdx];
-        let found = false;
-        for (const pair of parenPairs) {
-          if (char === pair.open) {
-            firstOpenParenIndex = searchIdx;
-            openParenChar = pair.open;
-            closeParenChar = pair.close;
-            found = true;
-            break;
-          }
-        }
-        if (found) break;
-      }
-
-      if (firstOpenParenIndex === -1) {
-        iterLineHtml += escapeHTML(line.substring(iterCurrentIndex));
-        break; 
-      }
-
-      if (firstOpenParenIndex > iterCurrentIndex) {
-        iterLineHtml += escapeHTML(line.substring(iterCurrentIndex, firstOpenParenIndex));
-      }
-      
-      let balance = 0;
-      let endParenIndex = -1;
-
-      for (let k = firstOpenParenIndex; k < line.length; k++) {
-        if (line[k] === openParenChar) {
-          balance++;
-        } else if (line[k] === closeParenChar) {
-          balance--;
-          if (balance === 0) {
-            endParenIndex = k;
-            break; 
-          }
-        }
-      }
-
-      if (endParenIndex !== -1) {
-        const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
-        iterLineHtml += `<span class="text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded">${escapeHTML(parenContent)}</span>`;
-        iterCurrentIndex = endParenIndex + 1;
-      } else {
-        iterLineHtml += escapeHTML(line.substring(firstOpenParenIndex, firstOpenParenIndex + 1));
-        iterCurrentIndex = firstOpenParenIndex + 1;
-      }
-    }
-    return iterLineHtml;
-  });
-  
-  return htmlLines.join('\n');
-}
-
-
 const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, onClear, placeholder, charCount, lineCount }) => {
+  const WORKER_REQUEST_DEBOUNCE_MS = 90;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
   const animationTimeoutRef = useRef<number | null>(null);
+  const hoverActiveRef = useRef(false);
+  const workerDispatchTimeoutRef = useRef<number | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
+  const latestAppliedRequestRef = useRef(0);
 
-  const [isHovering, setIsHovering] = useState(false);
   const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
   const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
+  const [highlightLines, setHighlightLines] = useState<HighlightSegment[][]>(() => buildPlainLines(value));
 
-  const newHtmlToRender = useMemo(() => {
-    const processedText = value.endsWith('\n') ? `${value} ` : value;
-    return generateHighlightedHTML(processedText);
-  }, [value]);
+  const processedText = useMemo(() => (value.endsWith('\n') ? `${value} ` : value), [value]);
+
+  useEffect(() => {
+    if (typeof Worker === 'undefined') {
+      return;
+    }
+
+    const worker = new Worker(new URL('../workers/highlightWorker.ts', import.meta.url), { type: 'module' });
+    workerRef.current = worker;
+
+    worker.onmessage = (event: MessageEvent<{ requestId: number; lines: HighlightSegment[][] }>) => {
+      const { requestId, lines } = event.data;
+      if (requestId < latestAppliedRequestRef.current) {
+        return;
+      }
+      latestAppliedRequestRef.current = requestId;
+      setHighlightLines(lines);
+    };
+
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+      if (workerDispatchTimeoutRef.current !== null) {
+        window.clearTimeout(workerDispatchTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (workerRef.current) {
+      const requestId = ++requestIdRef.current;
+
+      if (workerDispatchTimeoutRef.current !== null) {
+        window.clearTimeout(workerDispatchTimeoutRef.current);
+      }
+
+      workerDispatchTimeoutRef.current = window.setTimeout(() => {
+        workerRef.current?.postMessage({ requestId, text: processedText });
+      }, WORKER_REQUEST_DEBOUNCE_MS);
+
+      return () => {
+        if (workerDispatchTimeoutRef.current !== null) {
+          window.clearTimeout(workerDispatchTimeoutRef.current);
+        }
+      };
+    }
+
+    setHighlightLines(buildHighlightLines(processedText));
+  }, [processedText]);
+
+  const highlightNodes = useMemo(() => {
+    return highlightLines.map((segments, lineIndex) => {
+
+      return (
+        <React.Fragment key={`line-${lineIndex}`}>
+          {segments.map((segment, segmentIndex) => (
+            <span
+              key={`seg-${lineIndex}-${segmentIndex}`}
+              className={segment.highlighted ? 'text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded' : undefined}
+            >
+              {segment.text}
+            </span>
+          ))}
+          {lineIndex < highlightLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
+        </React.Fragment>
+      );
+    });
+  }, [highlightLines]);
 
   const handleScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
     if (highlightRef.current) {
@@ -178,33 +122,22 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       clearTimeout(animationTimeoutRef.current);
       animationTimeoutRef.current = null;
     }
-    setIsHovering(true);
+    hoverActiveRef.current = true;
     setActionButtonsVisible(true);
     setActionButtonsAnimation('in');
   };
 
   const handleMouseLeave = () => {
-    setIsHovering(false);
+    hoverActiveRef.current = false;
     setActionButtonsAnimation('out');
     animationTimeoutRef.current = window.setTimeout(() => {
-      if (!isHovering) {
-          setActionButtonsVisible(false);
-          setActionButtonsAnimation('');
+      if (!hoverActiveRef.current) {
+        setActionButtonsVisible(false);
+        setActionButtonsAnimation('');
       }
       animationTimeoutRef.current = null;
     }, 300);
   };
-  
-  useEffect(() => {
-    if (isHovering && !actionButtonsVisible) {
-        setActionButtonsVisible(true);
-        setActionButtonsAnimation('in');
-        if (animationTimeoutRef.current) {
-            clearTimeout(animationTimeoutRef.current);
-            animationTimeoutRef.current = null;
-        }
-    }
-  }, [isHovering, actionButtonsVisible]);
 
 
   useEffect(() => {
@@ -244,9 +177,10 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
                          shadow-inner
                          pointer-events-none`}
               style={sharedStyles}
-              dangerouslySetInnerHTML={{ __html: newHtmlToRender }}
               aria-hidden="true"
-          />
+          >
+            {highlightNodes}
+          </div>
           {/* Text Input Layer (top) */}
           <textarea
               ref={textareaRef}

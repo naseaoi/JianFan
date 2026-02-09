@@ -2,10 +2,15 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
-// Mock OpenCC
-(window as any).OpenCC = {
-  Converter: vi.fn().mockReturnValue((text: string) => text),
-};
+const mockConverterFactory = vi.fn().mockReturnValue((text: string) => text);
+
+vi.mock('opencc-js/cn2t', () => ({
+  Converter: mockConverterFactory,
+}));
+
+vi.mock('opencc-js/t2cn', () => ({
+  Converter: mockConverterFactory,
+}));
 
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {

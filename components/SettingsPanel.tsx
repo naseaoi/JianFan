@@ -1,16 +1,20 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Theme } from '../types';
+
+const MAX_HISTORY_CHARS = 10000000;
 
 interface SettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
   theme: Theme;
   onToggleTheme: (theme: Theme) => void;
+  isFooterInfoVisible: boolean;
+  onFooterInfoVisibleChange: (visible: boolean) => void;
   historyLimit: number;
   onHistoryLimitChange: (limit: number) => void;
-  history: string[];
-  onRestoreHistory: (text: string) => void;
+  historyMaxChars: number;
+  onHistoryMaxCharsChange: (maxChars: number) => void;
 }
 
 const SunIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" }) => (
@@ -31,15 +35,55 @@ const SystemIcon: React.FC<{ className?: string }> = ({ className = "w-5 h-5" })
   </svg>
 );
 
+const MinusIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className={className}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14" />
+  </svg>
+);
+
+const PlusIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className={className}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m-7-7h14" />
+  </svg>
+);
+
 const SettingsPanel: React.FC<SettingsPanelProps> = ({
   isOpen,
   onClose,
   theme,
   onToggleTheme,
-  history,
-  onRestoreHistory,
+  isFooterInfoVisible,
+  onFooterInfoVisibleChange,
+  historyLimit,
+  onHistoryLimitChange,
+  historyMaxChars,
+  onHistoryMaxCharsChange,
 }) => {
-  const [viewingIndex, setViewingIndex] = useState<number | null>(null);
+  const clampNumber = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+  const handleHistoryLimitInput = (value: string) => {
+    const parsed = Number.parseInt(value, 10);
+    if (Number.isNaN(parsed)) {
+      return;
+    }
+    onHistoryLimitChange(Math.min(200, Math.max(1, parsed)));
+  };
+
+  const handleHistoryMaxCharsInput = (value: string) => {
+    const parsed = Number.parseInt(value, 10);
+    if (Number.isNaN(parsed)) {
+      return;
+    }
+    onHistoryMaxCharsChange(Math.min(MAX_HISTORY_CHARS, Math.max(1000, parsed)));
+  };
+
+  const adjustHistoryLimit = (delta: number) => {
+    onHistoryLimitChange(clampNumber(historyLimit + delta, 1, 200));
+  };
+
+  const adjustHistoryMaxChars = (delta: number) => {
+    onHistoryMaxCharsChange(clampNumber(historyMaxChars + delta, 1000, MAX_HISTORY_CHARS));
+  };
   
   if (!isOpen) return null;
 
@@ -52,11 +96,11 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
       />
 
       {/* Modal Content - Glassmorphism matched to App.tsx */}
-      <div className="relative w-full max-w-md 
+      <div className="relative w-full max-w-xl 
         bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl 
         rounded-3xl shadow-2xl 
         border border-white/50 dark:border-white/10 
-        flex flex-col max-h-[85vh] 
+        flex flex-col 
         animate-button-group-slide-fade-in 
         overflow-hidden">
         
@@ -71,10 +115,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-8 pb-8">
-          
-          {/* Theme Section */}
+        <div className="p-4 md:p-6 space-y-6">
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-1">
               主题切换
@@ -93,8 +134,8 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     onClick={() => onToggleTheme(item.id as Theme)}
                     className={`
                       flex flex-col items-center justify-center py-3 rounded-xl transition-all duration-200
-                      ${isActive 
-                        ? 'bg-white dark:bg-white/10 text-sky-600 dark:text-sky-300 shadow-sm ring-1 ring-black/5 dark:ring-white/10' 
+                      ${isActive
+                        ? 'bg-white dark:bg-white/10 text-sky-600 dark:text-sky-300 shadow-sm ring-1 ring-black/5 dark:ring-white/10'
                         : 'text-gray-500 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-gray-200'
                       }
                     `}
@@ -107,56 +148,98 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           </div>
 
-          {/* History List Section */}
           <div className="space-y-3">
-             <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-1">
-               历史记录列表
-             </h3>
-             {history.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 bg-gray-50/30 dark:bg-white/5 rounded-2xl border border-dashed border-gray-200 dark:border-white/10">
-                  <span className="text-gray-400 text-sm">暂无历史记录</span>
-                </div>
-             ) : (
-                <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1 custom-scrollbar">
-                  {[...history].reverse().map((item, index) => {
-                    const isViewing = viewingIndex === index;
-                    return (
-                      <div key={index} className="group relative p-3.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-gray-100 dark:border-white/5 hover:border-sky-200 dark:hover:border-sky-700/50 hover:shadow-md transition-all duration-200">
-                        <div className="flex justify-between items-center mb-2">
-                           <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
-                             #{history.length - index}
-                           </span>
-                           
-                           <div className="flex items-center space-x-3">
-                              <button 
-                                onClick={() => setViewingIndex(isViewing ? null : index)}
-                                className="text-xs font-semibold text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
-                              >
-                                {isViewing ? '收起' : '查看'}
-                              </button>
-                              <div className="w-px h-3 bg-gray-200 dark:bg-white/10"></div>
-                              <button 
-                                onClick={() => { onRestoreHistory(item); onClose(); }}
-                                className="text-xs font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 transition-colors"
-                              >
-                                恢复
-                              </button>
-                           </div>
-                        </div>
-                        
-                        <div className={`
-                          text-sm text-gray-700 dark:text-gray-300 break-all leading-relaxed transition-all duration-300
-                          ${isViewing ? 'whitespace-pre-wrap' : 'line-clamp-2'}
-                        `}>
-                          {item || <span className="text-gray-400 italic">空文本</span>}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-             )}
+            <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-1">
+              显示选项
+            </h3>
+            <div className="p-4 rounded-2xl border border-gray-200/50 dark:border-white/10 bg-white/40 dark:bg-white/5">
+              <button
+                type="button"
+                onClick={() => onFooterInfoVisibleChange(!isFooterInfoVisible)}
+                className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-sm transition-all duration-200 ${isFooterInfoVisible
+                  ? 'border-sky-300/70 bg-sky-500/10 text-sky-700 dark:border-sky-700/70 dark:bg-sky-500/10 dark:text-sky-300'
+                  : 'border-gray-200 dark:border-white/10 bg-white/70 dark:bg-black/20 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-black/30'
+                }`}
+                aria-pressed={isFooterInfoVisible}
+                aria-label="切换底部隐藏信息栏"
+              >
+                <span className="font-medium">底部隐藏信息栏</span>
+                <span className="text-xs font-semibold">{isFooterInfoVisible ? '已开启' : '已关闭'}</span>
+              </button>
+            </div>
           </div>
 
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-1">
+              历史预算
+            </h3>
+            <div className="p-4 rounded-2xl border border-gray-200/50 dark:border-white/10 bg-white/40 dark:bg-white/5 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs text-gray-500 dark:text-gray-400">
+                  条目上限
+                  <div className="mt-1 flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-black/20 p-1">
+                    <button
+                      type="button"
+                      onClick={() => adjustHistoryLimit(-1)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
+                      disabled={historyLimit <= 1}
+                      aria-label="减少条目上限"
+                    >
+                      <MinusIcon />
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={historyLimit}
+                      onChange={e => handleHistoryLimitInput(e.target.value)}
+                      className="h-8 w-full bg-transparent px-2 text-center text-sm font-semibold text-gray-900 outline-none dark:text-gray-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => adjustHistoryLimit(1)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
+                      disabled={historyLimit >= 200}
+                      aria-label="增加条目上限"
+                    >
+                      <PlusIcon />
+                    </button>
+                  </div>
+                </label>
+                <label className="text-xs text-gray-500 dark:text-gray-400">
+                  字符预算
+                  <div className="mt-1 flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-black/20 p-1">
+                    <button
+                      type="button"
+                      onClick={() => adjustHistoryMaxChars(-1000)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
+                      disabled={historyMaxChars <= 1000}
+                      aria-label="减少字符预算"
+                    >
+                      <MinusIcon />
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={historyMaxChars}
+                      onChange={e => handleHistoryMaxCharsInput(e.target.value)}
+                      className="h-8 w-full bg-transparent px-2 text-center text-sm font-semibold text-gray-900 outline-none dark:text-gray-100"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => adjustHistoryMaxChars(1000)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
+                      disabled={historyMaxChars >= MAX_HISTORY_CHARS}
+                      aria-label="增加字符预算"
+                    >
+                      <PlusIcon />
+                    </button>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

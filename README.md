@@ -1,20 +1,45 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 文本编辑工具
 
-# Run and deploy your AI Studio app
+一个基于 React + Vite 的个人文本处理小工具，聚焦“快速清洗 + 转换 + 查找替换 + 历史恢复”。
 
-This contains everything you need to run your app locally.
+## 功能
 
-View your app in AI Studio: https://ai.studio/apps/drive/1w0hHjLPM0r2fa4Kiewog7FDu9jhOpoBc
+- 简繁转换（OpenCC）
+- 常用文本清理（去括号、去空行、去中文行、去句末符号）
+- 全角/半角转换、自动换行、自定义句末符号
+- 查找替换（支持大小写、全词、正则）
+- 撤销/重做与历史面板恢复
+- 设置面板：主题、历史条目上限、历史字符预算、底部信息栏开关
 
-## Run Locally
+## 历史默认配置
 
-**Prerequisites:**  Node.js
+- 历史条目上限默认：`200`（最大）
+- 历史字符预算默认：`10000000`（最大）
 
+说明：如果浏览器里已有旧的本地设置，启动时会优先读取旧值；可在设置面板手动调整。
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 本地开发
+
+```bash
+npm install
+npm run dev
+```
+
+默认开发地址：`http://localhost:3000`
+
+## 常用命令
+
+```bash
+npm run typecheck
+npm run test
+npm run build
+npm run preview
+```
+
+## 技术栈
+
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS
+- Vitest + Testing Library

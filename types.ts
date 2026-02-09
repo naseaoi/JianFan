@@ -20,11 +20,3 @@ export interface EmojiParticle {
   y: number;
   emoji: string;
 }
-
-declare global {
-  interface Window {
-    OpenCC: {
-      Converter: (options: { from: string; to: string }) => (text: string) => string;
-    };
-  }
-}
