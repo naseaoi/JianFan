@@ -121,12 +121,16 @@ const FooterInfo: React.FC = () => {
       <div
         id="juan-message"
         className={`
-          fixed bottom-0 left-0 right-0 w-full text-center p-3
-          bg-gray-100 dark:bg-neutral-800
-          text-gray-600 dark:text-neutral-300 text-sm
-          cursor-pointer shadow-inner-top z-40
+          fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 px-5 py-3 text-center
+          bg-white/80 dark:bg-black/40
+          backdrop-blur-xl
+          border border-white/50 dark:border-white/10
+          rounded-3xl
+          text-gray-700 dark:text-neutral-200 text-sm
+          cursor-pointer
+          shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]
           transform transition-all duration-300 ease-in-out
-          ${isFooterVisible ? 'translate-y-0 opacity-80' : 'translate-y-full opacity-0 pointer-events-none'}
+          ${isFooterVisible ? 'translate-y-0 opacity-95' : 'translate-y-full opacity-0 pointer-events-none'}
         `}
         onClick={handleMessageClick}
         aria-hidden={!isFooterVisible}

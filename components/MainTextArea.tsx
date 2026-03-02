@@ -228,12 +228,12 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
         </div>
       )}
       
-      {/* Stats Badge (Bottom Left) */}
+      {/* Stats Badge (Bottom Right) */}
       {actionButtonsVisible && (
         <div
             id="text-stats"
             className={`
-              absolute bottom-4 left-4 px-3 py-1.5 
+              absolute bottom-4 right-4 px-3 py-1.5 
               bg-white/80 dark:bg-black/60 backdrop-blur-md 
               border border-white/40 dark:border-white/5 shadow-sm
               text-gray-600 dark:text-gray-300 font-medium text-xs rounded-full pointer-events-none z-20
