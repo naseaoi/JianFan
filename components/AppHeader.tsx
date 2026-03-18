@@ -3,6 +3,7 @@ import React from 'react';
 interface AppHeaderProps {
   canUndo: boolean;
   canRedo: boolean;
+  isHistoryAtLimit: boolean;
   isAppFullscreen: boolean;
   onUndo: () => void;
   onRedo: () => void;
@@ -51,6 +52,7 @@ const iconButtonClassName = 'p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white
 const AppHeader: React.FC<AppHeaderProps> = ({
   canUndo,
   canRedo,
+  isHistoryAtLimit,
   isAppFullscreen,
   onUndo,
   onRedo,
@@ -70,8 +72,19 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <button onClick={onRedo} disabled={!canRedo} className={iconButtonClassName} title="重做编辑" aria-label="重做编辑">
           <RedoIcon />
         </button>
-        <button onClick={onOpenHistory} className={iconButtonClassName} title="历史记录" aria-label="打开历史记录">
+        <button
+          onClick={onOpenHistory}
+          className={`${iconButtonClassName} ${isHistoryAtLimit ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10' : ''} relative`}
+          title={isHistoryAtLimit ? '历史记录（已达上限，继续操作将自动裁剪旧记录）' : '历史记录'}
+          aria-label="打开历史记录"
+        >
           <HistoryIcon />
+          {isHistoryAtLimit ? (
+            <span
+              className="pointer-events-none absolute top-1.5 right-1.5 block h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_0_2px_rgba(255,255,255,0.7)] dark:shadow-[0_0_0_2px_rgba(0,0,0,0.25)]"
+              aria-hidden="true"
+            />
+          ) : null}
         </button>
         <button onClick={onOpenSettings} className={iconButtonClassName} title="设置" aria-label="打开设置">
           <SettingsIcon />

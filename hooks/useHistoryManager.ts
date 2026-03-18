@@ -11,7 +11,7 @@ const HISTORY_MAX_CHARS_STORAGE_KEY = 'historyMaxChars';
 const STORAGE_WRITE_DEBOUNCE_MS = 450;
 const STORAGE_IDLE_TIMEOUT_MS = 1000;
 const PERSIST_REDO_HISTORY = false;
-const HISTORY_TRIM_NOTIFICATION_COOLDOWN_MS = 5000;
+const HISTORY_TRIM_HINT_MESSAGE = '历史记录已达上限，较早条目已自动裁剪';
 
 const clampToRange = (value: number, min: number, max: number): number => {
   return Math.min(max, Math.max(min, value));
@@ -88,15 +88,13 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
   const [redoHistory, setRedoHistory] = useState<string[]>(() => (PERSIST_REDO_HISTORY ? readStoredHistory(REDO_HISTORY_STORAGE_KEY) : []));
   const [historyLimit, setHistoryLimitState] = useState<number>(() => readStoredNumber(HISTORY_LIMIT_STORAGE_KEY, DEFAULT_HISTORY_LIMIT, 1, 200));
   const [historyMaxChars, setHistoryMaxCharsState] = useState<number>(() => readStoredNumber(HISTORY_MAX_CHARS_STORAGE_KEY, DEFAULT_HISTORY_MAX_CHARS, 1000, MAX_HISTORY_CHARS));
-  const historyTrimmedByBudgetRef = useRef(false);
-  const lastTrimNotificationAtRef = useRef(0);
+  const historyTrimHintShownRef = useRef(false);
   const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const redoHistoryTotalChars = useMemo(() => redoHistory.reduce((sum, item) => sum + item.length, 0), [redoHistory]);
 
   useEffect(() => {
     const trimmedHistory = trimHistoryToBudget(history, historyTotalChars, historyLimit, historyMaxChars);
     if (trimmedHistory.length !== history.length) {
-      historyTrimmedByBudgetRef.current = true;
       setHistory(trimmedHistory);
     }
 
@@ -148,17 +146,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     };
   }, [history, redoHistory, historyLimit, historyMaxChars]);
 
-  useEffect(() => {
-    if (historyTrimmedByBudgetRef.current) {
-      const now = Date.now();
-      if (now - lastTrimNotificationAtRef.current >= HISTORY_TRIM_NOTIFICATION_COOLDOWN_MS) {
-        lastTrimNotificationAtRef.current = now;
-        showNotification('历史记录超出字符预算，已自动裁剪较早条目');
-      }
-      historyTrimmedByBudgetRef.current = false;
-    }
-  }, [history, showNotification]);
-
   const setHistoryLimit = useCallback((nextLimit: number) => {
     setHistoryLimitState(clampToRange(nextLimit, 1, 200));
   }, []);
@@ -170,25 +157,40 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
   const applyTextChange = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {
     const currentText = text;
     if (currentText !== newText) {
+      const willTrimHistory = history.length >= historyLimit || historyTotalChars + currentText.length > historyMaxChars;
       setHistory(prev => {
         const budgetResult = pushHistoryWithBudget(prev, currentText, {
           maxEntries: historyLimit,
           maxTotalChars: historyMaxChars,
         });
-        if (budgetResult.trimmedByChars > 0 || budgetResult.trimmedByEntries > 0) {
-          historyTrimmedByBudgetRef.current = true;
-        }
         return budgetResult.history;
       });
       setText(newText);
       setRedoHistory([]);
       if (showNotif) {
-        showNotification(notifMessage || '操作完成');
+        let message = notifMessage || '操作完成';
+        // 这个提示在历史到达上限后会频繁触发，这里只提示一次，后续用“历史记录”图标变红提示。
+        if (willTrimHistory && !historyTrimHintShownRef.current) {
+          historyTrimHintShownRef.current = true;
+          message = `${message}（${HISTORY_TRIM_HINT_MESSAGE}）`;
+        }
+        showNotification(message);
       }
     } else if (showNotif) {
       showNotification('内容无变化');
     }
-  }, [historyLimit, historyMaxChars, setText, showNotification, text]);
+  }, [history, historyLimit, historyMaxChars, historyTotalChars, setText, showNotification, text]);
+
+  const clearHistory = useCallback(() => {
+    if (history.length === 0 && redoHistory.length === 0) {
+      showNotification('历史记录已为空');
+      return;
+    }
+    setHistory([]);
+    setRedoHistory([]);
+    historyTrimHintShownRef.current = false;
+    showNotification('已清空历史记录');
+  }, [history.length, redoHistory.length, showNotification]);
 
   const recordDirectEdit = useCallback((newText: string) => {
     setText(newText);
@@ -242,5 +244,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     recordDirectEdit,
     undo,
     redo,
+    clearHistory,
   };
 }

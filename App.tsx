@@ -66,6 +66,7 @@ const App: React.FC = () => {
     recordDirectEdit,
     undo,
     redo,
+    clearHistory,
   } = useHistoryManager({ text, setText, showNotification });
 
   const { convert, preload } = useOpenCCConverter();
@@ -203,6 +204,11 @@ const App: React.FC = () => {
 
   const charCount = useMemo(() => text.length, [text]);
   const lineCount = useMemo(() => text.split('\n').length, [text]);
+  const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
+  const isHistoryAtLimit = useMemo(
+    () => history.length >= historyLimit || historyTotalChars >= historyMaxChars,
+    [history.length, historyLimit, historyMaxChars, historyTotalChars],
+  );
 
   // Glassmorphism Base Classes for the App Container
   let appContainerClasses = `
@@ -266,6 +272,7 @@ const App: React.FC = () => {
         <AppHeader
           canUndo={history.length > 0}
           canRedo={redoHistory.length > 0}
+          isHistoryAtLimit={isHistoryAtLimit}
           isAppFullscreen={isAppFullscreen}
           onUndo={handleUndo}
           onRedo={handleRedo}
@@ -334,6 +341,7 @@ const App: React.FC = () => {
         onClose={() => setIsHistoryOpen(false)}
         history={history}
         onRestoreHistory={handleRestoreHistory}
+        onClearHistory={clearHistory}
       />
 
       {!isAppFullscreen && isFooterInfoVisible && <FooterInfo />}

@@ -5,6 +5,7 @@ interface HistoryPanelProps {
   onClose: () => void;
   history: string[];
   onRestoreHistory: (text: string) => void;
+  onClearHistory: () => void;
 }
 
 const HistoryPanel: React.FC<HistoryPanelProps> = ({
@@ -12,6 +13,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
   onClose,
   history,
   onRestoreHistory,
+  onClearHistory,
 }) => {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
 
@@ -26,13 +28,30 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
       <div className="relative w-full max-w-4xl bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 dark:border-white/10 flex flex-col h-[80vh] max-h-[820px] animate-button-group-slide-fade-in overflow-hidden">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-white/5 flex-shrink-0">
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 tracking-tight">历史记录</h2>
-          <button
-            onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
-            aria-label="关闭历史记录"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const confirmed = window.confirm('确定要清空所有历史记录吗？此操作不可撤销。');
+                if (!confirmed) return;
+                setViewingIndex(null);
+                onClearHistory();
+              }}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/15 dark:text-rose-300 dark:hover:text-rose-200 dark:bg-rose-500/10 dark:hover:bg-rose-500/15 transition-colors"
+              aria-label="清空历史记录"
+              title="清空历史记录"
+            >
+              清空
+            </button>
+            <button
+              onClick={onClose}
+              className="p-1 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+              aria-label="关闭历史记录"
+              title="关闭"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 p-4 md:p-6 overflow-y-auto custom-scrollbar">
