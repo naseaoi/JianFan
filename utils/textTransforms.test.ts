@@ -10,11 +10,18 @@ import {
   removeParenthesesContent,
   toggleFullHalfWidth,
 } from './textTransforms';
+import { resolveHighlightBracketPairs } from './highlightBracketSettings';
 
 describe('textTransforms', () => {
   it('removes nested parentheses content', () => {
     const input = 'A(1(2)3)B【x】C';
     expect(removeParenthesesContent(input)).toBe('ABC');
+  });
+
+  it('removes only selected bracket types', () => {
+    const input = 'A(1)B【x】C';
+    const selectedPairs = resolveHighlightBracketPairs(['round-half']);
+    expect(removeParenthesesContent(input, selectedPairs)).toBe('AB【x】C');
   });
 
   it('removes chinese lines only', () => {

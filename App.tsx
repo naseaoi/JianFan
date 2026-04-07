@@ -13,6 +13,13 @@ import { useOpenCCConverter } from './hooks/useOpenCCConverter';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTextActions } from './hooks/useTextActions';
 import { useNotifications } from './hooks/useNotifications';
+import {
+  HIGHLIGHT_BRACKET_STORAGE_KEY,
+  HighlightBracketId,
+  readStoredHighlightBracketIds,
+  resolveHighlightBracketPairs,
+  sanitizeHighlightBracketIds,
+} from './utils/highlightBracketSettings';
 
 // Helper function to determine the initial theme
 const getInitialTheme = (): Theme => {
@@ -49,6 +56,7 @@ const App: React.FC = () => {
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [isFooterInfoVisible, setIsFooterInfoVisible] = useState<boolean>(getInitialFooterInfoVisible);
   const [customPunctuation, setCustomPunctuation] = useState<string>('');
+  const [highlightBracketIds, setHighlightBracketIds] = useState<HighlightBracketId[]>(readStoredHighlightBracketIds);
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
   const findShortcutRef = useRef<(() => void) | null>(null);
   const replaceShortcutRef = useRef<(() => void) | null>(null);
@@ -70,6 +78,7 @@ const App: React.FC = () => {
   } = useHistoryManager({ text, setText, showNotification });
 
   const { convert, preload } = useOpenCCConverter();
+  const highlightBracketPairs = useMemo(() => resolveHighlightBracketPairs(highlightBracketIds), [highlightBracketIds]);
 
   const {
     handleConvert,
@@ -91,6 +100,7 @@ const App: React.FC = () => {
     applyTextChange,
     convert,
     preload,
+    highlightBracketPairs,
   });
 
   useEffect(() => {
@@ -198,6 +208,16 @@ const App: React.FC = () => {
     localStorage.setItem(FOOTER_INFO_VISIBLE_STORAGE_KEY, String(visible));
   };
 
+  const handleHighlightBracketIdsChange = (nextIds: HighlightBracketId[]) => {
+    const sanitizedIds = sanitizeHighlightBracketIds(nextIds);
+    setHighlightBracketIds(sanitizedIds);
+    try {
+      localStorage.setItem(HIGHLIGHT_BRACKET_STORAGE_KEY, JSON.stringify(sanitizedIds));
+    } catch (error) {
+      console.warn('Failed to persist highlight bracket settings:', error);
+    }
+  };
+
   const toggleAppFullscreen = useCallback(() => {
     setIsAppFullscreen(prev => !prev);
   }, []);
@@ -298,6 +318,7 @@ const App: React.FC = () => {
               placeholder="在此处输入文本..."
               charCount={charCount}
               lineCount={lineCount}
+              highlightBracketPairs={highlightBracketPairs}
             />
           </div>
 
@@ -334,6 +355,8 @@ const App: React.FC = () => {
         onHistoryLimitChange={setHistoryLimit}
         historyMaxChars={historyMaxChars}
         onHistoryMaxCharsChange={setHistoryMaxChars}
+        highlightBracketIds={highlightBracketIds}
+        onHighlightBracketIdsChange={handleHighlightBracketIdsChange}
       />
 
       <HistoryPanel

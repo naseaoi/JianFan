@@ -1,8 +1,10 @@
+import { HighlightBracketPair } from '../types';
 import { buildHighlightSegments } from '../utils/highlightSegments';
 
 interface HighlightWorkerRequest {
   requestId: number;
   text: string;
+  highlightBracketPairs: HighlightBracketPair[];
 }
 
 const CHUNK_SIZE = 200;
@@ -12,7 +14,12 @@ const pause = () => new Promise<void>(resolve => {
   setTimeout(resolve, 0);
 });
 
-const processHighlight = async (requestId: number, text: string) => {
+// Worker 中也接收括号配置，避免主线程在大文本下重复计算高亮。
+const processHighlight = async (
+  requestId: number,
+  text: string,
+  highlightBracketPairs: HighlightBracketPair[],
+) => {
   const sourceLines = text.split('\n');
   const result: ReturnType<typeof buildHighlightSegments>[] = [];
 
@@ -20,10 +27,10 @@ const processHighlight = async (requestId: number, text: string) => {
     if (requestId !== latestRequestId) {
       return;
     }
-
+    
     const chunk = sourceLines.slice(index, index + CHUNK_SIZE);
     for (const line of chunk) {
-      result.push(buildHighlightSegments(line));
+      result.push(buildHighlightSegments(line, highlightBracketPairs));
     }
 
     if (index + CHUNK_SIZE < sourceLines.length) {
@@ -39,7 +46,7 @@ const processHighlight = async (requestId: number, text: string) => {
 };
 
 self.onmessage = (event: MessageEvent<HighlightWorkerRequest>) => {
-  const { requestId, text } = event.data;
+  const { requestId, text, highlightBracketPairs } = event.data;
   latestRequestId = requestId;
-  void processHighlight(requestId, text);
+  void processHighlight(requestId, text, highlightBracketPairs);
 };

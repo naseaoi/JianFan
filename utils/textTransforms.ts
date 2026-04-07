@@ -1,12 +1,25 @@
-export function removeParenthesesContent(text: string): string {
-  const parenPatterns = [
-    /（[^（）]*?）/g,
-    /｛[^｛｝]*?｝/g,
-    /【[^【】]*?】/g,
-    /\([^()]*?\)/g,
-    /\{[^{}]*?\}/g,
-    /\[[^[\]]*?\]/g,
-  ];
+import { HighlightBracketPair } from '../types';
+import { HIGHLIGHT_BRACKET_OPTIONS } from './highlightBracketSettings';
+
+function escapeRegex(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildBracketRemovalPattern(pair: HighlightBracketPair): RegExp {
+  const escapedOpen = escapeRegex(pair.open);
+  const escapedClose = escapeRegex(pair.close);
+  return new RegExp(`${escapedOpen}[^${escapedOpen}${escapedClose}]*?${escapedClose}`, 'g');
+}
+
+export function removeParenthesesContent(
+  text: string,
+  bracketPairs: ReadonlyArray<HighlightBracketPair> = HIGHLIGHT_BRACKET_OPTIONS,
+): string {
+  const parenPatterns = bracketPairs.map(buildBracketRemovalPattern);
+
+  if (parenPatterns.length === 0) {
+    return text;
+  }
 
   let nextText = text;
   let textChangedInIteration: boolean;
@@ -86,10 +99,6 @@ export function removeEndOfLinePunctuation(text: string): string {
     .split('\n')
     .map(line => line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, ''))
     .join('\n');
-}
-
-function escapeRegex(input: string): string {
-  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export interface FindReplaceOptions {

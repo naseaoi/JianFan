@@ -1,24 +1,18 @@
+import { HighlightBracketPair } from '../types';
+import { HIGHLIGHT_BRACKET_OPTIONS } from './highlightBracketSettings';
+
 export interface HighlightSegment {
   text: string;
   highlighted: boolean;
 }
 
-const PAREN_PAIRS = [
-  { open: '(', close: ')' },
-  { open: '[', close: ']' },
-  { open: '{', close: '}' },
-  { open: '（', close: '）' },
-  { open: '【', close: '】' },
-  { open: '｛', close: '｝' },
-];
-
-function shouldHighlightWholeLine(line: string): boolean {
+function shouldHighlightWholeLine(line: string, bracketPairs: ReadonlyArray<HighlightBracketPair>): boolean {
   if (!line) return false;
 
   let openForBalanceCheck: string | null = null;
   let closeForBalanceCheck: string | null = null;
 
-  for (const pair of PAREN_PAIRS) {
+  for (const pair of bracketPairs) {
     if (line[0] === pair.open) {
       openForBalanceCheck = pair.open;
       closeForBalanceCheck = pair.close;
@@ -45,10 +39,13 @@ function shouldHighlightWholeLine(line: string): boolean {
   return currentBalance !== 0;
 }
 
-export function buildHighlightSegments(line: string): HighlightSegment[] {
+export function buildHighlightSegments(
+  line: string,
+  bracketPairs: ReadonlyArray<HighlightBracketPair> = HIGHLIGHT_BRACKET_OPTIONS,
+): HighlightSegment[] {
   if (!line) return [];
 
-  if (shouldHighlightWholeLine(line)) {
+  if (shouldHighlightWholeLine(line, bracketPairs)) {
     return [{ text: line, highlighted: true }];
   }
 
@@ -62,7 +59,7 @@ export function buildHighlightSegments(line: string): HighlightSegment[] {
 
     for (let searchIdx = iterCurrentIndex; searchIdx < line.length; searchIdx++) {
       const char = line[searchIdx];
-      const matchedPair = PAREN_PAIRS.find(pair => pair.open === char);
+      const matchedPair = bracketPairs.find(pair => pair.open === char);
       if (matchedPair) {
         firstOpenParenIndex = searchIdx;
         openParenChar = matchedPair.open;
@@ -108,9 +105,12 @@ export function buildHighlightSegments(line: string): HighlightSegment[] {
   return segments;
 }
 
-export function buildHighlightLines(text: string): HighlightSegment[][] {
+export function buildHighlightLines(
+  text: string,
+  bracketPairs: ReadonlyArray<HighlightBracketPair> = HIGHLIGHT_BRACKET_OPTIONS,
+): HighlightSegment[][] {
   const lines = text.split('\n');
-  return lines.map(line => buildHighlightSegments(line));
+  return lines.map(line => buildHighlightSegments(line, bracketPairs));
 }
 
 export function buildPlainLines(text: string): HighlightSegment[][] {

@@ -1,5 +1,6 @@
 
 import React, { useRef, useEffect, useMemo, useState } from 'react';
+import { HighlightBracketPair } from '../types';
 import { buildHighlightLines, buildPlainLines, HighlightSegment } from '../utils/highlightSegments';
 
 interface MainTextAreaProps {
@@ -10,6 +11,7 @@ interface MainTextAreaProps {
   placeholder?: string;
   charCount: number;
   lineCount: number;
+  highlightBracketPairs: HighlightBracketPair[];
 }
 
 // SVG Icons for Copy and Clear
@@ -22,7 +24,16 @@ const TrashIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) 
 );
 
 
-const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, onClear, placeholder, charCount, lineCount }) => {
+const MainTextArea: React.FC<MainTextAreaProps> = ({
+  value,
+  onChange,
+  onCopy,
+  onClear,
+  placeholder,
+  charCount,
+  lineCount,
+  highlightBracketPairs,
+}) => {
   const WORKER_REQUEST_DEBOUNCE_MS = 90;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -74,7 +85,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       }
 
       workerDispatchTimeoutRef.current = window.setTimeout(() => {
-        workerRef.current?.postMessage({ requestId, text: processedText });
+        workerRef.current?.postMessage({ requestId, text: processedText, highlightBracketPairs });
       }, WORKER_REQUEST_DEBOUNCE_MS);
 
       return () => {
@@ -84,8 +95,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({ value, onChange, onCopy, on
       };
     }
 
-    setHighlightLines(buildHighlightLines(processedText));
-  }, [processedText]);
+    setHighlightLines(buildHighlightLines(processedText, highlightBracketPairs));
+  }, [highlightBracketPairs, processedText]);
 
   const highlightNodes = useMemo(() => {
     return highlightLines.map((segments, lineIndex) => {

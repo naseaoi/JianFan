@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { HighlightBracketPair } from '../types';
 import {
   FindReplaceOptions,
   applyCustomPunctuationToLines,
@@ -18,6 +19,7 @@ interface UseTextActionsParams {
   applyTextChange: (newText: string, showNotif?: boolean, notifMessage?: string) => void;
   convert: (from: 'cn' | 'tw', text: string) => Promise<string | null>;
   preload: (from: 'cn' | 'tw') => void;
+  highlightBracketPairs: HighlightBracketPair[];
 }
 
 export function useTextActions({
@@ -27,6 +29,7 @@ export function useTextActions({
   applyTextChange,
   convert,
   preload,
+  highlightBracketPairs,
 }: UseTextActionsParams) {
   const handleConvert = useCallback((from: 'cn' | 'tw', to: 'cn' | 'tw') => {
     if (!text.trim()) {
@@ -78,9 +81,9 @@ export function useTextActions({
       return;
     }
 
-    const newText = removeParenthesesContent(text);
+    const newText = removeParenthesesContent(text, highlightBracketPairs);
     applyTextChange(newText, true, '括号及其内容已去除');
-  }, [applyTextChange, showNotification, text]);
+  }, [applyTextChange, highlightBracketPairs, showNotification, text]);
 
   const handleRemoveChinese = useCallback(() => {
     const newText = removeChineseLines(text);

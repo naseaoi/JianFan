@@ -1,6 +1,13 @@
 
 export type Theme = 'light' | 'dark' | 'system';
 
+export interface HighlightBracketPair {
+  id: string;
+  label: string;
+  open: string;
+  close: string;
+}
+
 export interface NotificationItem {
   id: number;
   message: string;
