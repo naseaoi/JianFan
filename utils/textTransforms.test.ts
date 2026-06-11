@@ -3,6 +3,7 @@ import {
   applyCustomPunctuationToLines,
   autoWrapLines,
   countFindMatches,
+  findMatchRanges,
   findAndReplaceAll,
   removeChineseLines,
   removeEmptyLines,
@@ -97,5 +98,24 @@ describe('textTransforms', () => {
   it('counts matches with options', () => {
     const result = countFindMatches('Foo foo food', 'foo', { caseSensitive: false, wholeWord: true });
     expect(result.matchCount).toBe(2);
+  });
+
+  it('returns find match ranges', () => {
+    const result = findMatchRanges('alpha beta alpha', 'alpha');
+
+    expect(result.matches).toEqual([
+      { start: 0, end: 5 },
+      { start: 11, end: 16 },
+    ]);
+  });
+
+  it('returns regex find match ranges', () => {
+    const result = findMatchRanges('a1 b22 c333', '[a-z]\\d+', { useRegex: true });
+
+    expect(result.matches).toEqual([
+      { start: 0, end: 2 },
+      { start: 3, end: 6 },
+      { start: 7, end: 11 },
+    ]);
   });
 });

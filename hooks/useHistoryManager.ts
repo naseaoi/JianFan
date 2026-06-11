@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DEFAULT_HISTORY_LIMIT,
+  DEFAULT_HISTORY_MAX_CHARS,
+  HISTORY_LIMIT_STORAGE_KEY,
+  HISTORY_MAX_CHARS_STORAGE_KEY,
+  HISTORY_STORAGE_IDLE_TIMEOUT_MS,
+  HISTORY_STORAGE_KEY,
+  HISTORY_STORAGE_WRITE_DEBOUNCE_MS,
+  MAX_HISTORY_CHARS,
+  MAX_HISTORY_LIMIT,
+  MIN_HISTORY_LIMIT,
+  MIN_HISTORY_MAX_CHARS,
+  PERSIST_REDO_HISTORY,
+  REDO_HISTORY_STORAGE_KEY,
+} from '../config/historyConfig';
 import { pushHistoryWithBudget } from '../utils/history';
 
-const DEFAULT_HISTORY_LIMIT = 200;
-const DEFAULT_HISTORY_MAX_CHARS = 10000000;
-const MAX_HISTORY_CHARS = 10000000;
-const HISTORY_STORAGE_KEY = 'savedHistory';
-const REDO_HISTORY_STORAGE_KEY = 'savedRedoHistory';
-const HISTORY_LIMIT_STORAGE_KEY = 'historyLimit';
-const HISTORY_MAX_CHARS_STORAGE_KEY = 'historyMaxChars';
-const STORAGE_WRITE_DEBOUNCE_MS = 450;
-const STORAGE_IDLE_TIMEOUT_MS = 1000;
-const PERSIST_REDO_HISTORY = false;
 const HISTORY_TRIM_HINT_MESSAGE = '历史记录已达上限，较早条目已自动裁剪';
 
 const clampToRange = (value: number, min: number, max: number): number => {
@@ -86,8 +91,8 @@ interface UseHistoryManagerParams {
 export function useHistoryManager({ text, setText, showNotification }: UseHistoryManagerParams) {
   const [history, setHistory] = useState<string[]>(() => readStoredHistory(HISTORY_STORAGE_KEY));
   const [redoHistory, setRedoHistory] = useState<string[]>(() => (PERSIST_REDO_HISTORY ? readStoredHistory(REDO_HISTORY_STORAGE_KEY) : []));
-  const [historyLimit, setHistoryLimitState] = useState<number>(() => readStoredNumber(HISTORY_LIMIT_STORAGE_KEY, DEFAULT_HISTORY_LIMIT, 1, 200));
-  const [historyMaxChars, setHistoryMaxCharsState] = useState<number>(() => readStoredNumber(HISTORY_MAX_CHARS_STORAGE_KEY, DEFAULT_HISTORY_MAX_CHARS, 1000, MAX_HISTORY_CHARS));
+  const [historyLimit, setHistoryLimitState] = useState<number>(() => readStoredNumber(HISTORY_LIMIT_STORAGE_KEY, DEFAULT_HISTORY_LIMIT, MIN_HISTORY_LIMIT, MAX_HISTORY_LIMIT));
+  const [historyMaxChars, setHistoryMaxCharsState] = useState<number>(() => readStoredNumber(HISTORY_MAX_CHARS_STORAGE_KEY, DEFAULT_HISTORY_MAX_CHARS, MIN_HISTORY_MAX_CHARS, MAX_HISTORY_CHARS));
   const historyTrimHintShownRef = useRef(false);
   const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const redoHistoryTotalChars = useMemo(() => redoHistory.reduce((sum, item) => sum + item.length, 0), [redoHistory]);
@@ -129,11 +134,11 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
       };
 
       if (typeof window.requestIdleCallback === 'function') {
-        idleCallbackId = window.requestIdleCallback(persistHistoryState, { timeout: STORAGE_IDLE_TIMEOUT_MS });
+        idleCallbackId = window.requestIdleCallback(persistHistoryState, { timeout: HISTORY_STORAGE_IDLE_TIMEOUT_MS });
       } else {
         fallbackTimeoutId = window.setTimeout(persistHistoryState, 0);
       }
-    }, STORAGE_WRITE_DEBOUNCE_MS);
+    }, HISTORY_STORAGE_WRITE_DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(debounceTimeoutId);
@@ -147,11 +152,11 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
   }, [history, redoHistory, historyLimit, historyMaxChars]);
 
   const setHistoryLimit = useCallback((nextLimit: number) => {
-    setHistoryLimitState(clampToRange(nextLimit, 1, 200));
+    setHistoryLimitState(clampToRange(nextLimit, MIN_HISTORY_LIMIT, MAX_HISTORY_LIMIT));
   }, []);
 
   const setHistoryMaxChars = useCallback((nextMaxChars: number) => {
-    setHistoryMaxCharsState(clampToRange(nextMaxChars, 1000, MAX_HISTORY_CHARS));
+    setHistoryMaxCharsState(clampToRange(nextMaxChars, MIN_HISTORY_MAX_CHARS, MAX_HISTORY_CHARS));
   }, []);
 
   const applyTextChange = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {

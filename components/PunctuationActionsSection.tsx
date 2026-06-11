@@ -1,0 +1,46 @@
+import React from 'react';
+import ActionButton from './ActionButton';
+import PanelSectionHeader from './PanelSectionHeader';
+
+interface PunctuationActionsSectionProps {
+  customPunctuation: string;
+  onCustomPunctuationChange: (value: string) => void;
+  onApplyCustomPunctuation: () => void;
+}
+
+const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
+  customPunctuation,
+  onCustomPunctuationChange,
+  onApplyCustomPunctuation,
+}) => {
+  return (
+    <div className="pt-2">
+      <PanelSectionHeader title="句末符号" />
+      <div className="flex flex-row items-center gap-2">
+        <input
+          type="text"
+          value={customPunctuation}
+          onChange={(e) => onCustomPunctuationChange(e.target.value)}
+          placeholder="输入符号"
+          className="flex-grow min-w-0 px-4 py-2.5 
+            border border-gray-200 dark:border-white/10 
+            rounded-xl bg-white/60 dark:bg-black/20 
+            text-gray-900 dark:text-gray-100 
+            focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:outline-none
+            transition-all duration-200
+            text-sm h-[42px] placeholder-gray-400 dark:placeholder-gray-600"
+          aria-label="自定义句末符号输入框"
+        />
+        <ActionButton
+          onClick={onApplyCustomPunctuation}
+          label="添加"
+          colorScheme="theme"
+          className="flex-shrink-0 w-auto px-6"
+          title="为每行末尾添加指定标点 (若无)"
+        />
+      </div>
+    </div>
+  );
+};
+
+export default PunctuationActionsSection;

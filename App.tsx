@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Theme } from './types';
+import { FindHighlightState, Theme } from './types';
 import MainTextArea from './components/MainTextArea';
 import ActionButtonsPanel from './components/ActionButtonsPanel';
 import NotificationToast from './components/NotificationToast';
@@ -36,6 +36,11 @@ const STORAGE_WRITE_DEBOUNCE_MS = 400;
 const MAX_STORED_TEXT_LENGTH = 200000;
 const STORAGE_IDLE_TIMEOUT_MS = 1000;
 const FOOTER_INFO_VISIBLE_STORAGE_KEY = 'footerInfoVisible';
+const EMPTY_FIND_HIGHLIGHT_STATE: FindHighlightState = {
+  matches: [],
+  activeMatchIndex: -1,
+  navigationVersion: 0,
+};
 
 const getInitialFooterInfoVisible = (): boolean => {
   if (typeof window === 'undefined') {
@@ -58,6 +63,7 @@ const App: React.FC = () => {
   const [isFooterInfoVisible, setIsFooterInfoVisible] = useState<boolean>(getInitialFooterInfoVisible);
   const [customPunctuation, setCustomPunctuation] = useState<string>('');
   const [highlightBracketIds, setHighlightBracketIds] = useState<HighlightBracketId[]>(readStoredHighlightBracketIds);
+  const [findHighlightState, setFindHighlightState] = useState<FindHighlightState>(EMPTY_FIND_HIGHLIGHT_STATE);
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
   const findShortcutRef = useRef<((selectedText?: string) => void) | null>(null);
   const replaceShortcutRef = useRef<((selectedText?: string) => void) | null>(null);
@@ -232,6 +238,12 @@ const App: React.FC = () => {
 
   const charCount = useMemo(() => text.length, [text]);
   const lineCount = useMemo(() => countLines(text), [text]);
+  const activeFindMatch = useMemo(() => {
+    if (findHighlightState.activeMatchIndex < 0) {
+      return null;
+    }
+    return findHighlightState.matches[findHighlightState.activeMatchIndex] ?? null;
+  }, [findHighlightState]);
   const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const isHistoryAtLimit = useMemo(
     () => history.length >= historyLimit || historyTotalChars >= historyMaxChars,
@@ -327,6 +339,8 @@ const App: React.FC = () => {
               charCount={charCount}
               lineCount={lineCount}
               highlightBracketPairs={highlightBracketPairs}
+              activeFindMatch={activeFindMatch}
+              findNavigationVersion={findHighlightState.navigationVersion}
               registerSelectedTextProvider={registerSelectedTextProvider}
             />
           </div>
@@ -345,6 +359,7 @@ const App: React.FC = () => {
               onCustomPunctuationChange={setCustomPunctuation}
               onRemoveEndOfLinePunctuation={handleRemoveEndOfLinePunctuation}
               onFindReplace={handleFindReplace}
+              onFindHighlightChange={setFindHighlightState}
               currentText={text}
               registerFindShortcut={registerFindShortcut}
               registerReplaceShortcut={registerReplaceShortcut}

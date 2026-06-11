@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useDialogBehavior } from '../hooks/useDialogBehavior';
 
 interface HistoryPanelProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
   onClearHistory,
 }) => {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
+  const { dialogRef, initialFocusRef } = useDialogBehavior({ isOpen, onClose });
 
   const reversedHistory = useMemo(() => [...history].reverse(), [history]);
 
@@ -25,7 +27,14 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/20 dark:bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
 
-      <div className="relative w-full max-w-4xl bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 dark:border-white/10 flex flex-col h-[80vh] max-h-[820px] animate-button-group-slide-fade-in overflow-hidden">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="历史记录"
+        tabIndex={-1}
+        className="relative w-full max-w-4xl bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/50 dark:border-white/10 flex flex-col h-[80vh] max-h-[820px] animate-button-group-slide-fade-in overflow-hidden"
+      >
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-white/5 flex-shrink-0">
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 tracking-tight">历史记录</h2>
           <div className="flex items-center gap-2">
@@ -44,6 +53,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
               清空
             </button>
             <button
+              ref={initialFocusRef}
               onClick={onClose}
               className="p-1 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
               aria-label="关闭历史记录"

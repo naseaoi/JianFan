@@ -56,7 +56,7 @@ describe('App Component', () => {
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
 
     fireEvent.change(textarea, { target: { value: 'alpha beta gamma' } });
-    textarea.focus();
+    fireEvent.focus(textarea);
     textarea.setSelectionRange(6, 10);
     fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
 
@@ -70,13 +70,45 @@ describe('App Component', () => {
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
 
     fireEvent.change(textarea, { target: { value: 'alpha beta gamma' } });
-    textarea.focus();
+    fireEvent.focus(textarea);
     textarea.setSelectionRange(6, 10);
     fireEvent.keyDown(window, { key: 'h', ctrlKey: true });
 
     const inputs = container.querySelectorAll('input[type="text"]');
     expect(inputs[1]).toHaveValue('beta');
     expect(inputs[2]).toHaveFocus();
+  });
+
+  it('navigates find matches and highlights the current match', () => {
+    vi.useFakeTimers();
+
+    try {
+      const { container } = render(<App />);
+      const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+      const findInput = screen.getByLabelText('查找内容') as HTMLInputElement;
+
+      fireEvent.change(textarea, { target: { value: 'alpha beta alpha' } });
+      fireEvent.change(findInput, { target: { value: 'alpha' } });
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+
+      expect(screen.getByText('第 1 / 2 处')).toBeInTheDocument();
+
+      const activeHighlights = Array.from(container.querySelectorAll('span')).filter(node => (
+        node instanceof HTMLElement && node.className.includes('bg-amber-300')
+      ));
+      expect(activeHighlights.map(node => node.textContent)).toEqual(['alpha']);
+
+      fireEvent.click(screen.getByRole('button', { name: '下一个命中' }));
+
+      expect(screen.getByText('第 2 / 2 处')).toBeInTheDocument();
+      expect(textarea.selectionStart).toBe(11);
+      expect(textarea.selectionEnd).toBe(16);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('syncs preview scroll after text changes without a scroll event', () => {
@@ -121,7 +153,7 @@ describe('App Component', () => {
     const { container } = render(<App />);
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
 
-    textarea.focus();
+    fireEvent.focus(textarea);
     const event = new KeyboardEvent('keydown', {
       key: 'z',
       ctrlKey: true,

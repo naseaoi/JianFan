@@ -8,6 +8,17 @@ export interface HighlightBracketPair {
   close: string;
 }
 
+export interface FindMatchRange {
+  start: number;
+  end: number;
+}
+
+export interface FindHighlightState {
+  matches: FindMatchRange[];
+  activeMatchIndex: number;
+  navigationVersion: number;
+}
+
 export interface NotificationItem {
   id: number;
   message: string;

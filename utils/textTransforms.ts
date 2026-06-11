@@ -1,4 +1,4 @@
-import { HighlightBracketPair } from '../types';
+import { FindMatchRange, HighlightBracketPair } from '../types';
 import { HIGHLIGHT_BRACKET_OPTIONS } from './highlightBracketSettings';
 
 function escapeRegex(input: string): string {
@@ -115,18 +115,39 @@ function buildFindRegex(findText: string, options: FindReplaceOptions): RegExp {
   return new RegExp(wrappedSource, flags);
 }
 
-export function countFindMatches(text: string, findText: string, options: FindReplaceOptions = {}): { matchCount: number; error?: string } {
+export function findMatchRanges(
+  text: string,
+  findText: string,
+  options: FindReplaceOptions = {},
+): { matchCount: number; matches: FindMatchRange[]; error?: string } {
   if (!findText) {
-    return { matchCount: 0 };
+    return { matchCount: 0, matches: [] };
   }
 
   try {
     const regex = buildFindRegex(findText, options);
-    const matchCount = (text.match(regex) || []).length;
-    return { matchCount };
+    const matches: FindMatchRange[] = [];
+    let match: RegExpExecArray | null;
+
+    while ((match = regex.exec(text)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      matches.push({ start, end });
+
+      if (match[0].length === 0) {
+        regex.lastIndex += 1;
+      }
+    }
+
+    return { matchCount: matches.length, matches };
   } catch {
-    return { matchCount: 0, error: '无效的正则表达式' };
+    return { matchCount: 0, matches: [], error: '无效的正则表达式' };
   }
+}
+
+export function countFindMatches(text: string, findText: string, options: FindReplaceOptions = {}): { matchCount: number; error?: string } {
+  const { matchCount, error } = findMatchRanges(text, findText, options);
+  return { matchCount, error };
 }
 
 export function findAndReplaceAll(
@@ -141,7 +162,7 @@ export function findAndReplaceAll(
 
   try {
     const regex = buildFindRegex(findText, options);
-    const matchCount = (text.match(regex) || []).length;
+    const { matchCount } = findMatchRanges(text, findText, options);
     return {
       text: text.replace(regex, replaceText),
       matchCount,

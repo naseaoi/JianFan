@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { countFindMatches, FindReplaceOptions } from '../utils/textTransforms';
+import { FindMatchRange } from '../types';
+import { findMatchRanges, FindReplaceOptions } from '../utils/textTransforms';
 
 const FIND_PREVIEW_DEBOUNCE_MS = 150;
 const FIND_PREVIEW_MAX_TEXT_LENGTH = 300000;
@@ -7,8 +8,10 @@ const FIND_PREVIEW_MAX_REGEX_TEXT_LENGTH = 60000;
 
 interface FindPreviewResult {
   matchCount: number;
+  matches: FindMatchRange[];
   error?: string;
   degraded: boolean;
+  query: string;
 }
 
 interface UseFindPreviewParams {
@@ -39,14 +42,14 @@ export function useFindPreview({
 
   return useMemo(() => {
     if (!debouncedFindText) {
-      return { matchCount: 0, degraded: false };
+      return { matchCount: 0, matches: [], degraded: false, query: '' };
     }
 
     const maxTextLength = options.useRegex ? FIND_PREVIEW_MAX_REGEX_TEXT_LENGTH : FIND_PREVIEW_MAX_TEXT_LENGTH;
     if (currentText.length > maxTextLength) {
-      return { matchCount: 0, degraded: true };
+      return { matchCount: 0, matches: [], degraded: true, query: debouncedFindText };
     }
 
-    return { ...countFindMatches(currentText, debouncedFindText, options), degraded: false };
+    return { ...findMatchRanges(currentText, debouncedFindText, options), degraded: false, query: debouncedFindText };
   }, [currentText, debouncedFindText, options]);
 }

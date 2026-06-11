@@ -2,11 +2,16 @@
 import React from 'react';
 import { Theme } from '../types';
 import {
+  MAX_HISTORY_CHARS,
+  MAX_HISTORY_LIMIT,
+  MIN_HISTORY_LIMIT,
+  MIN_HISTORY_MAX_CHARS,
+} from '../config/historyConfig';
+import {
   HIGHLIGHT_BRACKET_OPTIONS,
   HighlightBracketId,
 } from '../utils/highlightBracketSettings';
-
-const MAX_HISTORY_CHARS = 10000000;
+import { useDialogBehavior } from '../hooks/useDialogBehavior';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -67,6 +72,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
   highlightBracketIds,
   onHighlightBracketIdsChange,
 }) => {
+  const { dialogRef } = useDialogBehavior({ isOpen, onClose });
   const clampNumber = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
   const selectedBracketIdSet = new Set(highlightBracketIds);
 
@@ -75,7 +81,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
     if (Number.isNaN(parsed)) {
       return;
     }
-    onHistoryLimitChange(Math.min(200, Math.max(1, parsed)));
+    onHistoryLimitChange(Math.min(MAX_HISTORY_LIMIT, Math.max(MIN_HISTORY_LIMIT, parsed)));
   };
 
   const handleHistoryMaxCharsInput = (value: string) => {
@@ -83,15 +89,15 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
     if (Number.isNaN(parsed)) {
       return;
     }
-    onHistoryMaxCharsChange(Math.min(MAX_HISTORY_CHARS, Math.max(1000, parsed)));
+    onHistoryMaxCharsChange(Math.min(MAX_HISTORY_CHARS, Math.max(MIN_HISTORY_MAX_CHARS, parsed)));
   };
 
   const adjustHistoryLimit = (delta: number) => {
-    onHistoryLimitChange(clampNumber(historyLimit + delta, 1, 200));
+    onHistoryLimitChange(clampNumber(historyLimit + delta, MIN_HISTORY_LIMIT, MAX_HISTORY_LIMIT));
   };
 
   const adjustHistoryMaxChars = (delta: number) => {
-    onHistoryMaxCharsChange(clampNumber(historyMaxChars + delta, 1000, MAX_HISTORY_CHARS));
+    onHistoryMaxCharsChange(clampNumber(historyMaxChars + delta, MIN_HISTORY_MAX_CHARS, MAX_HISTORY_CHARS));
   };
 
   const toggleHighlightBracket = (bracketId: HighlightBracketId) => {
@@ -119,13 +125,20 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
       />
 
       {/* Modal Content - Glassmorphism matched to App.tsx */}
-      <div className="relative w-full max-w-xl 
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="设置"
+        tabIndex={-1}
+        className="relative w-full max-w-xl
         bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl 
         rounded-3xl shadow-2xl 
         border border-white/50 dark:border-white/10 
         flex flex-col 
         animate-button-group-slide-fade-in 
-        overflow-hidden">
+        overflow-hidden"
+      >
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-200/50 dark:border-white/10 bg-white/30 dark:bg-white/5 flex-shrink-0">
@@ -248,7 +261,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       type="button"
                       onClick={() => adjustHistoryLimit(-1)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
-                      disabled={historyLimit <= 1}
+                      disabled={historyLimit <= MIN_HISTORY_LIMIT}
                       aria-label="减少条目上限"
                     >
                       <MinusIcon />
@@ -265,7 +278,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       type="button"
                       onClick={() => adjustHistoryLimit(1)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
-                      disabled={historyLimit >= 200}
+                      disabled={historyLimit >= MAX_HISTORY_LIMIT}
                       aria-label="增加条目上限"
                     >
                       <PlusIcon />
@@ -277,9 +290,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   <div className="mt-1 flex items-center gap-1.5 rounded-xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-black/20 p-1">
                     <button
                       type="button"
-                      onClick={() => adjustHistoryMaxChars(-1000)}
+                      onClick={() => adjustHistoryMaxChars(-MIN_HISTORY_MAX_CHARS)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
-                      disabled={historyMaxChars <= 1000}
+                      disabled={historyMaxChars <= MIN_HISTORY_MAX_CHARS}
                       aria-label="减少字符预算"
                     >
                       <MinusIcon />
@@ -294,7 +307,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                     />
                     <button
                       type="button"
-                      onClick={() => adjustHistoryMaxChars(1000)}
+                      onClick={() => adjustHistoryMaxChars(MIN_HISTORY_MAX_CHARS)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
                       disabled={historyMaxChars >= MAX_HISTORY_CHARS}
                       aria-label="增加字符预算"

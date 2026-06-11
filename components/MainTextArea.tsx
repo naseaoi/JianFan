@@ -1,6 +1,6 @@
 
 import React, { useRef, useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react';
-import { HighlightBracketPair } from '../types';
+import { FindMatchRange, HighlightBracketPair } from '../types';
 import { useHighlightPreview } from '../hooks/useHighlightPreview';
 
 interface MainTextAreaProps {
@@ -12,6 +12,8 @@ interface MainTextAreaProps {
   charCount: number;
   lineCount: number;
   highlightBracketPairs: HighlightBracketPair[];
+  activeFindMatch: FindMatchRange | null;
+  findNavigationVersion: number;
   registerSelectedTextProvider?: (handler: (() => string) | null) => void;
 }
 
@@ -24,6 +26,53 @@ const TrashIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) 
   <svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="currentColor"  className={`${className} icon icon-tabler icons-tabler-filled icon-tabler-trash-x`}><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M20 6a1 1 0 0 1 .117 1.993l-.117 .007h-.081l-.919 11a3 3 0 0 1 -2.824 2.995l-.176 .005h-8c-1.598 0 -2.904 -1.249 -2.992 -2.75l-.005 -.167l-.923 -11.083h-.08a1 1 0 0 1 -.117 -1.993l.117 -.007h16zm-9.489 5.14a1 1 0 0 0 -1.218 1.567l1.292 1.293l-1.292 1.293l-.083 .094a1 1 0 0 0 1.497 1.32l1.293 -1.292l1.293 1.292l.094 .083a1 1 0 0 0 1.32 -1.497l-1.292 -1.293l1.292 -1.293l.083 -.094a1 1 0 0 0 -1.497 -1.32l-1.293 1.292l-1.293 -1.292l-.094 -.083z" /><path d="M14 2a2 2 0 0 1 2 2a1 1 0 0 1 -1.993 .117l-.007 -.117h-4l-.007 .117a1 1 0 0 1 -1.993 -.117a2 2 0 0 1 1.85 -1.995l.15 -.005h4z" /></svg>
 );
 
+interface LayeredHighlightSegment {
+  text: string;
+  bracketHighlighted: boolean;
+  findHighlighted: boolean;
+}
+
+function splitSegmentByFindMatch(
+  text: string,
+  segmentStart: number,
+  bracketHighlighted: boolean,
+  activeFindMatch: FindMatchRange | null,
+): LayeredHighlightSegment[] {
+  const segmentEnd = segmentStart + text.length;
+  if (!activeFindMatch || activeFindMatch.end <= activeFindMatch.start || activeFindMatch.end <= segmentStart || activeFindMatch.start >= segmentEnd) {
+    return [{ text, bracketHighlighted, findHighlighted: false }];
+  }
+
+  const segments: LayeredHighlightSegment[] = [];
+  const findStart = Math.max(0, activeFindMatch.start - segmentStart);
+  const findEnd = Math.min(text.length, activeFindMatch.end - segmentStart);
+
+  if (findStart > 0) {
+    segments.push({ text: text.slice(0, findStart), bracketHighlighted, findHighlighted: false });
+  }
+
+  segments.push({ text: text.slice(findStart, findEnd), bracketHighlighted, findHighlighted: true });
+
+  if (findEnd < text.length) {
+    segments.push({ text: text.slice(findEnd), bracketHighlighted, findHighlighted: false });
+  }
+
+  return segments;
+}
+
+function getLayeredHighlightClassName(segment: LayeredHighlightSegment): string | undefined {
+  if (segment.findHighlighted && segment.bracketHighlighted) {
+    return 'text-rose-800 dark:text-rose-50 bg-amber-300/80 dark:bg-amber-400/45 ring-1 ring-rose-400/70 rounded-sm';
+  }
+  if (segment.findHighlighted) {
+    return 'text-gray-950 dark:text-white bg-amber-300/80 dark:bg-amber-400/45 ring-1 ring-amber-500/70 rounded-sm';
+  }
+  if (segment.bracketHighlighted) {
+    return 'text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded';
+  }
+  return undefined;
+}
+
 
 const MainTextArea: React.FC<MainTextAreaProps> = ({
   value,
@@ -34,12 +83,16 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
   charCount,
   lineCount,
   highlightBracketPairs,
+  activeFindMatch,
+  findNavigationVersion,
   registerSelectedTextProvider,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
   const animationTimeoutRef = useRef<number | null>(null);
+  const lastFindNavigationVersionRef = useRef(findNavigationVersion);
   const hoverActiveRef = useRef(false);
+  const focusActiveRef = useRef(false);
 
   const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
   const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
@@ -72,7 +125,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
 
     registerSelectedTextProvider(() => {
       const textarea = textareaRef.current;
-      if (!textarea || document.activeElement !== textarea) {
+      if (!textarea || (document.activeElement !== textarea && !focusActiveRef.current)) {
         return '';
       }
 
@@ -93,27 +146,54 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       return '';
     }
 
-    if (plainPreviewText !== null) {
-      return plainPreviewText;
-    }
+    const renderLines = plainPreviewText !== null
+      ? plainPreviewText.split('\n').map(line => [{ text: line, highlighted: false }])
+      : highlightLines;
 
-    return highlightLines.map((segments, lineIndex) => {
+    let absoluteOffset = 0;
+
+    return renderLines.map((segments, lineIndex) => {
+      const lineStartOffset = absoluteOffset;
+      const lineLength = segments.reduce((sum, segment) => sum + segment.text.length, 0);
+      let segmentStartOffset = lineStartOffset;
+      const lineNodes: React.ReactNode[] = [];
+
+      segments.forEach((segment, segmentIndex) => {
+        const layeredSegments = splitSegmentByFindMatch(
+          segment.text,
+          segmentStartOffset,
+          segment.highlighted,
+          activeFindMatch,
+        );
+
+        layeredSegments.forEach((layeredSegment, layeredSegmentIndex) => {
+          if (!layeredSegment.text) {
+            return;
+          }
+
+          lineNodes.push(
+            <span
+              key={`seg-${lineIndex}-${segmentIndex}-${layeredSegmentIndex}`}
+              className={getLayeredHighlightClassName(layeredSegment)}
+            >
+              {layeredSegment.text}
+            </span>,
+          );
+        });
+
+        segmentStartOffset += segment.text.length;
+      });
+
+      absoluteOffset += lineLength + (lineIndex < renderLines.length - 1 ? 1 : 0);
 
       return (
         <React.Fragment key={`line-${lineIndex}`}>
-          {segments.map((segment, segmentIndex) => (
-            <span
-              key={`seg-${lineIndex}-${segmentIndex}`}
-              className={segment.highlighted ? 'text-rose-500 bg-rose-100/30 dark:bg-rose-900/30 rounded' : undefined}
-            >
-              {segment.text}
-            </span>
-          ))}
-          {lineIndex < highlightLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
+          {lineNodes}
+          {lineIndex < renderLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
         </React.Fragment>
       );
     });
-  }, [highlightLines, plainPreviewText, value]);
+  }, [activeFindMatch, highlightLines, plainPreviewText, value]);
 
   const handleScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
     if (highlightRef.current) {
@@ -127,26 +207,51 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     scheduleHighlightScrollSync();
   };
 
-  const handleMouseEnter = () => {
+  const showActionControls = () => {
     if (animationTimeoutRef.current) {
       clearTimeout(animationTimeoutRef.current);
       animationTimeoutRef.current = null;
     }
-    hoverActiveRef.current = true;
     setActionButtonsVisible(true);
     setActionButtonsAnimation('in');
   };
 
-  const handleMouseLeave = () => {
-    hoverActiveRef.current = false;
+  const scheduleHideActionControls = () => {
     setActionButtonsAnimation('out');
     animationTimeoutRef.current = window.setTimeout(() => {
-      if (!hoverActiveRef.current) {
+      if (!hoverActiveRef.current && !focusActiveRef.current) {
         setActionButtonsVisible(false);
         setActionButtonsAnimation('');
       }
       animationTimeoutRef.current = null;
     }, 300);
+  };
+
+  const handleMouseEnter = () => {
+    hoverActiveRef.current = true;
+    showActionControls();
+  };
+
+  const handleMouseLeave = () => {
+    hoverActiveRef.current = false;
+    scheduleHideActionControls();
+  };
+
+  const handleFocus = () => {
+    focusActiveRef.current = true;
+    showActionControls();
+  };
+
+  const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    const nextFocusedElement = event.relatedTarget;
+    if (nextFocusedElement instanceof Node && event.currentTarget.contains(nextFocusedElement)) {
+      return;
+    }
+
+    focusActiveRef.current = false;
+    if (!hoverActiveRef.current) {
+      scheduleHideActionControls();
+    }
   };
 
 
@@ -157,6 +262,31 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (findNavigationVersion === lastFindNavigationVersionRef.current) {
+      return;
+    }
+
+    lastFindNavigationVersionRef.current = findNavigationVersion;
+
+    const textarea = textareaRef.current;
+    if (!textarea || !activeFindMatch) {
+      return;
+    }
+
+    const previousActiveElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const selectionStart = Math.max(0, Math.min(activeFindMatch.start, textarea.value.length));
+    const selectionEnd = Math.max(selectionStart, Math.min(activeFindMatch.end, textarea.value.length));
+
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(selectionStart, selectionEnd);
+    scheduleHighlightScrollSync();
+
+    if (previousActiveElement && previousActiveElement !== textarea && document.contains(previousActiveElement)) {
+      window.requestAnimationFrame(() => previousActiveElement.focus({ preventScroll: true }));
+    }
+  }, [activeFindMatch, findNavigationVersion, scheduleHighlightScrollSync]);
 
   useLayoutEffect(() => {
     syncHighlightScroll();
@@ -177,6 +307,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       className="relative flex-grow w-full flex flex-col min-h-0"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
     >
       <div className="relative w-full flex-grow min-h-0 group">
           {/* Highlight Layer (bottom) */}
