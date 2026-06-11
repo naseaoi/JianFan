@@ -1,7 +1,8 @@
 
 import React from 'react';
 import ActionButton from './ActionButton';
-import { countFindMatches, FindReplaceOptions } from '../utils/textTransforms';
+import { useFindPreview } from '../hooks/useFindPreview';
+import { FindReplaceOptions } from '../utils/textTransforms';
 
 interface ActionButtonsPanelProps {
   onConvert: (from: 'cn' | 'tw', to: 'cn' | 'tw') => void;
@@ -29,8 +30,6 @@ const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
 );
 
 const optionLabelClass = 'inline-flex items-center gap-1.5';
-const FIND_PREVIEW_DEBOUNCE_MS = 150;
-const FIND_PREVIEW_MAX_TEXT_LENGTH = 300000;
 
 const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onConvert,
@@ -50,7 +49,6 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   registerReplaceShortcut,
 }) => {
   const [findText, setFindText] = React.useState('');
-  const [debouncedFindText, setDebouncedFindText] = React.useState('');
   const [replaceText, setReplaceText] = React.useState('');
   const [caseSensitive, setCaseSensitive] = React.useState(false);
   const [wholeWord, setWholeWord] = React.useState(false);
@@ -61,7 +59,6 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   const applySelectedTextToFind = React.useCallback((selectedText?: string) => {
     if (selectedText !== undefined && selectedText.length > 0) {
       setFindText(selectedText);
-      setDebouncedFindText(selectedText);
     }
   }, []);
 
@@ -71,28 +68,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
     useRegex,
   }), [caseSensitive, wholeWord, useRegex]);
 
-  React.useEffect(() => {
-    if (!findText) {
-      setDebouncedFindText('');
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      setDebouncedFindText(findText);
-    }, FIND_PREVIEW_DEBOUNCE_MS);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [findText]);
-
-  const findPreview = React.useMemo(() => {
-    if (!debouncedFindText) {
-      return { matchCount: 0 as number, error: undefined as string | undefined, degraded: false };
-    }
-    if (currentText.length > FIND_PREVIEW_MAX_TEXT_LENGTH) {
-      return { matchCount: 0, error: undefined as string | undefined, degraded: true };
-    }
-    return { ...countFindMatches(currentText, debouncedFindText, findOptions), degraded: false };
-  }, [currentText, debouncedFindText, findOptions]);
+  const findPreview = useFindPreview({ currentText, findText, options: findOptions });
 
   React.useEffect(() => {
     registerFindShortcut((selectedText?: string) => {

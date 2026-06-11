@@ -21,4 +21,16 @@ describe('history budget', () => {
     expect(result.trimmedByEntries).toBe(0);
     expect(result.trimmedByChars).toBe(1);
   });
+
+  it('skips duplicate consecutive snapshots', () => {
+    const history = ['first', 'same'];
+    const result = pushHistoryWithBudget(history, 'same', {
+      maxEntries: 10,
+      maxTotalChars: 100,
+    });
+
+    expect(result.history).toBe(history);
+    expect(result.trimmedByEntries).toBe(0);
+    expect(result.trimmedByChars).toBe(0);
+  });
 });

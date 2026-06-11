@@ -2,14 +2,15 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
-const mockConverterFactory = vi.fn().mockReturnValue((text: string) => text);
+const mockCn2tConverterFactory = vi.fn().mockReturnValue((text: string) => text);
+const mockT2cnConverterFactory = vi.fn().mockReturnValue((text: string) => text);
 
 vi.mock('opencc-js/cn2t', () => ({
-  Converter: mockConverterFactory,
+  Converter: mockCn2tConverterFactory,
 }));
 
 vi.mock('opencc-js/t2cn', () => ({
-  Converter: mockConverterFactory,
+  Converter: mockT2cnConverterFactory,
 }));
 
 // Mock matchMedia

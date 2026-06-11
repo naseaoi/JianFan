@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 type Direction = 'cn2tw' | 'tw2cn';
-
-const IDLE_PRELOAD_TIMEOUT_MS = 1200;
 
 export function useOpenCCConverter() {
   const converterRef = useRef<{
@@ -41,22 +39,6 @@ export function useOpenCCConverter() {
 
     return loaderRef.current[direction] ?? false;
   }, []);
-
-  useEffect(() => {
-    const warmUpConverters = () => {
-      void ensureLoaded('cn2tw');
-      void ensureLoaded('tw2cn');
-    };
-
-    // 页面空闲时预热两套转换器，减少首次点击时的动态加载等待。
-    if (typeof window.requestIdleCallback === 'function') {
-      const idleCallbackId = window.requestIdleCallback(warmUpConverters, { timeout: IDLE_PRELOAD_TIMEOUT_MS });
-      return () => window.cancelIdleCallback?.(idleCallbackId);
-    }
-
-    const timeoutId = window.setTimeout(warmUpConverters, 0);
-    return () => window.clearTimeout(timeoutId);
-  }, [ensureLoaded]);
 
   const convert = useCallback(async (from: 'cn' | 'tw', text: string): Promise<string | null> => {
     const direction: Direction = from === 'cn' ? 'cn2tw' : 'tw2cn';

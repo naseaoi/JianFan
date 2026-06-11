@@ -14,6 +14,14 @@ export function pushHistoryWithBudget(
   snapshot: string,
   options: HistoryBudgetOptions,
 ): HistoryBudgetResult {
+  if (previousHistory[previousHistory.length - 1] === snapshot) {
+    return {
+      history: previousHistory,
+      trimmedByEntries: 0,
+      trimmedByChars: 0,
+    };
+  }
+
   const normalizedMaxEntries = Math.max(1, options.maxEntries);
   const normalizedMaxTotalChars = Math.max(1, options.maxTotalChars);
 

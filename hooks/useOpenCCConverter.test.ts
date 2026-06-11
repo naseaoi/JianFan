@@ -9,31 +9,25 @@ describe('useOpenCCConverter', () => {
     vi.clearAllMocks();
   });
 
-  it('在空闲时预热简繁转换器', async () => {
-    const originalRequestIdleCallback = window.requestIdleCallback;
-    const originalCancelIdleCallback = window.cancelIdleCallback;
-
-    window.requestIdleCallback = vi.fn(callback => {
-      callback({
-        didTimeout: false,
-        timeRemaining: () => 50,
-      } as IdleDeadline);
-      return 1;
-    });
-    window.cancelIdleCallback = vi.fn();
-
+  it('does not load converters on render', () => {
     renderHook(() => useOpenCCConverter());
+
+    expect(cn2tModule.Converter).not.toHaveBeenCalled();
+    expect(t2cnModule.Converter).not.toHaveBeenCalled();
+  });
+
+  it('preloads only the requested converter direction', async () => {
+    const { result } = renderHook(() => useOpenCCConverter());
+
+    result.current.preload('cn');
 
     await waitFor(() => {
       expect(cn2tModule.Converter).toHaveBeenCalled();
-      expect(t2cnModule.Converter).toHaveBeenCalled();
     });
-
-    window.requestIdleCallback = originalRequestIdleCallback;
-    window.cancelIdleCallback = originalCancelIdleCallback;
+    expect(t2cnModule.Converter).not.toHaveBeenCalled();
   });
 
-  it('对相同文本和方向复用最近一次转换结果', async () => {
+  it('reuses the latest conversion result for the same text and direction', async () => {
     const cnConverter = vi.fn((text: string) => `TW:${text}`);
     vi.mocked(cn2tModule.Converter).mockReturnValue(cnConverter);
 

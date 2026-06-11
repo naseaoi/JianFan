@@ -75,6 +75,12 @@ describe('textTransforms', () => {
     expect(result.text).toBe('dog category dog');
   });
 
+  it('supports unicode whole-word find and replace', () => {
+    const result = findAndReplaceAll('中文 中文词 英文 word', '中文', '命中', { wholeWord: true });
+    expect(result.matchCount).toBe(1);
+    expect(result.text).toBe('命中 中文词 英文 word');
+  });
+
   it('supports regex find and replace', () => {
     const result = findAndReplaceAll('abc-123 xyz-9', '[a-z]+-\\d+', 'hit', { useRegex: true });
     expect(result.matchCount).toBe(2);

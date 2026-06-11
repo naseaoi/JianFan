@@ -110,8 +110,8 @@ export interface FindReplaceOptions {
 function buildFindRegex(findText: string, options: FindReplaceOptions): RegExp {
   const { caseSensitive = false, wholeWord = false, useRegex = false } = options;
   const source = useRegex ? findText : escapeRegex(findText);
-  const wrappedSource = wholeWord ? `\\b${source}\\b` : source;
-  const flags = caseSensitive ? 'g' : 'gi';
+  const wrappedSource = wholeWord ? `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])` : source;
+  const flags = `${caseSensitive ? 'g' : 'gi'}${wholeWord ? 'u' : ''}`;
   return new RegExp(wrappedSource, flags);
 }
 
