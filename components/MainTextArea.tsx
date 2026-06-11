@@ -1,5 +1,5 @@
 
-import React, { useRef, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react';
 import { HighlightBracketPair } from '../types';
 import { buildHighlightLines, buildPlainLines, HighlightSegment } from '../utils/highlightSegments';
 
@@ -12,6 +12,7 @@ interface MainTextAreaProps {
   charCount: number;
   lineCount: number;
   highlightBracketPairs: HighlightBracketPair[];
+  registerSelectedTextProvider?: (handler: (() => string) | null) => void;
 }
 
 // SVG Icons for Copy and Clear
@@ -33,6 +34,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
   charCount,
   lineCount,
   highlightBracketPairs,
+  registerSelectedTextProvider,
 }) => {
   const WORKER_REQUEST_DEBOUNCE_MS = 90;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -42,13 +44,55 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
   const workerDispatchTimeoutRef = useRef<number | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef(0);
-  const latestAppliedRequestRef = useRef(0);
 
   const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
   const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
   const [highlightLines, setHighlightLines] = useState<HighlightSegment[][]>(() => buildPlainLines(value));
 
   const processedText = useMemo(() => (value.endsWith('\n') ? `${value} ` : value), [value]);
+
+  const syncHighlightScroll = useCallback(() => {
+    const textarea = textareaRef.current;
+    const highlight = highlightRef.current;
+    if (!textarea || !highlight) {
+      return;
+    }
+
+    highlight.scrollTop = textarea.scrollTop;
+    highlight.scrollLeft = textarea.scrollLeft;
+  }, []);
+
+  const scheduleHighlightScrollSync = useCallback(() => {
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(syncHighlightScroll);
+      return;
+    }
+
+    window.setTimeout(syncHighlightScroll, 0);
+  }, [syncHighlightScroll]);
+
+  useEffect(() => {
+    if (!registerSelectedTextProvider) {
+      return;
+    }
+
+    registerSelectedTextProvider(() => {
+      const textarea = textareaRef.current;
+      if (!textarea || document.activeElement !== textarea) {
+        return '';
+      }
+
+      const start = Math.min(textarea.selectionStart, textarea.selectionEnd);
+      const end = Math.max(textarea.selectionStart, textarea.selectionEnd);
+      if (start === end) {
+        return '';
+      }
+
+      return textarea.value.slice(start, end);
+    });
+
+    return () => registerSelectedTextProvider(null);
+  }, [registerSelectedTextProvider]);
 
   useEffect(() => {
     if (typeof Worker === 'undefined') {
@@ -60,10 +104,9 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
 
     worker.onmessage = (event: MessageEvent<{ requestId: number; lines: HighlightSegment[][] }>) => {
       const { requestId, lines } = event.data;
-      if (requestId < latestAppliedRequestRef.current) {
+      if (requestId !== requestIdRef.current) {
         return;
       }
-      latestAppliedRequestRef.current = requestId;
       setHighlightLines(lines);
     };
 
@@ -77,13 +120,19 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
   }, []);
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current;
+
+    if (workerDispatchTimeoutRef.current !== null) {
+      window.clearTimeout(workerDispatchTimeoutRef.current);
+      workerDispatchTimeoutRef.current = null;
+    }
+
+    if (!processedText) {
+      setHighlightLines(buildPlainLines(processedText));
+      return;
+    }
+
     if (workerRef.current) {
-      const requestId = ++requestIdRef.current;
-
-      if (workerDispatchTimeoutRef.current !== null) {
-        window.clearTimeout(workerDispatchTimeoutRef.current);
-      }
-
       workerDispatchTimeoutRef.current = window.setTimeout(() => {
         workerRef.current?.postMessage({ requestId, text: processedText, highlightBracketPairs });
       }, WORKER_REQUEST_DEBOUNCE_MS);
@@ -98,8 +147,12 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     setHighlightLines(buildHighlightLines(processedText, highlightBracketPairs));
   }, [highlightBracketPairs, processedText]);
 
+  const visibleHighlightLines = useMemo(() => {
+    return value ? highlightLines : buildPlainLines(value);
+  }, [highlightLines, value]);
+
   const highlightNodes = useMemo(() => {
-    return highlightLines.map((segments, lineIndex) => {
+    return visibleHighlightLines.map((segments, lineIndex) => {
 
       return (
         <React.Fragment key={`line-${lineIndex}`}>
@@ -111,11 +164,11 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
               {segment.text}
             </span>
           ))}
-          {lineIndex < highlightLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
+          {lineIndex < visibleHighlightLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
         </React.Fragment>
       );
     });
-  }, [highlightLines]);
+  }, [visibleHighlightLines]);
 
   const handleScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
     if (highlightRef.current) {
@@ -126,6 +179,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
   
   const handleTextChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     onChange(event.target.value);
+    scheduleHighlightScrollSync();
   };
 
   const handleMouseEnter = () => {
@@ -158,6 +212,10 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       }
     };
   }, []);
+
+  useLayoutEffect(() => {
+    syncHighlightScroll();
+  }, [highlightLines, syncHighlightScroll, value]);
   
   const sharedClasses = `w-full p-6 rounded-2xl text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
   const sharedStyles: React.CSSProperties = {
@@ -197,6 +255,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
               ref={textareaRef}
               value={value}
               onChange={handleTextChange}
+              onPaste={scheduleHighlightScrollSync}
+              onSelect={scheduleHighlightScrollSync}
               onScroll={handleScroll}
               placeholder={placeholder || "请输入文本..."}
               className={`${sharedClasses} absolute top-0 left-0 h-full 

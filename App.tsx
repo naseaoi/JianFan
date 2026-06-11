@@ -58,8 +58,9 @@ const App: React.FC = () => {
   const [customPunctuation, setCustomPunctuation] = useState<string>('');
   const [highlightBracketIds, setHighlightBracketIds] = useState<HighlightBracketId[]>(readStoredHighlightBracketIds);
   const [isPortrait, setIsPortrait] = useState<boolean>(typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : true);
-  const findShortcutRef = useRef<(() => void) | null>(null);
-  const replaceShortcutRef = useRef<(() => void) | null>(null);
+  const findShortcutRef = useRef<((selectedText?: string) => void) | null>(null);
+  const replaceShortcutRef = useRef<((selectedText?: string) => void) | null>(null);
+  const selectedTextProviderRef = useRef<(() => string) | null>(null);
 
   const { notifications, showNotification, dismissNotification } = useNotifications();
 
@@ -160,19 +161,23 @@ const App: React.FC = () => {
     applyTextChange(restoredText, true, '已恢复历史记录');
   };
 
-  const registerFindShortcut = useCallback((handler: () => void) => {
+  const registerFindShortcut = useCallback((handler: (selectedText?: string) => void) => {
     findShortcutRef.current = handler;
   }, []);
 
-  const registerReplaceShortcut = useCallback((handler: () => void) => {
+  const registerReplaceShortcut = useCallback((handler: (selectedText?: string) => void) => {
     replaceShortcutRef.current = handler;
+  }, []);
+
+  const registerSelectedTextProvider = useCallback((handler: (() => string) | null) => {
+    selectedTextProviderRef.current = handler;
   }, []);
 
   useKeyboardShortcuts({
     onUndo: handleUndo,
     onRedo: handleRedo,
-    onFind: () => findShortcutRef.current?.(),
-    onReplace: () => replaceShortcutRef.current?.(),
+    onFind: () => findShortcutRef.current?.(selectedTextProviderRef.current?.() ?? ''),
+    onReplace: () => replaceShortcutRef.current?.(selectedTextProviderRef.current?.() ?? ''),
   });
 
   // Theme management effect
@@ -319,6 +324,7 @@ const App: React.FC = () => {
               charCount={charCount}
               lineCount={lineCount}
               highlightBracketPairs={highlightBracketPairs}
+              registerSelectedTextProvider={registerSelectedTextProvider}
             />
           </div>
 

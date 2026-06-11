@@ -1,6 +1,6 @@
 
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import App from './App';
 
 describe('App Component', () => {
@@ -48,5 +48,139 @@ describe('App Component', () => {
     fireEvent.click(screen.getByRole('button', { name: '去除括号' }));
 
     expect(textarea.value).toBe('Text  and 【brackets】');
+  });
+
+  it('copies selected editor text into the find input on Ctrl+F', () => {
+    const { container } = render(<App />);
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, { target: { value: 'alpha beta gamma' } });
+    textarea.focus();
+    textarea.setSelectionRange(6, 10);
+    fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+
+    const inputs = container.querySelectorAll('input[type="text"]');
+    expect(inputs[1]).toHaveValue('beta');
+    expect(inputs[1]).toHaveFocus();
+  });
+
+  it('copies selected editor text into the find input on Ctrl+H', () => {
+    const { container } = render(<App />);
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, { target: { value: 'alpha beta gamma' } });
+    textarea.focus();
+    textarea.setSelectionRange(6, 10);
+    fireEvent.keyDown(window, { key: 'h', ctrlKey: true });
+
+    const inputs = container.querySelectorAll('input[type="text"]');
+    expect(inputs[1]).toHaveValue('beta');
+    expect(inputs[2]).toHaveFocus();
+  });
+
+  it('syncs preview scroll after text changes without a scroll event', () => {
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
+    const frameCallbacks: Array<(time: number) => void> = [];
+    window.requestAnimationFrame = vi.fn((callback: FrameRequestCallback) => {
+      frameCallbacks.push(callback);
+      return frameCallbacks.length;
+    });
+
+    try {
+      const { container } = render(<App />);
+      const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+      const preview = container.querySelector('[aria-hidden="true"]') as HTMLDivElement;
+      const longText = Array.from({ length: 120 }, (_, index) => `line ${index + 1}`).join('\n');
+
+      textarea.scrollTop = 240;
+      textarea.scrollLeft = 18;
+      fireEvent.change(textarea, { target: { value: longText } });
+      frameCallbacks.forEach(callback => callback(0));
+
+      expect(preview.scrollTop).toBe(240);
+      expect(preview.scrollLeft).toBe(18);
+    } finally {
+      window.requestAnimationFrame = originalRequestAnimationFrame;
+    }
+  });
+
+  it('clears preview immediately and ignores stale worker highlight output', () => {
+    vi.useFakeTimers();
+
+    const originalWorker = window.Worker;
+    const workerMessages: Array<{ requestId: number; text: string }> = [];
+    const workers: Array<{
+      onmessage: ((event: MessageEvent<{ requestId: number; lines: unknown }>) => void) | null;
+      postMessage: (message: { requestId: number; text: string }) => void;
+      terminate: () => void;
+    }> = [];
+
+    class FakeWorker {
+      onmessage: ((event: MessageEvent<{ requestId: number; lines: unknown }>) => void) | null = null;
+      postMessage = vi.fn((message: { requestId: number; text: string }) => {
+        workerMessages.push(message);
+      });
+      terminate = vi.fn();
+
+      constructor() {
+        workers.push(this);
+      }
+    }
+
+    Object.defineProperty(window, 'Worker', {
+      configurable: true,
+      writable: true,
+      value: FakeWorker,
+    });
+
+    try {
+      const { container } = render(<App />);
+      const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+      const preview = container.querySelector('[aria-hidden="true"]') as HTMLDivElement;
+
+      fireEvent.change(textarea, { target: { value: 'old (content)' } });
+      act(() => {
+        vi.advanceTimersByTime(90);
+      });
+
+      act(() => {
+        workers[0].onmessage?.({
+          data: {
+            requestId: workerMessages[0].requestId,
+            lines: [[{ text: 'old (content)', highlighted: false }]],
+          },
+        } as MessageEvent<{ requestId: number; lines: unknown }>);
+      });
+      expect(preview.textContent).toContain('old');
+
+      const editorWrapper = textarea.parentElement?.parentElement as HTMLElement;
+      fireEvent.mouseEnter(editorWrapper);
+      const editorButtons = editorWrapper.querySelectorAll('button');
+      fireEvent.click(editorButtons[1]);
+
+      expect(textarea.value).toBe('');
+      expect(preview.textContent).toBe('');
+
+      act(() => {
+        workers[0].onmessage?.({
+          data: {
+            requestId: workerMessages[0].requestId,
+            lines: [[{ text: 'stale text', highlighted: false }]],
+          },
+        } as MessageEvent<{ requestId: number; lines: unknown }>);
+      });
+      expect(preview.textContent).toBe('');
+    } finally {
+      vi.useRealTimers();
+      if (originalWorker === undefined) {
+        Reflect.deleteProperty(window, 'Worker');
+      } else {
+        Object.defineProperty(window, 'Worker', {
+          configurable: true,
+          writable: true,
+          value: originalWorker,
+        });
+      }
+    }
   });
 });

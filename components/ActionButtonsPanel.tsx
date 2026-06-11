@@ -17,8 +17,8 @@ interface ActionButtonsPanelProps {
   onRemoveEndOfLinePunctuation: () => void;
   onFindReplace: (find: string, replace: string, options: FindReplaceOptions) => void;
   currentText: string;
-  registerFindShortcut: (handler: () => void) => void;
-  registerReplaceShortcut: (handler: () => void) => void;
+  registerFindShortcut: (handler: (selectedText?: string) => void) => void;
+  registerReplaceShortcut: (handler: (selectedText?: string) => void) => void;
 }
 
 const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
@@ -58,6 +58,13 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   const findInputRef = React.useRef<HTMLInputElement>(null);
   const replaceInputRef = React.useRef<HTMLInputElement>(null);
 
+  const applySelectedTextToFind = React.useCallback((selectedText?: string) => {
+    if (selectedText !== undefined && selectedText.length > 0) {
+      setFindText(selectedText);
+      setDebouncedFindText(selectedText);
+    }
+  }, []);
+
   const findOptions = React.useMemo<FindReplaceOptions>(() => ({
     caseSensitive,
     wholeWord,
@@ -88,18 +95,20 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   }, [currentText, debouncedFindText, findOptions]);
 
   React.useEffect(() => {
-    registerFindShortcut(() => {
+    registerFindShortcut((selectedText?: string) => {
+      applySelectedTextToFind(selectedText);
       findInputRef.current?.focus();
       findInputRef.current?.select();
     });
-  }, [registerFindShortcut]);
+  }, [applySelectedTextToFind, registerFindShortcut]);
 
   React.useEffect(() => {
-    registerReplaceShortcut(() => {
+    registerReplaceShortcut((selectedText?: string) => {
+      applySelectedTextToFind(selectedText);
       replaceInputRef.current?.focus();
       replaceInputRef.current?.select();
     });
-  }, [registerReplaceShortcut]);
+  }, [applySelectedTextToFind, registerReplaceShortcut]);
 
   const toggleOption = React.useCallback((key: 'caseSensitive' | 'wholeWord' | 'useRegex') => {
     const targetInput = document.activeElement === replaceInputRef.current ? replaceInputRef.current : findInputRef.current;
