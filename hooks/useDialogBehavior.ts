@@ -15,11 +15,7 @@ interface UseDialogBehaviorParams {
   isKeyboardHandlingEnabled?: boolean;
 }
 
-export function useDialogBehavior({
-  isOpen,
-  onClose,
-  isKeyboardHandlingEnabled = true,
-}: UseDialogBehaviorParams) {
+export function useDialogBehavior({ isOpen, onClose, isKeyboardHandlingEnabled = true }: UseDialogBehaviorParams) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
@@ -55,8 +51,9 @@ export function useDialogBehavior({
         return;
       }
 
-      const focusableElements = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector))
-        .filter(element => element.offsetParent !== null || element === document.activeElement);
+      const focusableElements = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+        (element) => element.offsetParent !== null || element === document.activeElement,
+      );
       if (focusableElements.length === 0) {
         event.preventDefault();
         dialogRef.current.focus();

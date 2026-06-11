@@ -10,16 +10,12 @@ interface HighlightWorkerRequest {
 const CHUNK_SIZE = 200;
 let latestRequestId = 0;
 
-const pause = () => new Promise<void>(resolve => {
-  setTimeout(resolve, 0);
-});
+const pause = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
-// Worker 中也接收括号配置，避免主线程在大文本下重复计算高亮。
-const processHighlight = async (
-  requestId: number,
-  text: string,
-  highlightBracketPairs: HighlightBracketPair[],
-) => {
+const processHighlight = async (requestId: number, text: string, highlightBracketPairs: HighlightBracketPair[]) => {
   const sourceLines = text.split('\n');
   const result: ReturnType<typeof buildHighlightSegments>[] = [];
 
@@ -27,7 +23,7 @@ const processHighlight = async (
     if (requestId !== latestRequestId) {
       return;
     }
-    
+
     const chunk = sourceLines.slice(index, index + CHUNK_SIZE);
     for (const line of chunk) {
       result.push(buildHighlightSegments(line, highlightBracketPairs));

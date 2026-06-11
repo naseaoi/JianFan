@@ -41,14 +41,14 @@ export function removeParenthesesContent(
 export function removeChineseLines(text: string): string {
   return text
     .split('\n')
-    .filter(line => !/[\u4e00-\u9fa5]/.test(line))
+    .filter((line) => !/[\u4e00-\u9fa5]/.test(line))
     .join('\n');
 }
 
 export function autoWrapLines(text: string): string {
   return text
     .split('\n')
-    .map(line => line.replace(/([，。？！,.?!])\s*/g, '$1\n').trim())
+    .map((line) => line.replace(/([，。？！,.?!])\s*/g, '$1\n').trim())
     .join('\n')
     .replace(/\n{2,}/g, '\n');
 }
@@ -70,7 +70,9 @@ function toHalfWidth(char: string): string {
 export function toggleFullHalfWidth(text: string): { text: string; mode: 'full' | 'half' } {
   const hasHalfWidthPunct = /[!,.:;?]/.test(text);
   return {
-    text: Array.from(text).map(hasHalfWidthPunct ? toFullWidth : toHalfWidth).join(''),
+    text: Array.from(text)
+      .map(hasHalfWidthPunct ? toFullWidth : toHalfWidth)
+      .join(''),
     mode: hasHalfWidthPunct ? 'full' : 'half',
   };
 }
@@ -78,14 +80,14 @@ export function toggleFullHalfWidth(text: string): { text: string; mode: 'full' 
 export function removeEmptyLines(text: string): string {
   return text
     .split('\n')
-    .filter(line => line.trim() !== '')
+    .filter((line) => line.trim() !== '')
     .join('\n');
 }
 
 export function applyCustomPunctuationToLines(text: string, customPunctuation: string): string {
   return text
     .split('\n')
-    .map(line => {
+    .map((line) => {
       const trimmedLine = line.trimEnd();
       if (trimmedLine === '') return '';
       const endsWithPunctuation = /[.,;:?!。，；：？！]$/.test(trimmedLine);
@@ -97,7 +99,7 @@ export function applyCustomPunctuationToLines(text: string, customPunctuation: s
 export function removeEndOfLinePunctuation(text: string): string {
   return text
     .split('\n')
-    .map(line => line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, ''))
+    .map((line) => line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, ''))
     .join('\n');
 }
 
@@ -145,7 +147,11 @@ export function findMatchRanges(
   }
 }
 
-export function countFindMatches(text: string, findText: string, options: FindReplaceOptions = {}): { matchCount: number; error?: string } {
+export function countFindMatches(
+  text: string,
+  findText: string,
+  options: FindReplaceOptions = {},
+): { matchCount: number; error?: string } {
   const { matchCount, error } = findMatchRanges(text, findText, options);
   return { matchCount, error };
 }

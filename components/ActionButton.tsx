@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 
@@ -11,12 +10,21 @@ interface ActionButtonProps {
   fullWidth?: boolean;
   className?: string;
   disabled?: boolean;
-  title?: string; 
+  title?: string;
 }
 
-const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFocus, label, colorScheme = 'gray', fullWidth = false, className = '', disabled = false, title }) => {
+const ActionButton: React.FC<ActionButtonProps> = ({
+  onClick,
+  onMouseEnter,
+  onFocus,
+  label,
+  colorScheme = 'gray',
+  fullWidth = false,
+  className = '',
+  disabled = false,
+  title,
+}) => {
   const buttonLabel = title || label;
-  // Modern base style: pill/rounded-xl shape, subtle border, smooth transitions
   const baseStyle = `
     px-4 h-[42px] flex items-center justify-center rounded-xl font-medium text-sm
     border border-transparent
@@ -29,7 +37,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFo
 
   let colorClasses = '';
   switch (colorScheme) {
-    case 'blue': // Sky
+    case 'blue':
       colorClasses = `
         bg-sky-50 dark:bg-sky-900/30 
         text-sky-700 dark:text-sky-200 
@@ -39,7 +47,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFo
         focus:ring-sky-400
       `;
       break;
-    case 'red': // Rose
+    case 'red':
       colorClasses = `
         bg-rose-50 dark:bg-rose-900/30 
         text-rose-700 dark:text-rose-200 
@@ -49,7 +57,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFo
         focus:ring-rose-400
       `;
       break;
-    case 'green': // Emerald
+    case 'green':
       colorClasses = `
         bg-emerald-50 dark:bg-emerald-900/30 
         text-emerald-700 dark:text-emerald-200 
@@ -59,7 +67,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFo
         focus:ring-emerald-400
       `;
       break;
-    case 'theme': // Indigo
+    case 'theme':
       colorClasses = `
         bg-indigo-50 dark:bg-indigo-900/30 
         text-indigo-700 dark:text-indigo-200 
@@ -69,7 +77,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFo
         focus:ring-indigo-400
       `;
       break;
-    case 'gray': // Neutral
+    case 'gray':
     default:
       colorClasses = `
         bg-white dark:bg-white/5

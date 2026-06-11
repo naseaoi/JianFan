@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import { useDialogBehavior } from '../hooks/useDialogBehavior';
 import { getButtonLabelProps } from '../utils/buttonA11y';
@@ -11,13 +12,7 @@ interface HistoryPanelProps {
   onClearHistory: () => void;
 }
 
-const HistoryPanel: React.FC<HistoryPanelProps> = ({
-  isOpen,
-  onClose,
-  history,
-  onRestoreHistory,
-  onClearHistory,
-}) => {
+const HistoryPanel: React.FC<HistoryPanelProps> = ({ isOpen, onClose, history, onRestoreHistory, onClearHistory }) => {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const { dialogRef, initialFocusRef } = useDialogBehavior({
@@ -44,7 +39,10 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/20 dark:bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/20 dark:bg-black/60 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+      />
 
       <div
         ref={dialogRef}
@@ -71,7 +69,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
               className="p-1 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
               {...getButtonLabelProps('关闭历史记录')}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -86,7 +84,10 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
               {reversedHistory.map((item, index) => {
                 const isViewing = viewingIndex === index;
                 return (
-                  <div key={index} className="group relative p-3.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-gray-100 dark:border-white/5 hover:border-sky-200 dark:hover:border-sky-700/50 hover:shadow-md transition-all duration-200">
+                  <div
+                    key={index}
+                    className="group relative p-3.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-gray-100 dark:border-white/5 hover:border-sky-200 dark:hover:border-sky-700/50 hover:shadow-md transition-all duration-200"
+                  >
                     <div className="flex justify-between items-center mb-2">
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
                         #{history.length - index}
@@ -101,7 +102,10 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
                         </button>
                         <div className="w-px h-3 bg-gray-200 dark:bg-white/10"></div>
                         <button
-                          onClick={() => { onRestoreHistory(item); onClose(); }}
+                          onClick={() => {
+                            onRestoreHistory(item);
+                            onClose();
+                          }}
                           className="text-xs font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300 transition-colors"
                         >
                           恢复
@@ -109,7 +113,9 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
                       </div>
                     </div>
 
-                    <div className={`text-sm text-gray-700 dark:text-gray-300 break-all leading-relaxed transition-all duration-300 ${isViewing ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}>
+                    <div
+                      className={`text-sm text-gray-700 dark:text-gray-300 break-all leading-relaxed transition-all duration-300 ${isViewing ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}
+                    >
                       {item || <span className="text-gray-400 italic">空文本</span>}
                     </div>
                   </div>

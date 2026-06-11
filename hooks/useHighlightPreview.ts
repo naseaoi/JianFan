@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HighlightBracketPair } from '../types';
 import { buildHighlightLines, buildPlainLines, HighlightSegment } from '../utils/highlightSegments';
+import { createHighlightWorker } from '../workers/createHighlightWorker';
 
 export const HIGHLIGHT_DEGRADE_TEXT_LENGTH = 120000;
 
@@ -30,11 +31,11 @@ export function useHighlightPreview({
   const plainPreviewText = isHighlightDegraded ? processedText : null;
 
   useEffect(() => {
-    if (typeof Worker === 'undefined') {
+    const worker = createHighlightWorker();
+    if (!worker) {
       return;
     }
 
-    const worker = new Worker(new URL('../workers/highlightWorker.ts', import.meta.url), { type: 'module' });
     workerRef.current = worker;
 
     worker.onmessage = (event: MessageEvent<{ requestId: number; lines: HighlightSegment[][] }>) => {

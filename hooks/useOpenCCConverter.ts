@@ -21,7 +21,7 @@ export function useOpenCCConverter() {
 
     if (!loaderRef.current[direction]) {
       loaderRef.current[direction] = (direction === 'cn2tw' ? import('opencc-js/cn2t') : import('opencc-js/t2cn'))
-        .then(module => {
+        .then((module) => {
           if (typeof module.Converter !== 'function') {
             return false;
           }
@@ -31,7 +31,7 @@ export function useOpenCCConverter() {
           );
           return true;
         })
-        .catch(error => {
+        .catch((error) => {
           console.error('Error initializing OpenCC:', error);
           return false;
         });
@@ -40,28 +40,34 @@ export function useOpenCCConverter() {
     return loaderRef.current[direction] ?? false;
   }, []);
 
-  const convert = useCallback(async (from: 'cn' | 'tw', text: string): Promise<string | null> => {
-    const direction: Direction = from === 'cn' ? 'cn2tw' : 'tw2cn';
+  const convert = useCallback(
+    async (from: 'cn' | 'tw', text: string): Promise<string | null> => {
+      const direction: Direction = from === 'cn' ? 'cn2tw' : 'tw2cn';
 
-    if (lastResultRef.current?.direction === direction && lastResultRef.current.text === text) {
-      return lastResultRef.current.result;
-    }
+      if (lastResultRef.current?.direction === direction && lastResultRef.current.text === text) {
+        return lastResultRef.current.result;
+      }
 
-    const loaded = await ensureLoaded(direction);
-    const converter = converterRef.current[direction];
-    if (!loaded || !converter) {
-      return null;
-    }
+      const loaded = await ensureLoaded(direction);
+      const converter = converterRef.current[direction];
+      if (!loaded || !converter) {
+        return null;
+      }
 
-    const result = converter(text);
-    lastResultRef.current = { direction, text, result };
-    return result;
-  }, [ensureLoaded]);
+      const result = converter(text);
+      lastResultRef.current = { direction, text, result };
+      return result;
+    },
+    [ensureLoaded],
+  );
 
-  const preload = useCallback((from: 'cn' | 'tw') => {
-    const direction: Direction = from === 'cn' ? 'cn2tw' : 'tw2cn';
-    void ensureLoaded(direction);
-  }, [ensureLoaded]);
+  const preload = useCallback(
+    (from: 'cn' | 'tw') => {
+      const direction: Direction = from === 'cn' ? 'cn2tw' : 'tw2cn';
+      void ensureLoaded(direction);
+    },
+    [ensureLoaded],
+  );
 
   return {
     convert,

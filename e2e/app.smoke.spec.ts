@@ -1,0 +1,123 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const LONG_TEXT = `${'长文本'.repeat(100001)}\n末尾`;
+
+async function openApp(page: Page) {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '文本编辑工具' })).toBeVisible();
+}
+
+async function setTextareaValue(textarea: Locator, value: string) {
+  await textarea.evaluate((element, nextValue) => {
+    const textareaElement = element as HTMLTextAreaElement;
+    const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+    valueSetter?.call(textareaElement, nextValue);
+    textareaElement.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+}
+
+test.describe('应用冒烟', () => {
+  test('支持真实滚动和快捷键查找替换', async ({ page }) => {
+    await openApp(page);
+
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    const text = Array.from({ length: 80 }, (_, index) => `第 ${index + 1} 行 alpha beta`).join('\n');
+    await textarea.fill(text);
+    await expect(textarea).toHaveValue(text);
+
+    const isScrollable = await textarea.evaluate((element) => element.scrollHeight > element.clientHeight);
+    expect(isScrollable).toBe(true);
+
+    const box = await textarea.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) {
+      throw new Error('文本输入区域未渲染');
+    }
+
+    await textarea.click();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 1200);
+
+    await expect.poll(async () => textarea.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
+    const scrollState = await textarea.evaluate((element) => {
+      const highlightLayer = element.previousElementSibling as HTMLElement | null;
+      return {
+        textareaScrollTop: element.scrollTop,
+        highlightScrollTop: highlightLayer?.scrollTop ?? -1,
+      };
+    });
+    expect(scrollState.highlightScrollTop).toBe(scrollState.textareaScrollTop);
+
+    const selectedStart = text.indexOf('alpha');
+    await textarea.evaluate((element, start) => {
+      const textareaElement = element as HTMLTextAreaElement;
+      textareaElement.focus();
+      textareaElement.setSelectionRange(start, start + 5);
+    }, selectedStart);
+
+    await page.keyboard.press('ControlOrMeta+F');
+    const findInput = page.getByRole('textbox', { name: '查找内容' });
+    await expect(findInput).toBeFocused();
+    await expect(findInput).toHaveValue('alpha');
+
+    await page.keyboard.press('ControlOrMeta+H');
+    const replaceInput = page.getByRole('textbox', { name: '替换内容' });
+    await expect(replaceInput).toBeFocused();
+    await expect(findInput).toHaveValue('alpha');
+  });
+
+  test('保持弹窗焦点和焦点循环', async ({ page }) => {
+    await openApp(page);
+
+    const settingsButton = page.getByRole('button', { name: '打开设置' });
+    await settingsButton.click();
+    const settingsDialog = page.getByRole('dialog', { name: '设置' });
+    await expect(settingsDialog).toBeVisible();
+    await expect(settingsDialog).toBeFocused();
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: '关闭设置' })).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('label').filter({ hasText: '字符预算' }).locator('input')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(settingsDialog).toBeHidden();
+    await expect(settingsButton).toBeFocused();
+
+    const historyButton = page.getByRole('button', { name: '打开历史记录' });
+    await historyButton.click();
+    const historyDialog = page.getByRole('dialog', { name: '历史记录' });
+    await expect(historyDialog).toBeVisible();
+
+    const closeHistoryButton = page.getByRole('button', { name: '关闭历史记录' });
+    await expect(closeHistoryButton).toBeFocused();
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: '清空历史记录' })).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(closeHistoryButton).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(historyDialog).toBeHidden();
+    await expect(historyButton).toBeFocused();
+  });
+
+  test('长文本查找预览进入降级状态', async ({ page }) => {
+    await openApp(page);
+
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    await setTextareaValue(textarea, LONG_TEXT);
+    await expect
+      .poll(async () => textarea.evaluate((element) => (element as HTMLTextAreaElement).value.length))
+      .toBeGreaterThan(300000);
+
+    await page.getByRole('textbox', { name: '查找内容' }).fill('长');
+
+    await expect(page.getByText('文本较大，预览已降级')).toBeVisible();
+    await expect(page.getByRole('button', { name: '下一个命中' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '上一个命中' })).toBeDisabled();
+  });
+});

@@ -12,7 +12,7 @@ export const HIGHLIGHT_BRACKET_OPTIONS = [
 export type HighlightBracketId = (typeof HIGHLIGHT_BRACKET_OPTIONS)[number]['id'];
 
 export const HIGHLIGHT_BRACKET_STORAGE_KEY = 'highlightBracketIds';
-export const DEFAULT_HIGHLIGHT_BRACKET_IDS: HighlightBracketId[] = HIGHLIGHT_BRACKET_OPTIONS.map(option => option.id);
+export const DEFAULT_HIGHLIGHT_BRACKET_IDS: HighlightBracketId[] = HIGHLIGHT_BRACKET_OPTIONS.map((option) => option.id);
 
 const HIGHLIGHT_BRACKET_ID_SET = new Set<HighlightBracketId>(DEFAULT_HIGHLIGHT_BRACKET_IDS);
 
@@ -53,5 +53,5 @@ export function readStoredHighlightBracketIds(): HighlightBracketId[] {
 
 export function resolveHighlightBracketPairs(selectedIds: readonly HighlightBracketId[]): HighlightBracketPair[] {
   const selectedIdSet = new Set(selectedIds);
-  return HIGHLIGHT_BRACKET_OPTIONS.filter(option => selectedIdSet.has(option.id));
+  return HIGHLIGHT_BRACKET_OPTIONS.filter((option) => selectedIdSet.has(option.id));
 }

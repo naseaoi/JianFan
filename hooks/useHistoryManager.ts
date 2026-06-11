@@ -52,7 +52,7 @@ const readStoredHistory = (key: string): string[] => {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed.filter(item => typeof item === 'string');
+    return parsed.filter((item) => typeof item === 'string');
   } catch {
     return [];
   }
@@ -90,9 +90,20 @@ interface UseHistoryManagerParams {
 
 export function useHistoryManager({ text, setText, showNotification }: UseHistoryManagerParams) {
   const [history, setHistory] = useState<string[]>(() => readStoredHistory(HISTORY_STORAGE_KEY));
-  const [redoHistory, setRedoHistory] = useState<string[]>(() => (PERSIST_REDO_HISTORY ? readStoredHistory(REDO_HISTORY_STORAGE_KEY) : []));
-  const [historyLimit, setHistoryLimitState] = useState<number>(() => readStoredNumber(HISTORY_LIMIT_STORAGE_KEY, DEFAULT_HISTORY_LIMIT, MIN_HISTORY_LIMIT, MAX_HISTORY_LIMIT));
-  const [historyMaxChars, setHistoryMaxCharsState] = useState<number>(() => readStoredNumber(HISTORY_MAX_CHARS_STORAGE_KEY, DEFAULT_HISTORY_MAX_CHARS, MIN_HISTORY_MAX_CHARS, MAX_HISTORY_CHARS));
+  const [redoHistory, setRedoHistory] = useState<string[]>(() =>
+    PERSIST_REDO_HISTORY ? readStoredHistory(REDO_HISTORY_STORAGE_KEY) : [],
+  );
+  const [historyLimit, setHistoryLimitState] = useState<number>(() =>
+    readStoredNumber(HISTORY_LIMIT_STORAGE_KEY, DEFAULT_HISTORY_LIMIT, MIN_HISTORY_LIMIT, MAX_HISTORY_LIMIT),
+  );
+  const [historyMaxChars, setHistoryMaxCharsState] = useState<number>(() =>
+    readStoredNumber(
+      HISTORY_MAX_CHARS_STORAGE_KEY,
+      DEFAULT_HISTORY_MAX_CHARS,
+      MIN_HISTORY_MAX_CHARS,
+      MAX_HISTORY_CHARS,
+    ),
+  );
   const historyTrimHintShownRef = useRef(false);
   const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const redoHistoryTotalChars = useMemo(() => redoHistory.reduce((sum, item) => sum + item.length, 0), [redoHistory]);
@@ -159,32 +170,35 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     setHistoryMaxCharsState(clampToRange(nextMaxChars, MIN_HISTORY_MAX_CHARS, MAX_HISTORY_CHARS));
   }, []);
 
-  const applyTextChange = useCallback((newText: string, showNotif: boolean = true, notifMessage?: string) => {
-    const currentText = text;
-    if (currentText !== newText) {
-      const willTrimHistory = history.length >= historyLimit || historyTotalChars + currentText.length > historyMaxChars;
-      setHistory(prev => {
-        const budgetResult = pushHistoryWithBudget(prev, currentText, {
-          maxEntries: historyLimit,
-          maxTotalChars: historyMaxChars,
+  const applyTextChange = useCallback(
+    (newText: string, showNotif: boolean = true, notifMessage?: string) => {
+      const currentText = text;
+      if (currentText !== newText) {
+        const willTrimHistory =
+          history.length >= historyLimit || historyTotalChars + currentText.length > historyMaxChars;
+        setHistory((prev) => {
+          const budgetResult = pushHistoryWithBudget(prev, currentText, {
+            maxEntries: historyLimit,
+            maxTotalChars: historyMaxChars,
+          });
+          return budgetResult.history;
         });
-        return budgetResult.history;
-      });
-      setText(newText);
-      setRedoHistory([]);
-      if (showNotif) {
-        let message = notifMessage || '操作完成';
-        // 这个提示在历史到达上限后会频繁触发，这里只提示一次，后续用“历史记录”图标变红提示。
-        if (willTrimHistory && !historyTrimHintShownRef.current) {
-          historyTrimHintShownRef.current = true;
-          message = `${message}（${HISTORY_TRIM_HINT_MESSAGE}）`;
+        setText(newText);
+        setRedoHistory([]);
+        if (showNotif) {
+          let message = notifMessage || '操作完成';
+          if (willTrimHistory && !historyTrimHintShownRef.current) {
+            historyTrimHintShownRef.current = true;
+            message = `${message}（${HISTORY_TRIM_HINT_MESSAGE}）`;
+          }
+          showNotification(message);
         }
-        showNotification(message);
+      } else if (showNotif) {
+        showNotification('内容无变化');
       }
-    } else if (showNotif) {
-      showNotification('内容无变化');
-    }
-  }, [history, historyLimit, historyMaxChars, historyTotalChars, setText, showNotification, text]);
+    },
+    [history, historyLimit, historyMaxChars, historyTotalChars, setText, showNotification, text],
+  );
 
   const clearHistory = useCallback(() => {
     if (history.length === 0 && redoHistory.length === 0) {
@@ -197,22 +211,25 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     showNotification('已清空历史记录');
   }, [history.length, redoHistory.length, showNotification]);
 
-  const recordDirectEdit = useCallback((newText: string) => {
-    setText(newText);
-    setRedoHistory([]);
-  }, [setText]);
+  const recordDirectEdit = useCallback(
+    (newText: string) => {
+      setText(newText);
+      setRedoHistory([]);
+    },
+    [setText],
+  );
 
   const undo = useCallback(() => {
     if (history.length > 0) {
       const previousText = history[history.length - 1];
-      setRedoHistory(prev => {
+      setRedoHistory((prev) => {
         const budgetResult = pushHistoryWithBudget(prev, text, {
           maxEntries: historyLimit,
           maxTotalChars: historyMaxChars,
         });
         return budgetResult.history;
       });
-      setHistory(prev => prev.slice(0, -1));
+      setHistory((prev) => prev.slice(0, -1));
       setText(previousText);
       showNotification('已撤销');
       return;
@@ -223,14 +240,14 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
   const redo = useCallback(() => {
     if (redoHistory.length > 0) {
       const nextText = redoHistory[redoHistory.length - 1];
-      setHistory(prev => {
+      setHistory((prev) => {
         const budgetResult = pushHistoryWithBudget(prev, text, {
           maxEntries: historyLimit,
           maxTotalChars: historyMaxChars,
         });
         return budgetResult.history;
       });
-      setRedoHistory(prev => prev.slice(0, -1));
+      setRedoHistory((prev) => prev.slice(0, -1));
       setText(nextText);
       showNotification('已重做');
       return;

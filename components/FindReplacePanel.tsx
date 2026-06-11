@@ -18,9 +18,10 @@ const optionLabelClass = 'inline-flex items-center gap-1.5';
 const optionChipClass = (active: boolean) => `
   h-8 px-3 rounded-lg border text-xs font-semibold tracking-wide
   transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40
-  ${active
-    ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-300/70 dark:border-sky-700/70 shadow-sm'
-    : 'bg-white/60 dark:bg-black/20 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-white/10 hover:bg-white/90 dark:hover:bg-black/40'
+  ${
+    active
+      ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-300/70 dark:border-sky-700/70 shadow-sm'
+      : 'bg-white/60 dark:bg-black/20 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-white/10 hover:bg-white/90 dark:hover:bg-black/40'
   }
 `;
 
@@ -47,15 +48,19 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
     }
   }, []);
 
-  const findOptions = React.useMemo<FindReplaceOptions>(() => ({
-    caseSensitive,
-    wholeWord,
-    useRegex,
-  }), [caseSensitive, wholeWord, useRegex]);
+  const findOptions = React.useMemo<FindReplaceOptions>(
+    () => ({
+      caseSensitive,
+      wholeWord,
+      useRegex,
+    }),
+    [caseSensitive, wholeWord, useRegex],
+  );
 
   const findPreview = useFindPreview({ currentText, findText, options: findOptions });
   const isPreviewCurrent = findText === findPreview.query;
-  const canNavigateMatches = isPreviewCurrent && !findPreview.error && !findPreview.degraded && findPreview.matches.length > 0;
+  const canNavigateMatches =
+    isPreviewCurrent && !findPreview.error && !findPreview.degraded && findPreview.matches.length > 0;
   const visibleActiveMatchIndex = canNavigateMatches
     ? Math.max(0, Math.min(activeMatchIndex, findPreview.matches.length - 1))
     : -1;
@@ -78,7 +83,15 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
       return '无命中';
     }
     return `第 ${activeMatchPosition} / ${findPreview.matchCount} 处`;
-  }, [activeMatchPosition, canNavigateMatches, findPreview.degraded, findPreview.error, findPreview.matchCount, findText, isPreviewCurrent]);
+  }, [
+    activeMatchPosition,
+    canNavigateMatches,
+    findPreview.degraded,
+    findPreview.error,
+    findPreview.matchCount,
+    findText,
+    isPreviewCurrent,
+  ]);
 
   const statusClassName = findPreview.error
     ? 'bg-rose-500/10 text-rose-500'
@@ -110,7 +123,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
       return;
     }
 
-    setActiveMatchIndex(prev => (prev < 0 ? 0 : Math.min(prev, findPreview.matches.length - 1)));
+    setActiveMatchIndex((prev) => (prev < 0 ? 0 : Math.min(prev, findPreview.matches.length - 1)));
   }, [canNavigateMatches, findPreview.matches.length]);
 
   React.useEffect(() => {
@@ -132,41 +145,48 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
   }, [onFindHighlightChange]);
 
   const toggleOption = React.useCallback((key: 'caseSensitive' | 'wholeWord' | 'useRegex') => {
-    const targetInput = document.activeElement === replaceInputRef.current ? replaceInputRef.current : findInputRef.current;
+    const targetInput =
+      document.activeElement === replaceInputRef.current ? replaceInputRef.current : findInputRef.current;
     if (key === 'caseSensitive') {
-      setCaseSensitive(prev => !prev);
+      setCaseSensitive((prev) => !prev);
     } else if (key === 'wholeWord') {
-      setWholeWord(prev => !prev);
+      setWholeWord((prev) => !prev);
     } else {
-      setUseRegex(prev => !prev);
+      setUseRegex((prev) => !prev);
     }
     window.requestAnimationFrame(() => targetInput?.focus());
   }, []);
 
-  const navigateMatch = React.useCallback((direction: 'previous' | 'next') => {
-    if (!canNavigateMatches) {
-      return;
-    }
-
-    setActiveMatchIndex(prev => {
-      const matchCount = findPreview.matches.length;
-      if (prev < 0) {
-        return direction === 'next' ? 0 : matchCount - 1;
+  const navigateMatch = React.useCallback(
+    (direction: 'previous' | 'next') => {
+      if (!canNavigateMatches) {
+        return;
       }
-      const offset = direction === 'next' ? 1 : -1;
-      return (prev + offset + matchCount) % matchCount;
-    });
-    setNavigationVersion(prev => prev + 1);
-  }, [canNavigateMatches, findPreview.matches.length]);
 
-  const handleFindInputKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
-      return;
-    }
+      setActiveMatchIndex((prev) => {
+        const matchCount = findPreview.matches.length;
+        if (prev < 0) {
+          return direction === 'next' ? 0 : matchCount - 1;
+        }
+        const offset = direction === 'next' ? 1 : -1;
+        return (prev + offset + matchCount) % matchCount;
+      });
+      setNavigationVersion((prev) => prev + 1);
+    },
+    [canNavigateMatches, findPreview.matches.length],
+  );
 
-    event.preventDefault();
-    navigateMatch(event.shiftKey ? 'previous' : 'next');
-  }, [navigateMatch]);
+  const handleFindInputKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
+        return;
+      }
+
+      event.preventDefault();
+      navigateMatch(event.shiftKey ? 'previous' : 'next');
+    },
+    [navigateMatch],
+  );
 
   const navButtonClass = `
     h-8 px-3 rounded-lg border text-xs font-semibold
@@ -231,7 +251,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           <div className="inline-flex items-center gap-1">
             <button
               type="button"
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => toggleOption('caseSensitive')}
               aria-pressed={caseSensitive}
               className={optionChipClass(caseSensitive)}
@@ -244,7 +264,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
             </button>
             <button
               type="button"
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => toggleOption('wholeWord')}
               aria-pressed={wholeWord}
               className={optionChipClass(wholeWord)}
@@ -257,7 +277,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
             </button>
             <button
               type="button"
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => toggleOption('useRegex')}
               aria-pressed={useRegex}
               className={optionChipClass(useRegex)}
@@ -272,7 +292,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             <button
               type="button"
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => navigateMatch('previous')}
               disabled={!canNavigateMatches}
               className={navButtonClass}
@@ -282,7 +302,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
             </button>
             <button
               type="button"
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => navigateMatch('next')}
               disabled={!canNavigateMatches}
               className={navButtonClass}

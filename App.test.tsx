@@ -1,8 +1,15 @@
-
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { HIGHLIGHT_DEGRADE_TEXT_LENGTH } from './hooks/useHighlightPreview';
+
+function getEditorPreview(textarea: HTMLTextAreaElement): HTMLDivElement {
+  const preview = textarea.previousElementSibling;
+  if (!(preview instanceof HTMLDivElement)) {
+    throw new Error('未找到编辑器预览层');
+  }
+  return preview;
+}
 
 describe('App Component', () => {
   it('renders title and accepts text input', () => {
@@ -33,7 +40,9 @@ describe('App Component', () => {
     const textarea = screen.getByPlaceholderText('在此处输入文本...') as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Alpha [beta] (gamma)' } });
 
-    const highlightedTexts = Array.from(container.querySelectorAll('span.text-rose-500')).map(node => node.textContent);
+    const highlightedTexts = Array.from(container.querySelectorAll('span.text-rose-500')).map(
+      (node) => node.textContent,
+    );
     expect(highlightedTexts).toEqual(['(gamma)']);
   });
 
@@ -96,10 +105,10 @@ describe('App Component', () => {
 
       expect(screen.getByText('第 1 / 2 处')).toBeInTheDocument();
 
-      const activeHighlights = Array.from(container.querySelectorAll('span')).filter(node => (
-        node instanceof HTMLElement && node.className.includes('bg-amber-300')
-      ));
-      expect(activeHighlights.map(node => node.textContent)).toEqual(['alpha']);
+      const activeHighlights = Array.from(container.querySelectorAll('span')).filter(
+        (node) => node instanceof HTMLElement && node.className.includes('bg-amber-300'),
+      );
+      expect(activeHighlights.map((node) => node.textContent)).toEqual(['alpha']);
 
       fireEvent.click(screen.getByRole('button', { name: '下一个命中' }));
 
@@ -122,13 +131,13 @@ describe('App Component', () => {
     try {
       const { container } = render(<App />);
       const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
-      const preview = container.querySelector('[aria-hidden="true"]') as HTMLDivElement;
+      const preview = getEditorPreview(textarea);
       const longText = Array.from({ length: 120 }, (_, index) => `line ${index + 1}`).join('\n');
 
       textarea.scrollTop = 240;
       textarea.scrollLeft = 18;
       fireEvent.change(textarea, { target: { value: longText } });
-      frameCallbacks.forEach(callback => callback(0));
+      frameCallbacks.forEach((callback) => callback(0));
 
       expect(preview.scrollTop).toBe(240);
       expect(preview.scrollLeft).toBe(18);
@@ -140,7 +149,7 @@ describe('App Component', () => {
   it('degrades bracket highlighting for long text preview', () => {
     const { container } = render(<App />);
     const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
-    const preview = container.querySelector('[aria-hidden="true"]') as HTMLDivElement;
+    const preview = getEditorPreview(textarea);
     const longText = `${'a'.repeat(HIGHLIGHT_DEGRADE_TEXT_LENGTH + 1)} (plain)`;
 
     fireEvent.change(textarea, { target: { value: longText } });
@@ -218,7 +227,9 @@ describe('App Component', () => {
       expect(screen.getByText('#1')).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: '清空历史记录' }));
-      fireEvent.click(within(screen.getByRole('dialog', { name: '清空历史记录' })).getByRole('button', { name: '清空' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: '清空历史记录' })).getByRole('button', { name: '清空' }),
+      );
 
       expect(screen.getByText('暂无历史记录')).toBeInTheDocument();
     } finally {
@@ -258,7 +269,7 @@ describe('App Component', () => {
     try {
       const { container } = render(<App />);
       const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
-      const preview = container.querySelector('[aria-hidden="true"]') as HTMLDivElement;
+      const preview = getEditorPreview(textarea);
 
       fireEvent.change(textarea, { target: { value: 'old (content)' } });
       act(() => {

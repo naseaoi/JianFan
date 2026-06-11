@@ -59,7 +59,7 @@ export function buildHighlightSegments(
 
     for (let searchIdx = iterCurrentIndex; searchIdx < line.length; searchIdx++) {
       const char = line[searchIdx];
-      const matchedPair = bracketPairs.find(pair => pair.open === char);
+      const matchedPair = bracketPairs.find((pair) => pair.open === char);
       if (matchedPair) {
         firstOpenParenIndex = searchIdx;
         openParenChar = matchedPair.open;
@@ -110,9 +110,9 @@ export function buildHighlightLines(
   bracketPairs: ReadonlyArray<HighlightBracketPair> = HIGHLIGHT_BRACKET_OPTIONS,
 ): HighlightSegment[][] {
   const lines = text.split('\n');
-  return lines.map(line => buildHighlightSegments(line, bracketPairs));
+  return lines.map((line) => buildHighlightSegments(line, bracketPairs));
 }
 
 export function buildPlainLines(text: string): HighlightSegment[][] {
-  return text.split('\n').map(line => [{ text: line, highlighted: false }]);
+  return text.split('\n').map((line) => [{ text: line, highlighted: false }]);
 }

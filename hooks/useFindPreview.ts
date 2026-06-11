@@ -20,11 +20,7 @@ interface UseFindPreviewParams {
   options: FindReplaceOptions;
 }
 
-export function useFindPreview({
-  currentText,
-  findText,
-  options,
-}: UseFindPreviewParams): FindPreviewResult {
+export function useFindPreview({ currentText, findText, options }: UseFindPreviewParams): FindPreviewResult {
   const [debouncedFindText, setDebouncedFindText] = useState('');
 
   useEffect(() => {

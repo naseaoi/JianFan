@@ -1,16 +1,15 @@
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { JuanTimeComponents, EmojiParticle } from '../types';
 
-const JUAN_LEAVE_DATE = "2025-03-01";
-const VIEWPORT_BOTTOM_THRESHOLD = 60; // Pixels from the bottom edge to trigger footer visibility
+const JUAN_LEAVE_DATE = '2025-03-01';
+const VIEWPORT_BOTTOM_THRESHOLD = 60;
 const HOVER_MEDIA_QUERY = '(hover: hover) and (pointer: fine)';
 
 const FooterInfo: React.FC = () => {
   const [timeComponents, setTimeComponents] = useState<JuanTimeComponents | null>(null);
   const [particles, setParticles] = useState<EmojiParticle[]>([]);
-  const [isFooterVisible, setIsFooterVisible] = useState<boolean>(false); // State for footer visibility
-  const particleIdCounterRef = useRef(0); // Use ref for persistent counter
+  const [isFooterVisible, setIsFooterVisible] = useState<boolean>(false);
+  const particleIdCounterRef = useRef(0);
   const lastPointerYRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const footerVisibleRef = useRef(false);
@@ -63,7 +62,7 @@ const FooterInfo: React.FC = () => {
         return;
       }
 
-      const shouldShow = (window.innerHeight - lastPointerYRef.current) < VIEWPORT_BOTTOM_THRESHOLD;
+      const shouldShow = window.innerHeight - lastPointerYRef.current < VIEWPORT_BOTTOM_THRESHOLD;
       if (shouldShow !== footerVisibleRef.current) {
         footerVisibleRef.current = shouldShow;
         setIsFooterVisible(shouldShow);
@@ -85,7 +84,7 @@ const FooterInfo: React.FC = () => {
         window.cancelAnimationFrame(rafIdRef.current);
       }
     };
-  }, []); // Empty dependency array ensures this runs only on mount and unmount
+  }, []);
 
   const handleMessageClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -99,15 +98,15 @@ const FooterInfo: React.FC = () => {
       y: y,
       emoji: '😭',
     };
-    setParticles(prev => [...prev, newParticle]);
+    setParticles((prev) => [...prev, newParticle]);
 
     setTimeout(() => {
-      setParticles(prev => prev.filter(p => p.id !== newParticle.id));
+      setParticles((prev) => prev.filter((p) => p.id !== newParticle.id));
     }, 1500);
   };
 
   const getMessageText = () => {
-    if (!timeComponents) return "";
+    if (!timeComponents) return '';
     const { days, hours, timeDiff } = timeComponents;
     if (timeDiff > 0) {
       return `🕘距离娟离开还有${days}天${hours}小时😭`;
@@ -137,8 +136,11 @@ const FooterInfo: React.FC = () => {
       >
         {getMessageText()}
       </div>
-      <div id="emoji-particle-container" className="fixed top-0 left-0 w-full h-full pointer-events-none z-[9999] overflow-hidden">
-        {particles.map(p => (
+      <div
+        id="emoji-particle-container"
+        className="fixed top-0 left-0 w-full h-full pointer-events-none z-[9999] overflow-hidden"
+      >
+        {particles.map((p) => (
           <span
             key={p.id}
             className="absolute text-2xl animate-emoji-fade-out"
