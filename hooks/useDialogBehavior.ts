@@ -12,9 +12,14 @@ const focusableSelector = [
 interface UseDialogBehaviorParams {
   isOpen: boolean;
   onClose: () => void;
+  isKeyboardHandlingEnabled?: boolean;
 }
 
-export function useDialogBehavior({ isOpen, onClose }: UseDialogBehaviorParams) {
+export function useDialogBehavior({
+  isOpen,
+  onClose,
+  isKeyboardHandlingEnabled = true,
+}: UseDialogBehaviorParams) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
@@ -28,6 +33,16 @@ export function useDialogBehavior({ isOpen, onClose }: UseDialogBehaviorParams) 
 
     const focusTarget = initialFocusRef.current ?? dialogRef.current;
     window.requestAnimationFrame(() => focusTarget?.focus());
+
+    return () => {
+      previousActiveElementRef.current?.focus();
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !isKeyboardHandlingEnabled) {
+      return;
+    }
 
     const handleKeydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -61,11 +76,8 @@ export function useDialogBehavior({ isOpen, onClose }: UseDialogBehaviorParams) 
     };
 
     document.addEventListener('keydown', handleKeydown);
-    return () => {
-      document.removeEventListener('keydown', handleKeydown);
-      previousActiveElementRef.current?.focus();
-    };
-  }, [isOpen, onClose]);
+    return () => document.removeEventListener('keydown', handleKeydown);
+  }, [isKeyboardHandlingEnabled, isOpen, onClose]);
 
   return {
     dialogRef,

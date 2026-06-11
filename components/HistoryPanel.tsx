@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import ConfirmDialog from './ConfirmDialog';
 import { useDialogBehavior } from '../hooks/useDialogBehavior';
 
 interface HistoryPanelProps {
@@ -17,9 +18,26 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
   onClearHistory,
 }) => {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
-  const { dialogRef, initialFocusRef } = useDialogBehavior({ isOpen, onClose });
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const { dialogRef, initialFocusRef } = useDialogBehavior({
+    isOpen,
+    onClose,
+    isKeyboardHandlingEnabled: !isClearConfirmOpen,
+  });
 
   const reversedHistory = useMemo(() => [...history].reverse(), [history]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setIsClearConfirmOpen(false);
+    }
+  }, [isOpen]);
+
+  const handleClearHistory = () => {
+    setViewingIndex(null);
+    setIsClearConfirmOpen(false);
+    onClearHistory();
+  };
 
   if (!isOpen) return null;
 
@@ -40,12 +58,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                const confirmed = window.confirm('确定要清空所有历史记录吗？此操作不可撤销。');
-                if (!confirmed) return;
-                setViewingIndex(null);
-                onClearHistory();
-              }}
+              onClick={() => setIsClearConfirmOpen(true)}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/15 dark:text-rose-300 dark:hover:text-rose-200 dark:bg-rose-500/10 dark:hover:bg-rose-500/15 transition-colors"
               aria-label="清空历史记录"
               title="清空历史记录"
@@ -106,6 +119,15 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
             </div>
           )}
         </div>
+
+        <ConfirmDialog
+          isOpen={isClearConfirmOpen}
+          title="清空历史记录"
+          message="将清空所有历史记录，此操作不可撤销。"
+          confirmLabel="清空"
+          onConfirm={handleClearHistory}
+          onCancel={() => setIsClearConfirmOpen(false)}
+        />
       </div>
     </div>
   );

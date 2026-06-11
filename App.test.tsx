@@ -1,5 +1,5 @@
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { HIGHLIGHT_DEGRADE_TEXT_LENGTH } from './hooks/useHighlightPreview';
@@ -177,6 +177,40 @@ describe('App Component', () => {
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
 
     expect(textarea.value).toBe('Text (with parentheses)');
+  });
+
+  it('clears history through the in-app confirmation dialog', () => {
+    const originalConfirm = window.confirm;
+    window.confirm = vi.fn();
+
+    try {
+      const { container } = render(<App />);
+      const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+
+      fireEvent.change(textarea, { target: { value: 'Text (with parentheses)' } });
+      fireEvent.click(screen.getByRole('button', { name: '去除括号' }));
+      fireEvent.click(screen.getByRole('button', { name: '打开历史记录' }));
+
+      expect(screen.getByText('#1')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '清空历史记录' }));
+
+      const confirmDialog = screen.getByRole('dialog', { name: '清空历史记录' });
+      expect(within(confirmDialog).getByText('将清空所有历史记录，此操作不可撤销。')).toBeInTheDocument();
+      expect(window.confirm).not.toHaveBeenCalled();
+
+      fireEvent.click(within(confirmDialog).getByRole('button', { name: '取消' }));
+
+      expect(screen.queryByRole('dialog', { name: '清空历史记录' })).not.toBeInTheDocument();
+      expect(screen.getByText('#1')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '清空历史记录' }));
+      fireEvent.click(within(screen.getByRole('dialog', { name: '清空历史记录' })).getByRole('button', { name: '清空' }));
+
+      expect(screen.getByText('暂无历史记录')).toBeInTheDocument();
+    } finally {
+      window.confirm = originalConfirm;
+    }
   });
 
   it('clears preview immediately and ignores stale worker highlight output', () => {
