@@ -69,6 +69,7 @@ export function useHighlightPreview({
     }
 
     if (workerRef.current) {
+      setHighlightLines(buildPlainLines(processedText));
       workerDispatchTimeoutRef.current = window.setTimeout(() => {
         workerRef.current?.postMessage({ requestId, text: processedText, highlightBracketPairs });
       }, WORKER_REQUEST_DEBOUNCE_MS);

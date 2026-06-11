@@ -3,5 +3,5 @@ export function createHighlightWorker(): Worker | null {
     return null;
   }
 
-  return new window.Worker(new URL('./highlightWorker.ts', import.meta.url), { type: 'module' });
+  return new Worker(new URL('./highlightWorker.ts', import.meta.url), { type: 'module' });
 }

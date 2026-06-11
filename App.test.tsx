@@ -272,6 +272,8 @@ describe('App Component', () => {
       const preview = getEditorPreview(textarea);
 
       fireEvent.change(textarea, { target: { value: 'old (content)' } });
+      expect(preview.textContent).toContain('old');
+
       act(() => {
         vi.advanceTimersByTime(90);
       });

@@ -16,14 +16,23 @@ async function setTextareaValue(textarea: Locator, value: string) {
   }, value);
 }
 
+async function getEditorPreviewText(textarea: Locator) {
+  return textarea.evaluate((element) => element.previousElementSibling?.textContent ?? '');
+}
+
 test.describe('应用冒烟', () => {
-  test('支持真实滚动和快捷键查找替换', async ({ page }) => {
+  test('支持真实粘贴、滚动和快捷键查找替换', async ({ context, page }) => {
     await openApp(page);
 
     const textarea = page.getByRole('textbox', { name: '文本输入区域' });
     const text = Array.from({ length: 80 }, (_, index) => `第 ${index + 1} 行 alpha beta`).join('\n');
-    await textarea.fill(text);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.evaluate(async (clipboardText) => navigator.clipboard.writeText(clipboardText), text);
+    await textarea.click();
+    await page.keyboard.press('ControlOrMeta+V');
+
     await expect(textarea).toHaveValue(text);
+    await expect.poll(async () => getEditorPreviewText(textarea)).toContain('第 1 行 alpha beta');
 
     const isScrollable = await textarea.evaluate((element) => element.scrollHeight > element.clientHeight);
     expect(isScrollable).toBe(true);
