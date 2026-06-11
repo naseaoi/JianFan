@@ -1,6 +1,6 @@
 module.exports = {
   darkMode: 'class',
-  content: ['./index.html', './index.tsx', './App.tsx', './components/**/*.{ts,tsx}'],
+  content: ['./index.html', './index.tsx', './App.tsx', './components/**/*.{ts,tsx}', './hooks/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
