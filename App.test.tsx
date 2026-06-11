@@ -179,6 +179,17 @@ describe('App Component', () => {
     expect(textarea.value).toBe('Text (with parentheses)');
   });
 
+  it('announces notifications through a single status region', () => {
+    const { container } = render(<App />);
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, { target: { value: 'Text (with parentheses)' } });
+    fireEvent.click(screen.getByRole('button', { name: '去除括号' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('括号及其内容已去除');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('clears history through the in-app confirmation dialog', () => {
     const originalConfirm = window.confirm;
     window.confirm = vi.fn();

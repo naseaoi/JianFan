@@ -238,6 +238,7 @@ const App: React.FC = () => {
 
   const charCount = useMemo(() => text.length, [text]);
   const lineCount = useMemo(() => countLines(text), [text]);
+  const latestNotificationMessage = notifications.at(-1)?.message ?? '';
   const activeFindMatch = useMemo(() => {
     if (findHighlightState.activeMatchIndex < 0) {
       return null;
@@ -393,8 +394,11 @@ const App: React.FC = () => {
 
       {!isAppFullscreen && isFooterInfoVisible && <FooterInfo />}
       
-      {/* Notification Container */}
-      <div className="fixed bottom-6 right-6 z-[60] w-full max-w-sm pointer-events-none" aria-live="assertive">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {latestNotificationMessage}
+      </div>
+
+      <div className="fixed bottom-6 right-6 z-[60] w-full max-w-sm pointer-events-none" aria-live="off">
         <div className="relative w-full flex flex-col items-end space-y-2">
           {notifications.map((n, index) => (
             <NotificationToast

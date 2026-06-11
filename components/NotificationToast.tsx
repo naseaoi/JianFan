@@ -89,7 +89,6 @@ const NotificationToast: React.FC<NotificationToastProps> = ({ message, onDismis
         opacity: opacity,
         transition: `transform ${ANIMATION_DURATION}ms cubic-bezier(0.16, 1, 0.3, 1), opacity ${ANIMATION_DURATION}ms ease-in-out`,
       }}
-      role="alert"
     >
       <div className="flex items-center p-4 
         bg-white/80 dark:bg-black/60 

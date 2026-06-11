@@ -388,7 +388,6 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
               ${actionButtonsAnimation === 'in' ? 'animate-stats-slide-up-fade-in' : ''}
               ${actionButtonsAnimation === 'out' ? 'animate-stats-slide-down-fade-out' : ''}
             `}
-            aria-live="polite"
           >
             字数 <span className="text-sky-600 dark:text-sky-400">{charCount}</span> · 行数 <span className="text-sky-600 dark:text-sky-400">{lineCount}</span>
         </div>
