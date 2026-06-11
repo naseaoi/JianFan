@@ -12,6 +12,7 @@ import {
   HighlightBracketId,
 } from '../utils/highlightBracketSettings';
 import { useDialogBehavior } from '../hooks/useDialogBehavior';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -146,6 +147,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <button 
             onClick={onClose}
             className="p-1 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+            {...getButtonLabelProps('关闭设置')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
@@ -197,7 +199,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   : 'border-gray-200 dark:border-white/10 bg-white/70 dark:bg-black/20 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-black/30'
                 }`}
                 aria-pressed={isFooterInfoVisible}
-                aria-label="切换底部隐藏信息栏"
+                {...getButtonLabelProps('切换底部隐藏信息栏')}
               >
                 <span className="font-medium">底部隐藏信息栏</span>
                 <span className="text-xs font-semibold">{isFooterInfoVisible ? '已开启' : '已关闭'}</span>
@@ -232,7 +234,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                         : 'border-gray-200 bg-white/70 text-gray-600 hover:bg-white hover:text-gray-900 dark:border-white/10 dark:bg-black/20 dark:text-gray-300 dark:hover:bg-black/30 dark:hover:text-gray-100'
                       }`}
                       aria-pressed={isActive}
-                      aria-label={`切换${option.label}高亮`}
+                      {...getButtonLabelProps(`切换${option.label}高亮`)}
                     >
                       <span className={`absolute left-1.5 top-1.5 rounded px-1 py-0 text-[9px] font-semibold leading-none ${isActive
                         ? 'bg-rose-500/15 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300'
@@ -262,7 +264,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       onClick={() => adjustHistoryLimit(-1)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
                       disabled={historyLimit <= MIN_HISTORY_LIMIT}
-                      aria-label="减少条目上限"
+                      {...getButtonLabelProps('减少条目上限')}
                     >
                       <MinusIcon />
                     </button>
@@ -279,7 +281,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       onClick={() => adjustHistoryLimit(1)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
                       disabled={historyLimit >= MAX_HISTORY_LIMIT}
-                      aria-label="增加条目上限"
+                      {...getButtonLabelProps('增加条目上限')}
                     >
                       <PlusIcon />
                     </button>
@@ -293,7 +295,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       onClick={() => adjustHistoryMaxChars(-MIN_HISTORY_MAX_CHARS)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
                       disabled={historyMaxChars <= MIN_HISTORY_MAX_CHARS}
-                      aria-label="减少字符预算"
+                      {...getButtonLabelProps('减少字符预算')}
                     >
                       <MinusIcon />
                     </button>
@@ -310,7 +312,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
                       onClick={() => adjustHistoryMaxChars(MIN_HISTORY_MAX_CHARS)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-gray-100"
                       disabled={historyMaxChars >= MAX_HISTORY_CHARS}
-                      aria-label="增加字符预算"
+                      {...getButtonLabelProps('增加字符预算')}
                     >
                       <PlusIcon />
                     </button>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ConfirmDialog from './ConfirmDialog';
 import { useDialogBehavior } from '../hooks/useDialogBehavior';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface HistoryPanelProps {
   isOpen: boolean;
@@ -60,8 +61,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
               type="button"
               onClick={() => setIsClearConfirmOpen(true)}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/15 dark:text-rose-300 dark:hover:text-rose-200 dark:bg-rose-500/10 dark:hover:bg-rose-500/15 transition-colors"
-              aria-label="清空历史记录"
-              title="清空历史记录"
+              {...getButtonLabelProps('清空历史记录')}
             >
               清空
             </button>
@@ -69,8 +69,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
               ref={initialFocusRef}
               onClick={onClose}
               className="p-1 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
-              aria-label="关闭历史记录"
-              title="关闭"
+              {...getButtonLabelProps('关闭历史记录')}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
             </button>

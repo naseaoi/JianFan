@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface NotificationToastProps {
   message: string;
@@ -8,17 +9,15 @@ interface NotificationToastProps {
 }
 
 const SuccessIcon: React.FC = () => (
-    <div className="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-green-600 bg-green-100/50 rounded-full dark:bg-green-800/30 dark:text-green-300 ring-1 ring-green-500/20">
+    <div className="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-green-600 bg-green-100/50 rounded-full dark:bg-green-800/30 dark:text-green-300 ring-1 ring-green-500/20" aria-hidden="true">
         <svg className="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
             <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"/>
         </svg>
-        <span className="sr-only">Check icon</span>
     </div>
 );
 
 const CloseButton: React.FC<{ onClick: (event: React.MouseEvent) => void }> = ({ onClick }) => (
-    <button type="button" onClick={onClick} className="ms-auto -mx-1.5 -my-1.5 text-gray-400 hover:text-gray-900 rounded-lg p-1.5 hover:bg-black/5 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white dark:hover:bg-white/10 transition-colors" aria-label="Close">
-        <span className="sr-only">Close</span>
+    <button type="button" onClick={onClick} className="ms-auto -mx-1.5 -my-1.5 text-gray-400 hover:text-gray-900 rounded-lg p-1.5 hover:bg-black/5 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white dark:hover:bg-white/10 transition-colors" {...getButtonLabelProps('关闭通知')}>
         <svg className="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
             <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
         </svg>

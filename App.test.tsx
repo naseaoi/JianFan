@@ -188,6 +188,8 @@ describe('App Component', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('括号及其内容已去除');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '关闭通知' })).toHaveAttribute('title', '关闭通知');
+    expect(screen.getByRole('button', { name: '打开设置' })).toHaveAttribute('title', '打开设置');
   });
 
   it('clears history through the in-app confirmation dialog', () => {

@@ -2,6 +2,7 @@
 import React, { useRef, useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react';
 import { FindMatchRange, HighlightBracketPair } from '../types';
 import { useHighlightPreview } from '../hooks/useHighlightPreview';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface MainTextAreaProps {
   value: string;
@@ -358,8 +359,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
           <button
             onClick={onCopy}
             className="p-2 bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
-            title="复制文本"
-            aria-label="复制文本"
+            {...getButtonLabelProps('复制文本')}
             disabled={!value} 
           >
             <CopyIcon className="w-5 h-5" />
@@ -367,8 +367,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
           <button
             onClick={onClear}
             className="p-2 bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
-            title="清空文本"
-            aria-label="清空文本"
+            {...getButtonLabelProps('清空文本')}
             disabled={!value} 
           >
             <TrashIcon className="w-5 h-5" />

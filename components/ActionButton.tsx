@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface ActionButtonProps {
   onClick: () => void;
@@ -14,6 +15,7 @@ interface ActionButtonProps {
 }
 
 const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFocus, label, colorScheme = 'gray', fullWidth = false, className = '', disabled = false, title }) => {
+  const buttonLabel = title || label;
   // Modern base style: pill/rounded-xl shape, subtle border, smooth transitions
   const baseStyle = `
     px-4 h-[42px] flex items-center justify-center rounded-xl font-medium text-sm
@@ -87,8 +89,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({ onClick, onMouseEnter, onFo
       onFocus={onFocus}
       disabled={disabled}
       className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[100px]'} ${className}`}
-      aria-label={label}
-      title={title || label}
+      {...getButtonLabelProps(buttonLabel)}
     >
       {label}
     </button>

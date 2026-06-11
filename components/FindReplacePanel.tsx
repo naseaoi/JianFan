@@ -2,6 +2,7 @@ import React from 'react';
 import ActionButton from './ActionButton';
 import { useFindPreview } from '../hooks/useFindPreview';
 import { FindHighlightState } from '../types';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 import { FindReplaceOptions } from '../utils/textTransforms';
 
 interface FindReplacePanelProps {
@@ -234,7 +235,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               onClick={() => toggleOption('caseSensitive')}
               aria-pressed={caseSensitive}
               className={optionChipClass(caseSensitive)}
-              title="区分大小写"
+              {...getButtonLabelProps('区分大小写')}
             >
               <span className={optionLabelClass}>
                 <span className="text-[10px] opacity-75">A</span>
@@ -247,7 +248,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               onClick={() => toggleOption('wholeWord')}
               aria-pressed={wholeWord}
               className={optionChipClass(wholeWord)}
-              title="全词匹配"
+              {...getButtonLabelProps('全词匹配')}
             >
               <span className={optionLabelClass}>
                 <span className="text-[10px] opacity-75">T</span>
@@ -260,7 +261,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               onClick={() => toggleOption('useRegex')}
               aria-pressed={useRegex}
               className={optionChipClass(useRegex)}
-              title="正则表达式"
+              {...getButtonLabelProps('正则表达式')}
             >
               <span className={optionLabelClass}>
                 <span className="text-[10px] opacity-75">R</span>
@@ -275,8 +276,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               onClick={() => navigateMatch('previous')}
               disabled={!canNavigateMatches}
               className={navButtonClass}
-              title="上一个命中（Shift+Enter）"
-              aria-label="上一个命中"
+              {...getButtonLabelProps('上一个命中')}
             >
               上一个
             </button>
@@ -286,8 +286,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               onClick={() => navigateMatch('next')}
               disabled={!canNavigateMatches}
               className={navButtonClass}
-              title="下一个命中（Enter）"
-              aria-label="下一个命中"
+              {...getButtonLabelProps('下一个命中')}
             >
               下一个
             </button>

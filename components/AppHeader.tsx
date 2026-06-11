@@ -1,4 +1,5 @@
 import React from 'react';
+import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface AppHeaderProps {
   canUndo: boolean;
@@ -60,23 +61,25 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   onOpenSettings,
   onToggleFullscreen,
 }) => {
+  const historyButtonLabel = isHistoryAtLimit ? '打开历史记录，已达上限' : '打开历史记录';
+  const fullscreenButtonLabel = isAppFullscreen ? '退出容器全屏' : '进入容器全屏';
+
   return (
     <header className="relative flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
       <h1 className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400">
         文本编辑工具
       </h1>
       <div className="flex items-center space-x-1.5">
-        <button onClick={onUndo} disabled={!canUndo} className={iconButtonClassName} title="撤销编辑" aria-label="撤销编辑">
+        <button onClick={onUndo} disabled={!canUndo} className={iconButtonClassName} {...getButtonLabelProps('撤销编辑')}>
           <UndoIcon />
         </button>
-        <button onClick={onRedo} disabled={!canRedo} className={iconButtonClassName} title="重做编辑" aria-label="重做编辑">
+        <button onClick={onRedo} disabled={!canRedo} className={iconButtonClassName} {...getButtonLabelProps('重做编辑')}>
           <RedoIcon />
         </button>
         <button
           onClick={onOpenHistory}
           className={`${iconButtonClassName} ${isHistoryAtLimit ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10' : ''} relative`}
-          title={isHistoryAtLimit ? '历史记录（已达上限，继续操作将自动裁剪旧记录）' : '历史记录'}
-          aria-label="打开历史记录"
+          {...getButtonLabelProps(historyButtonLabel)}
         >
           <HistoryIcon />
           {isHistoryAtLimit ? (
@@ -86,14 +89,13 @@ const AppHeader: React.FC<AppHeaderProps> = ({
             />
           ) : null}
         </button>
-        <button onClick={onOpenSettings} className={iconButtonClassName} title="设置" aria-label="打开设置">
+        <button onClick={onOpenSettings} className={iconButtonClassName} {...getButtonLabelProps('打开设置')}>
           <SettingsIcon />
         </button>
         <button
           onClick={onToggleFullscreen}
           className={iconButtonClassName}
-          title={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
-          aria-label={isAppFullscreen ? '退出容器全屏' : '容器全屏'}
+          {...getButtonLabelProps(fullscreenButtonLabel)}
         >
           {isAppFullscreen ? <FullscreenExitIcon /> : <FullscreenEnterIcon />}
         </button>
