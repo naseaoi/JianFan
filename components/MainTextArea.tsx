@@ -293,7 +293,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     syncHighlightScroll();
   }, [highlightLines, plainPreviewText, syncHighlightScroll, value]);
   
-  const sharedClasses = `w-full p-6 rounded-2xl text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
+  const sharedClasses = `w-full p-4 md:p-6 rounded-2xl text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
   const sharedStyles: React.CSSProperties = {
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',
@@ -352,13 +352,13 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       {/* Floating Action Buttons (Top Right) */}
       {actionButtonsVisible && (
         <div className={`
-            absolute top-4 right-4 flex flex-col space-y-2 z-20
+            absolute top-3 right-3 flex flex-col space-y-2 z-20 md:top-4 md:right-4
             ${actionButtonsAnimation === 'in' ? 'animate-button-group-slide-fade-in' : ''}
             ${actionButtonsAnimation === 'out' ? 'animate-button-group-slide-fade-out' : ''}
           `}>
           <button
             onClick={onCopy}
-            className="p-2 bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
+            className="inline-flex h-11 w-11 items-center justify-center bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
             {...getButtonLabelProps('复制文本')}
             disabled={!value} 
           >
@@ -366,7 +366,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
           </button>
           <button
             onClick={onClear}
-            className="p-2 bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
+            className="inline-flex h-11 w-11 items-center justify-center bg-white/80 hover:bg-white dark:bg-black/40 dark:hover:bg-black/60 backdrop-blur-md text-gray-700 dark:text-gray-200 rounded-xl shadow-sm border border-white/50 dark:border-white/10 disabled:opacity-50 transition-all duration-200 hover:scale-110 active:scale-95 hover:shadow-md"
             {...getButtonLabelProps('清空文本')}
             disabled={!value} 
           >
@@ -380,7 +380,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
         <div
             id="text-stats"
             className={`
-              absolute bottom-4 right-4 px-3 py-1.5 
+              absolute bottom-3 right-3 max-w-[calc(100%-1.5rem)] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-1.5 md:bottom-4 md:right-4 md:max-w-[calc(100%-2rem)]
               bg-white/80 dark:bg-black/60 backdrop-blur-md 
               border border-white/40 dark:border-white/5 shadow-sm
               text-gray-600 dark:text-gray-300 font-medium text-xs rounded-full pointer-events-none z-20

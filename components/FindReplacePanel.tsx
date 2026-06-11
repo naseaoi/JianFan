@@ -185,7 +185,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
         </div>
         <span className="text-[11px] text-gray-400 dark:text-gray-500">Ctrl+F / Ctrl+H</span>
       </div>
-      <div className="flex flex-row gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <input
           ref={findInputRef}
           type="text"
@@ -193,7 +193,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           onChange={(e) => setFindText(e.target.value)}
           onKeyDown={handleFindInputKeyDown}
           placeholder="查找"
-          className="w-1/3 min-w-0 px-3 py-2.5 
+          className="w-full min-w-0 px-3 py-2.5 
             border border-gray-200 dark:border-white/10 
             rounded-xl bg-white/60 dark:bg-black/20 
             text-gray-900 dark:text-gray-100 
@@ -208,7 +208,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           value={replaceText}
           onChange={(e) => setReplaceText(e.target.value)}
           placeholder="替换为"
-          className="w-1/3 min-w-0 px-3 py-2.5 
+          className="w-full min-w-0 px-3 py-2.5 
             border border-gray-200 dark:border-white/10 
             rounded-xl bg-white/60 dark:bg-black/20 
             text-gray-900 dark:text-gray-100 
@@ -221,7 +221,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           onClick={() => onFindReplace(findText, replaceText, findOptions)}
           label="替换"
           colorScheme="theme"
-          className="flex-1 w-auto px-2"
+          className="w-full px-2 sm:w-auto"
           title="替换所有匹配项"
           disabled={!findText || !isPreviewCurrent || !!findPreview.error}
         />

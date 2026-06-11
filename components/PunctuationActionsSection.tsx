@@ -16,7 +16,7 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
   return (
     <div className="pt-2">
       <PanelSectionHeader title="句末符号" />
-      <div className="flex flex-row items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="text"
           value={customPunctuation}
@@ -35,7 +35,7 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
           onClick={onApplyCustomPunctuation}
           label="添加"
           colorScheme="theme"
-          className="flex-shrink-0 w-auto px-6"
+          className="w-full flex-shrink-0 px-6 sm:w-auto"
           title="为每行末尾添加指定标点 (若无)"
         />
       </div>

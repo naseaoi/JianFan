@@ -298,7 +298,7 @@ const App: React.FC = () => {
   
   // Panel now uses transparency to blend with the glass container
   const panelContainerClasses = `
-    p-5 rounded-2xl flex flex-col order-2
+    p-4 md:p-5 rounded-2xl flex flex-col order-2
     bg-white/50 dark:bg-white/5 
     border border-white/40 dark:border-white/5
     shadow-sm backdrop-blur-md

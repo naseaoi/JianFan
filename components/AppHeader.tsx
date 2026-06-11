@@ -48,7 +48,7 @@ const RedoIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) =
   </svg>
 );
 
-const iconButtonClassName = 'p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed';
+const iconButtonClassName = 'inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-all duration-200 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed';
 
 const AppHeader: React.FC<AppHeaderProps> = ({
   canUndo,
@@ -65,11 +65,11 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const fullscreenButtonLabel = isAppFullscreen ? '退出容器全屏' : '进入容器全屏';
 
   return (
-    <header className="relative flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
-      <h1 className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400">
+    <header className="relative flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
+      <h1 className="min-w-0 truncate text-base font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 sm:text-xl">
         文本编辑工具
       </h1>
-      <div className="flex items-center space-x-1.5">
+      <div className="flex flex-shrink-0 items-center gap-1 sm:gap-1.5">
         <button onClick={onUndo} disabled={!canUndo} className={iconButtonClassName} {...getButtonLabelProps('撤销编辑')}>
           <UndoIcon />
         </button>
