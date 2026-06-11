@@ -1,7 +1,7 @@
 
 import React, { useRef, useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react';
 import { HighlightBracketPair } from '../types';
-import { buildHighlightLines, buildPlainLines, HighlightSegment } from '../utils/highlightSegments';
+import { useHighlightPreview } from '../hooks/useHighlightPreview';
 
 interface MainTextAreaProps {
   value: string;
@@ -36,20 +36,14 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
   highlightBracketPairs,
   registerSelectedTextProvider,
 }) => {
-  const WORKER_REQUEST_DEBOUNCE_MS = 90;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
   const animationTimeoutRef = useRef<number | null>(null);
   const hoverActiveRef = useRef(false);
-  const workerDispatchTimeoutRef = useRef<number | null>(null);
-  const workerRef = useRef<Worker | null>(null);
-  const requestIdRef = useRef(0);
 
   const [actionButtonsVisible, setActionButtonsVisible] = useState(false);
   const [actionButtonsAnimation, setActionButtonsAnimation] = useState<'in' | 'out' | ''>('');
-  const [highlightLines, setHighlightLines] = useState<HighlightSegment[][]>(() => buildPlainLines(value));
-
-  const processedText = useMemo(() => (value.endsWith('\n') ? `${value} ` : value), [value]);
+  const { highlightLines, plainPreviewText } = useHighlightPreview({ value, highlightBracketPairs });
 
   const syncHighlightScroll = useCallback(() => {
     const textarea = textareaRef.current;
@@ -94,65 +88,16 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     return () => registerSelectedTextProvider(null);
   }, [registerSelectedTextProvider]);
 
-  useEffect(() => {
-    if (typeof Worker === 'undefined') {
-      return;
-    }
-
-    const worker = new Worker(new URL('../workers/highlightWorker.ts', import.meta.url), { type: 'module' });
-    workerRef.current = worker;
-
-    worker.onmessage = (event: MessageEvent<{ requestId: number; lines: HighlightSegment[][] }>) => {
-      const { requestId, lines } = event.data;
-      if (requestId !== requestIdRef.current) {
-        return;
-      }
-      setHighlightLines(lines);
-    };
-
-    return () => {
-      worker.terminate();
-      workerRef.current = null;
-      if (workerDispatchTimeoutRef.current !== null) {
-        window.clearTimeout(workerDispatchTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    const requestId = ++requestIdRef.current;
-
-    if (workerDispatchTimeoutRef.current !== null) {
-      window.clearTimeout(workerDispatchTimeoutRef.current);
-      workerDispatchTimeoutRef.current = null;
-    }
-
-    if (!processedText) {
-      setHighlightLines(buildPlainLines(processedText));
-      return;
-    }
-
-    if (workerRef.current) {
-      workerDispatchTimeoutRef.current = window.setTimeout(() => {
-        workerRef.current?.postMessage({ requestId, text: processedText, highlightBracketPairs });
-      }, WORKER_REQUEST_DEBOUNCE_MS);
-
-      return () => {
-        if (workerDispatchTimeoutRef.current !== null) {
-          window.clearTimeout(workerDispatchTimeoutRef.current);
-        }
-      };
-    }
-
-    setHighlightLines(buildHighlightLines(processedText, highlightBracketPairs));
-  }, [highlightBracketPairs, processedText]);
-
-  const visibleHighlightLines = useMemo(() => {
-    return value ? highlightLines : buildPlainLines(value);
-  }, [highlightLines, value]);
-
   const highlightNodes = useMemo(() => {
-    return visibleHighlightLines.map((segments, lineIndex) => {
+    if (!value) {
+      return '';
+    }
+
+    if (plainPreviewText !== null) {
+      return plainPreviewText;
+    }
+
+    return highlightLines.map((segments, lineIndex) => {
 
       return (
         <React.Fragment key={`line-${lineIndex}`}>
@@ -164,11 +109,11 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
               {segment.text}
             </span>
           ))}
-          {lineIndex < visibleHighlightLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
+          {lineIndex < highlightLines.length - 1 ? <br key={`br-${lineIndex}`} /> : null}
         </React.Fragment>
       );
     });
-  }, [visibleHighlightLines]);
+  }, [highlightLines, plainPreviewText, value]);
 
   const handleScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
     if (highlightRef.current) {
@@ -215,7 +160,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
 
   useLayoutEffect(() => {
     syncHighlightScroll();
-  }, [highlightLines, syncHighlightScroll, value]);
+  }, [highlightLines, plainPreviewText, syncHighlightScroll, value]);
   
   const sharedClasses = `w-full p-6 rounded-2xl text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
   const sharedStyles: React.CSSProperties = {

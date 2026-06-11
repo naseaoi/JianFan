@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { HIGHLIGHT_DEGRADE_TEXT_LENGTH } from './hooks/useHighlightPreview';
 
 describe('App Component', () => {
   it('renders title and accepts text input', () => {
@@ -102,6 +103,48 @@ describe('App Component', () => {
     } finally {
       window.requestAnimationFrame = originalRequestAnimationFrame;
     }
+  });
+
+  it('degrades bracket highlighting for long text preview', () => {
+    const { container } = render(<App />);
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    const preview = container.querySelector('[aria-hidden="true"]') as HTMLDivElement;
+    const longText = `${'a'.repeat(HIGHLIGHT_DEGRADE_TEXT_LENGTH + 1)} (plain)`;
+
+    fireEvent.change(textarea, { target: { value: longText } });
+
+    expect(preview.textContent).toBe(longText);
+    expect(preview.querySelectorAll('span.text-rose-500')).toHaveLength(0);
+  });
+
+  it('keeps native undo available inside editable fields', () => {
+    const { container } = render(<App />);
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+
+    textarea.focus();
+    const event = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    const defaultAllowed = textarea.dispatchEvent(event);
+
+    expect(defaultAllowed).toBe(true);
+  });
+
+  it('uses app undo shortcut outside editable fields when history exists', () => {
+    const { container } = render(<App />);
+    const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+
+    fireEvent.change(textarea, { target: { value: 'Text (with parentheses)' } });
+    fireEvent.click(screen.getByRole('button', { name: '去除括号' }));
+    expect(textarea.value).toBe('Text ');
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+
+    expect(textarea.value).toBe('Text (with parentheses)');
   });
 
   it('clears preview immediately and ignores stale worker highlight output', () => {

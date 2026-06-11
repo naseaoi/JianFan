@@ -13,6 +13,7 @@ import { useOpenCCConverter } from './hooks/useOpenCCConverter';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useTextActions } from './hooks/useTextActions';
 import { useNotifications } from './hooks/useNotifications';
+import { countLines } from './utils/textStats';
 import {
   HIGHLIGHT_BRACKET_STORAGE_KEY,
   HighlightBracketId,
@@ -178,6 +179,8 @@ const App: React.FC = () => {
     onRedo: handleRedo,
     onFind: () => findShortcutRef.current?.(selectedTextProviderRef.current?.() ?? ''),
     onReplace: () => replaceShortcutRef.current?.(selectedTextProviderRef.current?.() ?? ''),
+    canUndo: history.length > 0,
+    canRedo: redoHistory.length > 0,
   });
 
   // Theme management effect
@@ -228,7 +231,7 @@ const App: React.FC = () => {
   }, []);
 
   const charCount = useMemo(() => text.length, [text]);
-  const lineCount = useMemo(() => text.split('\n').length, [text]);
+  const lineCount = useMemo(() => countLines(text), [text]);
   const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const isHistoryAtLimit = useMemo(
     () => history.length >= historyLimit || historyTotalChars >= historyMaxChars,
