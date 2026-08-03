@@ -17,4 +17,18 @@ describe('buildHighlightSegments', () => {
       { text: 'Alpha [beta] (gamma)', highlighted: false },
     ]);
   });
+
+  it('线性处理大量未闭合括号', () => {
+    const selectedPairs = resolveHighlightBracketPairs(['round-half']);
+    const text = '('.repeat(20000);
+
+    expect(buildHighlightSegments(text, selectedPairs)).toEqual([{ text, highlighted: false }]);
+  });
+
+  it('高亮深层嵌套括号', () => {
+    const selectedPairs = resolveHighlightBracketPairs(['round-half']);
+    const text = `${'('.repeat(20000)}content${')'.repeat(20000)}`;
+
+    expect(buildHighlightSegments(text, selectedPairs)).toEqual([{ text, highlighted: true }]);
+  });
 });

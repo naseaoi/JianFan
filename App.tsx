@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useCallback, useDeferredValue, useEffect, useRef, useMemo } from 'react';
 import { FindHighlightState } from './types';
 import MainTextArea from './components/MainTextArea';
 import ActionButtonsPanel from './components/ActionButtonsPanel';
@@ -43,7 +43,7 @@ const getInitialFooterInfoVisible = (): boolean => {
 };
 
 const App: React.FC = () => {
-  const { text, setText } = usePersistentText();
+  const { text, setText, persistenceWarning } = usePersistentText();
   const { theme, setThemePreference } = useThemePreference();
   const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -65,8 +65,15 @@ const App: React.FC = () => {
 
   const { notifications, showNotification, dismissNotification } = useNotifications();
 
+  useEffect(() => {
+    if (persistenceWarning) {
+      showNotification(persistenceWarning);
+    }
+  }, [persistenceWarning, showNotification]);
+
   const {
     history,
+    historyTotalChars,
     redoHistory,
     historyLimit,
     historyMaxChars,
@@ -162,7 +169,8 @@ const App: React.FC = () => {
   }, []);
 
   const charCount = useMemo(() => text.length, [text]);
-  const lineCount = useMemo(() => countLines(text), [text]);
+  const deferredStatsText = useDeferredValue(text);
+  const lineCount = useMemo(() => countLines(deferredStatsText), [deferredStatsText]);
   const latestNotificationMessage = notifications.at(-1)?.message ?? '';
   const activeFindMatch = useMemo(() => {
     if (findHighlightState.activeMatchIndex < 0) {
@@ -170,7 +178,6 @@ const App: React.FC = () => {
     }
     return findHighlightState.matches[findHighlightState.activeMatchIndex] ?? null;
   }, [findHighlightState]);
-  const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const isHistoryAtLimit = useMemo(
     () => history.length >= historyLimit || historyTotalChars >= historyMaxChars,
     [history.length, historyLimit, historyMaxChars, historyTotalChars],

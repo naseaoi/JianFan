@@ -142,10 +142,11 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       return '';
     }
 
-    const renderLines =
-      plainPreviewText !== null
-        ? plainPreviewText.split('\n').map((line) => [{ text: line, highlighted: false }])
-        : highlightLines;
+    if (plainPreviewText !== null) {
+      return plainPreviewText;
+    }
+
+    const renderLines = highlightLines;
 
     let absoluteOffset = 0;
 

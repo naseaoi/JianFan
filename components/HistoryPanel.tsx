@@ -12,6 +12,15 @@ interface HistoryPanelProps {
   onClearHistory: () => void;
 }
 
+const HISTORY_SUMMARY_LENGTH = 240;
+
+function createHistorySummary(text: string): string {
+  if (text.length <= HISTORY_SUMMARY_LENGTH) {
+    return text;
+  }
+  return `${text.slice(0, HISTORY_SUMMARY_LENGTH)}...`;
+}
+
 const HistoryPanel: React.FC<HistoryPanelProps> = ({ isOpen, onClose, history, onRestoreHistory, onClearHistory }) => {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
@@ -89,9 +98,12 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ isOpen, onClose, history, o
                     className="group relative p-3.5 rounded-2xl bg-white/40 dark:bg-white/5 border border-gray-100 dark:border-white/5 hover:border-sky-200 dark:hover:border-sky-700/50 hover:shadow-md transition-all duration-200"
                   >
                     <div className="flex justify-between items-center mb-2">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
-                        #{history.length - index}
-                      </span>
+                      <div className="inline-flex items-center gap-1.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">
+                        <span className="rounded bg-gray-100 px-2 py-0.5 dark:bg-white/10">
+                          #{history.length - index}
+                        </span>
+                        <span>{item.length} 字</span>
+                      </div>
 
                       <div className="flex items-center space-x-3">
                         <button
@@ -116,7 +128,9 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ isOpen, onClose, history, o
                     <div
                       className={`text-sm text-gray-700 dark:text-gray-300 break-all leading-relaxed transition-all duration-300 ${isViewing ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}
                     >
-                      {item || <span className="text-gray-400 italic">空文本</span>}
+                      {(isViewing ? item : createHistorySummary(item)) || (
+                        <span className="text-gray-400 italic">空文本</span>
+                      )}
                     </div>
                   </div>
                 );

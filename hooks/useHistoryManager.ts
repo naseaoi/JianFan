@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_HISTORY_LIMIT,
   DEFAULT_HISTORY_MAX_CHARS,
+  HISTORY_DATABASE_KEY,
   HISTORY_LIMIT_STORAGE_KEY,
   HISTORY_MAX_CHARS_STORAGE_KEY,
   HISTORY_STORAGE_IDLE_TIMEOUT_MS,
   HISTORY_STORAGE_KEY,
+  HISTORY_STORAGE_MODE_KEY,
   HISTORY_STORAGE_WRITE_DEBOUNCE_MS,
   MAX_HISTORY_CHARS,
   MAX_HISTORY_LIMIT,
@@ -15,6 +17,7 @@ import {
   REDO_HISTORY_STORAGE_KEY,
 } from '../config/historyConfig';
 import { pushHistoryWithBudget } from '../utils/history';
+import { readPersistentValue, writePersistentValue } from '../utils/persistentStore';
 
 const HISTORY_TRIM_HINT_MESSAGE = '历史记录已达上限，较早条目已自动裁剪';
 
@@ -39,6 +42,10 @@ const readStoredNumber = (key: string, fallback: number, min: number, max: numbe
 
 const readStoredHistory = (key: string): string[] => {
   if (typeof window === 'undefined') {
+    return [];
+  }
+
+  if (key === HISTORY_STORAGE_KEY && localStorage.getItem(HISTORY_STORAGE_MODE_KEY) === 'indexeddb') {
     return [];
   }
 
@@ -105,23 +112,86 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     ),
   );
   const historyTrimHintShownRef = useRef(false);
+  const historyChangedBeforeHydrationRef = useRef(false);
+  const historyClearedBeforeHydrationRef = useRef(false);
+  const historyPersistenceWarningShownRef = useRef(false);
+  const indexedDbAvailableRef = useRef(true);
+  const [isHistoryHydrated, setIsHistoryHydrated] = useState(false);
+  const initialHistoryRef = useRef(history);
+  const historyRef = useRef(history);
+  const historyLimitRef = useRef(historyLimit);
+  const historyMaxCharsRef = useRef(historyMaxChars);
+  historyRef.current = history;
+  historyLimitRef.current = historyLimit;
+  historyMaxCharsRef.current = historyMaxChars;
   const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
   const redoHistoryTotalChars = useMemo(() => redoHistory.reduce((sum, item) => sum + item.length, 0), [redoHistory]);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const hydrateHistory = async () => {
+      try {
+        const storedHistory = await readPersistentValue<unknown>(HISTORY_DATABASE_KEY);
+        if (Array.isArray(storedHistory)) {
+          const validHistory = storedHistory.filter((item): item is string => typeof item === 'string');
+          const totalChars = validHistory.reduce((sum, item) => sum + item.length, 0);
+          const storedHistoryWithinBudget = trimHistoryToBudget(
+            validHistory,
+            totalChars,
+            historyLimitRef.current,
+            historyMaxCharsRef.current,
+          );
+          if (!cancelled && !historyClearedBeforeHydrationRef.current) {
+            if (historyChangedBeforeHydrationRef.current) {
+              const mergedHistory = [...storedHistoryWithinBudget, ...historyRef.current];
+              const mergedTotalChars = mergedHistory.reduce((sum, item) => sum + item.length, 0);
+              setHistory(
+                trimHistoryToBudget(
+                  mergedHistory,
+                  mergedTotalChars,
+                  historyLimitRef.current,
+                  historyMaxCharsRef.current,
+                ),
+              );
+            } else {
+              setHistory(storedHistoryWithinBudget);
+            }
+          }
+        } else if (initialHistoryRef.current.length > 0) {
+          await writePersistentValue(HISTORY_DATABASE_KEY, initialHistoryRef.current);
+        }
+      } catch {
+        indexedDbAvailableRef.current = false;
+      } finally {
+        if (!cancelled) {
+          setIsHistoryHydrated(true);
+        }
+      }
+    };
+
+    void hydrateHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const trimmedHistory = trimHistoryToBudget(history, historyTotalChars, historyLimit, historyMaxChars);
     if (trimmedHistory.length !== history.length) {
+      historyChangedBeforeHydrationRef.current = true;
       setHistory(trimmedHistory);
     }
 
     const trimmedRedoHistory = trimHistoryToBudget(redoHistory, redoHistoryTotalChars, historyLimit, historyMaxChars);
     if (trimmedRedoHistory.length !== redoHistory.length) {
+      historyChangedBeforeHydrationRef.current = true;
       setRedoHistory(trimmedRedoHistory);
     }
   }, [history, redoHistory, historyLimit, historyMaxChars, historyTotalChars, redoHistoryTotalChars]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
+    if (typeof window === 'undefined' || !isHistoryHydrated) {
       return;
     }
 
@@ -129,25 +199,42 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     let fallbackTimeoutId: number | null = null;
 
     const debounceTimeoutId = window.setTimeout(() => {
-      const persistHistoryState = () => {
+      const persistHistoryState = async () => {
         try {
           localStorage.setItem(HISTORY_LIMIT_STORAGE_KEY, String(historyLimit));
           localStorage.setItem(HISTORY_MAX_CHARS_STORAGE_KEY, String(historyMaxChars));
+
+          if (indexedDbAvailableRef.current) {
+            try {
+              await writePersistentValue(HISTORY_DATABASE_KEY, history);
+              localStorage.setItem(HISTORY_STORAGE_MODE_KEY, 'indexeddb');
+              historyPersistenceWarningShownRef.current = false;
+              return;
+            } catch {
+              indexedDbAvailableRef.current = false;
+            }
+          }
+
           localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
+          localStorage.setItem(HISTORY_STORAGE_MODE_KEY, 'local');
           if (PERSIST_REDO_HISTORY) {
             localStorage.setItem(REDO_HISTORY_STORAGE_KEY, JSON.stringify(redoHistory));
-          } else {
-            localStorage.removeItem(REDO_HISTORY_STORAGE_KEY);
           }
         } catch (error) {
           console.warn('Failed to persist history settings:', error);
+          if (!historyPersistenceWarningShownRef.current) {
+            historyPersistenceWarningShownRef.current = true;
+            showNotification('历史记录存储空间不足，新记录仅在本次会话保留');
+          }
         }
       };
 
       if (typeof window.requestIdleCallback === 'function') {
-        idleCallbackId = window.requestIdleCallback(persistHistoryState, { timeout: HISTORY_STORAGE_IDLE_TIMEOUT_MS });
+        idleCallbackId = window.requestIdleCallback(() => void persistHistoryState(), {
+          timeout: HISTORY_STORAGE_IDLE_TIMEOUT_MS,
+        });
       } else {
-        fallbackTimeoutId = window.setTimeout(persistHistoryState, 0);
+        fallbackTimeoutId = window.setTimeout(() => void persistHistoryState(), 0);
       }
     }, HISTORY_STORAGE_WRITE_DEBOUNCE_MS);
 
@@ -160,7 +247,7 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
         window.clearTimeout(fallbackTimeoutId);
       }
     };
-  }, [history, redoHistory, historyLimit, historyMaxChars]);
+  }, [history, redoHistory, historyLimit, historyMaxChars, isHistoryHydrated, showNotification]);
 
   const setHistoryLimit = useCallback((nextLimit: number) => {
     setHistoryLimitState(clampToRange(nextLimit, MIN_HISTORY_LIMIT, MAX_HISTORY_LIMIT));
@@ -174,6 +261,7 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     (newText: string, showNotif: boolean = true, notifMessage?: string) => {
       const currentText = text;
       if (currentText !== newText) {
+        historyChangedBeforeHydrationRef.current = true;
         const willTrimHistory =
           history.length >= historyLimit || historyTotalChars + currentText.length > historyMaxChars;
         setHistory((prev) => {
@@ -208,8 +296,10 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     setHistory([]);
     setRedoHistory([]);
     historyTrimHintShownRef.current = false;
+    historyChangedBeforeHydrationRef.current = true;
+    historyClearedBeforeHydrationRef.current = !isHistoryHydrated;
     showNotification('已清空历史记录');
-  }, [history.length, redoHistory.length, showNotification]);
+  }, [history.length, isHistoryHydrated, redoHistory.length, showNotification]);
 
   const recordDirectEdit = useCallback(
     (newText: string) => {
@@ -221,6 +311,7 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
 
   const undo = useCallback(() => {
     if (history.length > 0) {
+      historyChangedBeforeHydrationRef.current = true;
       const previousText = history[history.length - 1];
       setRedoHistory((prev) => {
         const budgetResult = pushHistoryWithBudget(prev, text, {
@@ -239,6 +330,7 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
 
   const redo = useCallback(() => {
     if (redoHistory.length > 0) {
+      historyChangedBeforeHydrationRef.current = true;
       const nextText = redoHistory[redoHistory.length - 1];
       setHistory((prev) => {
         const budgetResult = pushHistoryWithBudget(prev, text, {
@@ -257,6 +349,7 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
 
   return {
     history,
+    historyTotalChars,
     redoHistory,
     historyLimit,
     historyMaxChars,

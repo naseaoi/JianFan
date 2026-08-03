@@ -82,13 +82,16 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
     if (!canNavigateMatches) {
       return '无命中';
     }
-    return `第 ${activeMatchPosition} / ${findPreview.matchCount} 处`;
+    const rangeHint = findPreview.truncated ? `（仅导航前 ${findPreview.matches.length} 处）` : '';
+    return `第 ${activeMatchPosition} / ${findPreview.matchCount} 处${rangeHint}`;
   }, [
     activeMatchPosition,
     canNavigateMatches,
     findPreview.degraded,
     findPreview.error,
     findPreview.matchCount,
+    findPreview.matches.length,
+    findPreview.truncated,
     findText,
     isPreviewCurrent,
   ]);

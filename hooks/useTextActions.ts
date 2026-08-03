@@ -1,16 +1,16 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { HighlightBracketPair } from '../types';
 import {
   FindReplaceOptions,
   applyCustomPunctuationToLines,
   autoWrapLines,
-  findAndReplaceAll,
   removeChineseLines,
   removeEmptyLines,
   removeEndOfLinePunctuation,
   removeParenthesesContent,
   toggleFullHalfWidth,
 } from '../utils/textTransforms';
+import { runFindReplaceTask } from '../workers/runFindReplaceTask';
 
 interface UseTextActionsParams {
   text: string;
@@ -31,6 +31,11 @@ export function useTextActions({
   preload,
   highlightBracketPairs,
 }: UseTextActionsParams) {
+  const currentTextRef = useRef(text);
+  const conversionRequestIdRef = useRef(0);
+  const replaceRequestIdRef = useRef(0);
+  currentTextRef.current = text;
+
   const handleConvert = useCallback(
     (from: 'cn' | 'tw', to: 'cn' | 'tw') => {
       if (!text.trim()) {
@@ -38,9 +43,15 @@ export function useTextActions({
         return;
       }
 
+      const sourceText = text;
+      const requestId = ++conversionRequestIdRef.current;
       const runConversion = async () => {
-        const convertedText = await convert(from, text);
-        if (!convertedText) {
+        const convertedText = await convert(from, sourceText);
+        if (requestId !== conversionRequestIdRef.current || currentTextRef.current !== sourceText) {
+          showNotification('文本已变化，本次转换已取消');
+          return;
+        }
+        if (convertedText === null) {
           showNotification('转换功能不可用');
           return;
         }
@@ -138,19 +149,31 @@ export function useTextActions({
         return;
       }
 
-      const { text: replacedText, matchCount, error } = findAndReplaceAll(text, findText, replaceText, options);
+      const sourceText = text;
+      const requestId = ++replaceRequestIdRef.current;
+      const runReplacement = async () => {
+        const {
+          text: replacedText,
+          matchCount,
+          error,
+        } = await runFindReplaceTask(sourceText, findText, replaceText, options);
 
-      if (error) {
-        showNotification(error);
-        return;
-      }
+        if (requestId !== replaceRequestIdRef.current || currentTextRef.current !== sourceText) {
+          showNotification('文本已变化，本次替换已取消');
+          return;
+        }
+        if (error) {
+          showNotification(error);
+          return;
+        }
+        if (matchCount === 0) {
+          showNotification('未找到匹配内容');
+          return;
+        }
+        applyTextChange(replacedText, true, `已替换 ${matchCount} 处内容`);
+      };
 
-      if (matchCount === 0) {
-        showNotification('未找到匹配内容');
-        return;
-      }
-
-      applyTextChange(replacedText, true, `已替换 ${matchCount} 处内容`);
+      void runReplacement();
     },
     [applyTextChange, showNotification, text],
   );

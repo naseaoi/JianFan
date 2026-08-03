@@ -24,11 +24,15 @@ export function useHighlightPreview({
   const workerDispatchTimeoutRef = useRef<number | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef(0);
-  const [highlightLines, setHighlightLines] = useState<HighlightSegment[][]>(() => buildPlainLines(value));
+  const requestedTextRef = useRef(value);
+  const [highlightResult, setHighlightResult] = useState(() => ({
+    text: value,
+    lines: buildPlainLines(value),
+  }));
 
   const processedText = useMemo(() => (value.endsWith('\n') ? `${value} ` : value), [value]);
   const isHighlightDegraded = processedText.length > HIGHLIGHT_DEGRADE_TEXT_LENGTH;
-  const plainPreviewText = isHighlightDegraded ? processedText : null;
+  const plainPreviewText = isHighlightDegraded || highlightResult.text !== processedText ? processedText : null;
 
   useEffect(() => {
     const worker = createHighlightWorker();
@@ -43,7 +47,7 @@ export function useHighlightPreview({
       if (requestId !== requestIdRef.current) {
         return;
       }
-      setHighlightLines(lines);
+      setHighlightResult({ text: requestedTextRef.current, lines });
     };
 
     return () => {
@@ -64,13 +68,12 @@ export function useHighlightPreview({
     }
 
     if (!processedText || isHighlightDegraded) {
-      setHighlightLines(buildPlainLines(''));
       return;
     }
 
     if (workerRef.current) {
-      setHighlightLines(buildPlainLines(processedText));
       workerDispatchTimeoutRef.current = window.setTimeout(() => {
+        requestedTextRef.current = processedText;
         workerRef.current?.postMessage({ requestId, text: processedText, highlightBracketPairs });
       }, WORKER_REQUEST_DEBOUNCE_MS);
 
@@ -81,11 +84,14 @@ export function useHighlightPreview({
       };
     }
 
-    setHighlightLines(buildHighlightLines(processedText, highlightBracketPairs));
+    setHighlightResult({
+      text: processedText,
+      lines: buildHighlightLines(processedText, highlightBracketPairs),
+    });
   }, [highlightBracketPairs, isHighlightDegraded, processedText]);
 
   return {
-    highlightLines,
+    highlightLines: highlightResult.lines,
     plainPreviewText,
   };
 }

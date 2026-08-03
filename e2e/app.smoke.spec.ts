@@ -89,7 +89,7 @@ test.describe('应用冒烟', () => {
     await expect(page.getByRole('button', { name: '关闭设置' })).toBeFocused();
 
     await page.keyboard.press('Shift+Tab');
-    await expect(page.locator('label').filter({ hasText: '字符预算' }).locator('input')).toBeFocused();
+    await expect(page.getByRole('button', { name: '增加字符预算' })).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(settingsDialog).toBeHidden();
@@ -128,5 +128,31 @@ test.describe('应用冒烟', () => {
     await expect(page.getByText('文本较大，预览已降级')).toBeVisible();
     await expect(page.getByRole('button', { name: '下一个命中' })).toBeDisabled();
     await expect(page.getByRole('button', { name: '上一个命中' })).toBeDisabled();
+
+    await expect.poll(async () => page.evaluate(() => localStorage.getItem('savedTextStorageMode'))).toBe('indexeddb');
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: '文本输入区域' })).toHaveValue(LONG_TEXT);
+  });
+
+  test('生产 Worker 使用字面替换文本', async ({ page }) => {
+    await openApp(page);
+
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    await setTextareaValue(textarea, 'a a');
+    await page.getByRole('textbox', { name: '查找内容' }).fill('a');
+    await page.getByRole('textbox', { name: '替换内容' }).fill('$&');
+    await expect(page.getByText('第 1 / 2 处')).toBeVisible();
+
+    await page.getByRole('button', { name: '替换所有匹配项' }).click();
+    await expect(textarea).toHaveValue('$& $&');
+
+    await setTextareaValue(textarea, 'abc-123');
+    await page.getByRole('textbox', { name: '查找内容' }).fill('[a-z]+');
+    await page.getByRole('textbox', { name: '替换内容' }).fill('word');
+    await page.getByRole('button', { name: '正则表达式' }).click();
+    await expect(page.getByText('第 1 / 1 处')).toBeVisible();
+
+    await page.getByRole('button', { name: '替换所有匹配项' }).click();
+    await expect(textarea).toHaveValue('word-123');
   });
 });

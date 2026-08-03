@@ -19,6 +19,13 @@ describe('textTransforms', () => {
     expect(removeParenthesesContent(input)).toBe('ABC');
   });
 
+  it('removes deeply nested parentheses in one scan', () => {
+    const depth = 20000;
+    const input = `before${'('.repeat(depth)}content${')'.repeat(depth)}after`;
+
+    expect(removeParenthesesContent(input)).toBe('beforeafter');
+  });
+
   it('removes only selected bracket types', () => {
     const input = 'A(1)B【x】C';
     const selectedPairs = resolveHighlightBracketPairs(['round-half']);
@@ -64,6 +71,20 @@ describe('textTransforms', () => {
     expect(result.text).toBe('x x');
   });
 
+  it('treats replacement tokens literally outside regex mode', () => {
+    const result = findAndReplaceAll('a a', 'a', '$&');
+
+    expect(result.text).toBe('$& $&');
+    expect(result.matchCount).toBe(2);
+  });
+
+  it('rejects replacement output above the configured limit', () => {
+    const result = findAndReplaceAll('aaaa', 'a', 'xx', {}, 5);
+
+    expect(result.error).toBe('替换结果过大，操作已取消');
+    expect(result.text).toBe('aaaa');
+  });
+
   it('supports case-sensitive find and replace', () => {
     const result = findAndReplaceAll('Test test TEST', 'test', 'x', { caseSensitive: true });
     expect(result.matchCount).toBe(1);
@@ -86,6 +107,11 @@ describe('textTransforms', () => {
     const result = findAndReplaceAll('abc-123 xyz-9', '[a-z]+-\\d+', 'hit', { useRegex: true });
     expect(result.matchCount).toBe(2);
     expect(result.text).toBe('hit hit');
+  });
+
+  it('rejects regex prefix and suffix replacement templates', () => {
+    expect(findAndReplaceAll('abc', 'b', '$`', { useRegex: true }).error).toContain('不支持');
+    expect(findAndReplaceAll('abc', 'b', "$'", { useRegex: true }).error).toContain('不支持');
   });
 
   it('returns error for invalid regex patterns', () => {
@@ -117,5 +143,13 @@ describe('textTransforms', () => {
       { start: 3, end: 6 },
       { start: 7, end: 11 },
     ]);
+  });
+
+  it('caps stored match ranges while retaining the total count', () => {
+    const result = findMatchRanges('aaaa', 'a', {}, 2);
+
+    expect(result.matchCount).toBe(4);
+    expect(result.matches).toHaveLength(2);
+    expect(result.truncated).toBe(true);
   });
 });

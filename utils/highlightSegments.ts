@@ -49,57 +49,42 @@ export function buildHighlightSegments(
     return [{ text: line, highlighted: true }];
   }
 
-  const segments: HighlightSegment[] = [];
-  let iterCurrentIndex = 0;
-
-  while (iterCurrentIndex < line.length) {
-    let firstOpenParenIndex = -1;
-    let openParenChar = '';
-    let closeParenChar = '';
-
-    for (let searchIdx = iterCurrentIndex; searchIdx < line.length; searchIdx++) {
-      const char = line[searchIdx];
-      const matchedPair = bracketPairs.find((pair) => pair.open === char);
-      if (matchedPair) {
-        firstOpenParenIndex = searchIdx;
-        openParenChar = matchedPair.open;
-        closeParenChar = matchedPair.close;
-        break;
-      }
-    }
-
-    if (firstOpenParenIndex === -1) {
-      segments.push({ text: line.substring(iterCurrentIndex), highlighted: false });
-      break;
-    }
-
-    if (firstOpenParenIndex > iterCurrentIndex) {
-      segments.push({ text: line.substring(iterCurrentIndex, firstOpenParenIndex), highlighted: false });
-    }
-
-    let balance = 0;
-    let endParenIndex = -1;
-
-    for (let k = firstOpenParenIndex; k < line.length; k++) {
-      if (line[k] === openParenChar) {
-        balance++;
-      } else if (line[k] === closeParenChar) {
-        balance--;
-        if (balance === 0) {
-          endParenIndex = k;
-          break;
+  const highlightDeltas = new Int32Array(line.length + 1);
+  for (const pair of bracketPairs) {
+    const openIndexes: number[] = [];
+    for (let index = 0; index < line.length; index += 1) {
+      const char = line[index];
+      if (char === pair.open) {
+        openIndexes.push(index);
+      } else if (char === pair.close && openIndexes.length > 0) {
+        const openIndex = openIndexes.pop();
+        if (openIndex !== undefined) {
+          highlightDeltas[openIndex] += 1;
+          highlightDeltas[index + 1] -= 1;
         }
       }
     }
+  }
 
-    if (endParenIndex !== -1) {
-      const parenContent = line.substring(firstOpenParenIndex, endParenIndex + 1);
-      segments.push({ text: parenContent, highlighted: true });
-      iterCurrentIndex = endParenIndex + 1;
-    } else {
-      segments.push({ text: line.substring(firstOpenParenIndex, firstOpenParenIndex + 1), highlighted: false });
-      iterCurrentIndex = firstOpenParenIndex + 1;
+  const segments: HighlightSegment[] = [];
+  let highlightDepth = 0;
+  let segmentStart = 0;
+  let segmentHighlighted = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    highlightDepth += highlightDeltas[index];
+    const highlighted = highlightDepth > 0;
+    if (highlighted !== segmentHighlighted) {
+      if (segmentStart < index) {
+        segments.push({ text: line.slice(segmentStart, index), highlighted: segmentHighlighted });
+      }
+      segmentStart = index;
+      segmentHighlighted = highlighted;
     }
+  }
+
+  if (segmentStart < line.length) {
+    segments.push({ text: line.slice(segmentStart), highlighted: segmentHighlighted });
   }
 
   return segments;
