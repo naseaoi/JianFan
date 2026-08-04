@@ -18,6 +18,7 @@ import {
 } from '../config/historyConfig';
 import { pushHistoryWithBudget } from '../utils/history';
 import { readPersistentValue, writePersistentValue } from '../utils/persistentStore';
+import { readStorageItem, writeStorageItem } from '../utils/safeStorage';
 
 const HISTORY_TRIM_HINT_MESSAGE = '历史记录已达上限，较早条目已自动裁剪';
 
@@ -29,7 +30,7 @@ const readStoredNumber = (key: string, fallback: number, min: number, max: numbe
   if (typeof window === 'undefined') {
     return fallback;
   }
-  const raw = localStorage.getItem(key);
+  const raw = readStorageItem(key);
   if (!raw) {
     return fallback;
   }
@@ -45,11 +46,11 @@ const readStoredHistory = (key: string): string[] => {
     return [];
   }
 
-  if (key === HISTORY_STORAGE_KEY && localStorage.getItem(HISTORY_STORAGE_MODE_KEY) === 'indexeddb') {
+  if (key === HISTORY_STORAGE_KEY && readStorageItem(HISTORY_STORAGE_MODE_KEY) === 'indexeddb') {
     return [];
   }
 
-  const raw = localStorage.getItem(key);
+  const raw = readStorageItem(key);
   if (!raw) {
     return [];
   }
@@ -201,24 +202,36 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     const debounceTimeoutId = window.setTimeout(() => {
       const persistHistoryState = async () => {
         try {
-          localStorage.setItem(HISTORY_LIMIT_STORAGE_KEY, String(historyLimit));
-          localStorage.setItem(HISTORY_MAX_CHARS_STORAGE_KEY, String(historyMaxChars));
+          const historyLimitStored = writeStorageItem(HISTORY_LIMIT_STORAGE_KEY, String(historyLimit));
+          const historyMaxCharsStored = writeStorageItem(HISTORY_MAX_CHARS_STORAGE_KEY, String(historyMaxChars));
+          const settingsStored = historyLimitStored && historyMaxCharsStored;
 
           if (indexedDbAvailableRef.current) {
             try {
               await writePersistentValue(HISTORY_DATABASE_KEY, history);
-              localStorage.setItem(HISTORY_STORAGE_MODE_KEY, 'indexeddb');
-              historyPersistenceWarningShownRef.current = false;
+              writeStorageItem(HISTORY_STORAGE_MODE_KEY, 'indexeddb');
+              if (settingsStored) {
+                historyPersistenceWarningShownRef.current = false;
+              } else if (!historyPersistenceWarningShownRef.current) {
+                historyPersistenceWarningShownRef.current = true;
+                showNotification('浏览器设置无法保存，历史记录仍保留在本机数据库中');
+              }
               return;
             } catch {
               indexedDbAvailableRef.current = false;
             }
           }
 
-          localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-          localStorage.setItem(HISTORY_STORAGE_MODE_KEY, 'local');
+          if (!writeStorageItem(HISTORY_STORAGE_KEY, JSON.stringify(history))) {
+            throw new Error('Failed to persist history');
+          }
+          writeStorageItem(HISTORY_STORAGE_MODE_KEY, 'local');
           if (PERSIST_REDO_HISTORY) {
-            localStorage.setItem(REDO_HISTORY_STORAGE_KEY, JSON.stringify(redoHistory));
+            writeStorageItem(REDO_HISTORY_STORAGE_KEY, JSON.stringify(redoHistory));
+          }
+          if (!settingsStored && !historyPersistenceWarningShownRef.current) {
+            historyPersistenceWarningShownRef.current = true;
+            showNotification('浏览器设置无法保存，历史记录仍保留在本次会话中');
           }
         } catch (error) {
           console.warn('Failed to persist history settings:', error);

@@ -1,6 +1,7 @@
 import React from 'react';
 import ActionButton from './ActionButton';
 import PanelSectionHeader from './PanelSectionHeader';
+import { TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH } from '../config/textTransformConfig';
 
 interface PunctuationActionsSectionProps {
   customPunctuation: string;
@@ -21,6 +22,7 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
           type="text"
           value={customPunctuation}
           onChange={(e) => onCustomPunctuationChange(e.target.value)}
+          maxLength={TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH}
           placeholder="输入符号"
           className="flex-grow min-w-0 px-4 py-2.5 
             border border-gray-200 dark:border-white/10 
@@ -29,7 +31,7 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
             focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:outline-none
             transition-all duration-200
             text-sm h-[42px] placeholder-gray-400 dark:placeholder-gray-600"
-          aria-label="自定义句末符号输入框"
+          aria-label={`自定义句末符号输入框，最多 ${TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH} 字符`}
         />
         <ActionButton
           onClick={onApplyCustomPunctuation}

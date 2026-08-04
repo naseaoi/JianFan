@@ -1,16 +1,10 @@
 import { useCallback, useRef } from 'react';
 import { HighlightBracketPair } from '../types';
-import {
-  FindReplaceOptions,
-  applyCustomPunctuationToLines,
-  autoWrapLines,
-  removeChineseLines,
-  removeEmptyLines,
-  removeEndOfLinePunctuation,
-  removeParenthesesContent,
-  toggleFullHalfWidth,
-} from '../utils/textTransforms';
+import { FindReplaceOptions } from '../utils/textTransforms';
+import type { TextTransformResult } from '../workers/executeTextTransform';
 import { runFindReplaceTask } from '../workers/runFindReplaceTask';
+import { runTextTransformTask } from '../workers/runTextTransformTask';
+import type { TextTransformAction, TextTransformOptions } from '../workers/textTransformMessages';
 
 interface UseTextActionsParams {
   text: string;
@@ -34,7 +28,40 @@ export function useTextActions({
   const currentTextRef = useRef(text);
   const conversionRequestIdRef = useRef(0);
   const replaceRequestIdRef = useRef(0);
+  const transformRequestIdRef = useRef(0);
   currentTextRef.current = text;
+
+  const runTransform = useCallback(
+    (
+      action: TextTransformAction,
+      options: TextTransformOptions,
+      successMessage: string | ((result: TextTransformResult) => string),
+    ) => {
+      const sourceText = text;
+      const requestId = ++transformRequestIdRef.current;
+      const handleResult = (result: TextTransformResult) => {
+        if (requestId !== transformRequestIdRef.current || currentTextRef.current !== sourceText) {
+          showNotification('文本已变化，本次处理已取消');
+          return;
+        }
+        if (result.error) {
+          showNotification(result.error);
+          return;
+        }
+
+        const message = typeof successMessage === 'function' ? successMessage(result) : successMessage;
+        applyTextChange(result.text, true, message);
+      };
+
+      const task = runTextTransformTask(action, sourceText, options);
+      if (task instanceof Promise) {
+        void task.then(handleResult);
+        return;
+      }
+      handleResult(task);
+    },
+    [applyTextChange, showNotification, text],
+  );
 
   const handleConvert = useCallback(
     (from: 'cn' | 'tw', to: 'cn' | 'tw') => {
@@ -99,29 +126,24 @@ export function useTextActions({
       return;
     }
 
-    const newText = removeParenthesesContent(text, highlightBracketPairs);
-    applyTextChange(newText, true, '括号及其内容已去除');
-  }, [applyTextChange, highlightBracketPairs, showNotification, text]);
+    runTransform('remove-parentheses', { bracketPairs: highlightBracketPairs }, '括号及其内容已去除');
+  }, [highlightBracketPairs, runTransform, showNotification, text]);
 
   const handleRemoveChinese = useCallback(() => {
-    const newText = removeChineseLines(text);
-    applyTextChange(newText, true, '中文行已去除');
-  }, [applyTextChange, text]);
+    runTransform('remove-chinese-lines', {}, '中文行已去除');
+  }, [runTransform]);
 
   const handleAutoWrapLines = useCallback(() => {
-    const newText = autoWrapLines(text);
-    applyTextChange(newText, true, '已自动换行');
-  }, [applyTextChange, text]);
+    runTransform('auto-wrap-lines', {}, '已自动换行');
+  }, [runTransform]);
 
   const handleToggleFullWidth = useCallback(() => {
-    const result = toggleFullHalfWidth(text);
-    applyTextChange(result.text, true, `已转换为${result.mode === 'full' ? '全角' : '半角'}`);
-  }, [applyTextChange, text]);
+    runTransform('toggle-width', {}, (result) => `已转换为${result.mode === 'full' ? '全角' : '半角'}`);
+  }, [runTransform]);
 
   const handleRemoveEmptyLines = useCallback(() => {
-    const newText = removeEmptyLines(text);
-    applyTextChange(newText, true, '空行已去除');
-  }, [applyTextChange, text]);
+    runTransform('remove-empty-lines', {}, '空行已去除');
+  }, [runTransform]);
 
   const handleApplyCustomPunctuation = useCallback(() => {
     if (!customPunctuation.trim()) {
@@ -129,14 +151,16 @@ export function useTextActions({
       return;
     }
 
-    const newText = applyCustomPunctuationToLines(text, customPunctuation);
-    applyTextChange(newText, true, `句末符号 (${customPunctuation}) 已应用`);
-  }, [applyTextChange, customPunctuation, showNotification, text]);
+    runTransform(
+      'apply-custom-punctuation',
+      { punctuation: customPunctuation },
+      `句末符号 (${customPunctuation}) 已应用`,
+    );
+  }, [customPunctuation, runTransform, showNotification]);
 
   const handleRemoveEndOfLinePunctuation = useCallback(() => {
-    const newText = removeEndOfLinePunctuation(text);
-    applyTextChange(newText, true, '句末标点已去除');
-  }, [applyTextChange, text]);
+    runTransform('remove-end-punctuation', {}, '句末标点已去除');
+  }, [runTransform]);
 
   const handleFindReplace = useCallback(
     (findText: string, replaceText: string, options: FindReplaceOptions) => {

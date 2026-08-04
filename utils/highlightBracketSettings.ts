@@ -1,4 +1,5 @@
 import { HighlightBracketPair } from '../types';
+import { readStorageItem } from './safeStorage';
 
 export const HIGHLIGHT_BRACKET_OPTIONS = [
   { id: 'round-half', label: '半角圆括号', open: '(', close: ')' },
@@ -33,7 +34,7 @@ export function readStoredHighlightBracketIds(): HighlightBracketId[] {
     return [...DEFAULT_HIGHLIGHT_BRACKET_IDS];
   }
 
-  const raw = localStorage.getItem(HIGHLIGHT_BRACKET_STORAGE_KEY);
+  const raw = readStorageItem(HIGHLIGHT_BRACKET_STORAGE_KEY);
   if (!raw) {
     return [...DEFAULT_HIGHLIGHT_BRACKET_IDS];
   }

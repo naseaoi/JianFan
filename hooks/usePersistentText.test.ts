@@ -43,4 +43,34 @@ describe('usePersistentText', () => {
       vi.useRealTimers();
     }
   });
+
+  it('marks the latest small text as pending when the page is hidden', async () => {
+    const { result } = renderHook(() => usePersistentText());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    act(() => result.current.setText('最后输入'));
+    act(() => window.dispatchEvent(new Event('pagehide')));
+
+    expect(localStorage.getItem('savedText')).toBe('最后输入');
+    expect(localStorage.getItem('savedTextStorageMode')).toBe('local-pending');
+    expect(writePersistentValue).toHaveBeenCalledWith('saved-text', '最后输入');
+  });
+
+  it('migrates pending local text without replacing it with stale IndexedDB text', async () => {
+    localStorage.setItem('savedText', '最后输入');
+    localStorage.setItem('savedTextStorageMode', 'local-pending');
+    readPersistentValue.mockResolvedValue('旧数据库内容');
+
+    const { result } = renderHook(() => usePersistentText());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.text).toBe('最后输入');
+    expect(readPersistentValue).not.toHaveBeenCalled();
+    expect(writePersistentValue).toHaveBeenCalledWith('saved-text', '最后输入');
+    expect(localStorage.getItem('savedTextStorageMode')).toBe('local-cache');
+  });
 });

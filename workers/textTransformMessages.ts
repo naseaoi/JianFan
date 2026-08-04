@@ -1,0 +1,29 @@
+import type { HighlightBracketPair } from '../types';
+
+export type TextTransformAction =
+  | 'remove-parentheses'
+  | 'remove-chinese-lines'
+  | 'auto-wrap-lines'
+  | 'toggle-width'
+  | 'remove-empty-lines'
+  | 'apply-custom-punctuation'
+  | 'remove-end-punctuation';
+
+export interface TextTransformOptions {
+  bracketPairs?: HighlightBracketPair[];
+  punctuation?: string;
+}
+
+export interface TextTransformWorkerRequest {
+  requestId: number;
+  action: TextTransformAction;
+  text: string;
+  options: TextTransformOptions;
+}
+
+export interface TextTransformWorkerResponse {
+  requestId: number;
+  text: string;
+  mode?: 'full' | 'half';
+  error?: string;
+}

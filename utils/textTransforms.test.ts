@@ -33,7 +33,7 @@ describe('textTransforms', () => {
   });
 
   it('removes chinese lines only', () => {
-    const input = 'hello\n这是中文\nworld';
+    const input = 'hello\n这是中文\n扩展汉字㐀\n数字〇\nworld';
     expect(removeChineseLines(input)).toBe('hello\nworld');
   });
 
@@ -45,11 +45,15 @@ describe('textTransforms', () => {
   it('toggles full/half width by current punctuation', () => {
     const toFull = toggleFullHalfWidth('a,b');
     expect(toFull.mode).toBe('full');
-    expect(toFull.text).toContain('，');
+    expect(toFull.text).toBe('ａ，ｂ');
+
+    const lettersToFull = toggleFullHalfWidth('ABC 123');
+    expect(lettersToFull.mode).toBe('full');
+    expect(lettersToFull.text).toBe('ＡＢＣ　１２３');
 
     const toHalf = toggleFullHalfWidth('，。');
     expect(toHalf.mode).toBe('half');
-    expect(toHalf.text).toBe(',。');
+    expect(toHalf.text).toBe(',.');
   });
 
   it('removes empty lines', () => {
@@ -151,5 +155,15 @@ describe('textTransforms', () => {
     expect(result.matchCount).toBe(4);
     expect(result.matches).toHaveLength(2);
     expect(result.truncated).toBe(true);
+  });
+
+  it('advances zero-length unicode matches by code point', () => {
+    const result = findMatchRanges('😀', '(?:)', { useRegex: true, wholeWord: true });
+
+    expect(result.matchCount).toBe(2);
+    expect(result.matches).toEqual([
+      { start: 0, end: 0 },
+      { start: 2, end: 2 },
+    ]);
   });
 });

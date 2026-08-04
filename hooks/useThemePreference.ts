@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Theme } from '../types';
+import { readStorageItem, writeStorageItem } from '../utils/safeStorage';
 
 const THEME_STORAGE_KEY = 'theme';
 
@@ -7,7 +8,7 @@ const readInitialTheme = (): Theme => {
   if (typeof window === 'undefined') {
     return 'system';
   }
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+  const savedTheme = readStorageItem(THEME_STORAGE_KEY);
   if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
     return savedTheme;
   }
@@ -40,7 +41,7 @@ export function useThemePreference() {
 
   const setThemePreference = useCallback((newTheme: Theme) => {
     setTheme(newTheme);
-    localStorage.setItem(THEME_STORAGE_KEY, newTheme);
+    writeStorageItem(THEME_STORAGE_KEY, newTheme);
   }, []);
 
   return {

@@ -155,4 +155,63 @@ test.describe('应用冒烟', () => {
     await page.getByRole('button', { name: '替换所有匹配项' }).click();
     await expect(textarea).toHaveValue('word-123');
   });
+
+  test('关闭页面前保留最后一次输入', async ({ context }) => {
+    let page = await context.newPage();
+    await openApp(page);
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    await textarea.fill('稳定内容');
+    await expect
+      .poll(async () => page.evaluate(() => localStorage.getItem('savedTextStorageMode')))
+      .toBe('local-cache');
+
+    await textarea.fill('最后一秒内容');
+    await page.close();
+
+    page = await context.newPage();
+    await openApp(page);
+    await expect(page.getByRole('textbox', { name: '文本输入区域' })).toHaveValue('最后一秒内容');
+  });
+
+  test('站点存储被禁用时仍可启动', async ({ page }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.getItem = function () {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      Storage.prototype.setItem = function () {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+    });
+
+    await openApp(page);
+    await expect(page.getByRole('textbox', { name: '文本输入区域' })).toBeVisible();
+  });
+
+  test('移动端设置面板保持在视口内并可滚动', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openApp(page);
+    await page.getByRole('button', { name: '打开设置' }).click();
+
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    const bounds = await dialog.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds?.y ?? -1).toBeGreaterThanOrEqual(0);
+    expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(667);
+    await page.getByRole('button', { name: '增加字符预算' }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button', { name: '增加字符预算' })).toBeVisible();
+  });
+
+  test('大文本清理和简繁转换使用生产 Worker', async ({ page }) => {
+    await openApp(page);
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    const textWithEmptyLines = `${'alpha\n\n'.repeat(20000)}末尾`;
+    await setTextareaValue(textarea, textWithEmptyLines);
+    await page.getByRole('button', { name: '去除空行' }).click();
+    await expect(textarea).not.toHaveValue(textWithEmptyLines);
+    await expect(textarea).toHaveValue(`${'alpha\n'.repeat(20000)}末尾`);
+
+    await setTextareaValue(textarea, '汉语');
+    await page.getByRole('button', { name: '转为繁体' }).click();
+    await expect(textarea).toHaveValue('漢語');
+  });
 });

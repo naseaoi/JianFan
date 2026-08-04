@@ -16,6 +16,7 @@ import { usePersistentText } from './hooks/usePersistentText';
 import { useResponsiveLayout } from './hooks/useResponsiveLayout';
 import { useThemePreference } from './hooks/useThemePreference';
 import { countLines } from './utils/textStats';
+import { readStorageItem, writeStorageItem } from './utils/safeStorage';
 import {
   HIGHLIGHT_BRACKET_STORAGE_KEY,
   HighlightBracketId,
@@ -35,7 +36,7 @@ const getInitialFooterInfoVisible = (): boolean => {
   if (typeof window === 'undefined') {
     return true;
   }
-  const savedValue = localStorage.getItem(FOOTER_INFO_VISIBLE_STORAGE_KEY);
+  const savedValue = readStorageItem(FOOTER_INFO_VISIBLE_STORAGE_KEY);
   if (savedValue === null) {
     return true;
   }
@@ -151,17 +152,13 @@ const App: React.FC = () => {
 
   const handleFooterInfoVisibleChange = (visible: boolean) => {
     setIsFooterInfoVisible(visible);
-    localStorage.setItem(FOOTER_INFO_VISIBLE_STORAGE_KEY, String(visible));
+    writeStorageItem(FOOTER_INFO_VISIBLE_STORAGE_KEY, String(visible));
   };
 
   const handleHighlightBracketIdsChange = (nextIds: HighlightBracketId[]) => {
     const sanitizedIds = sanitizeHighlightBracketIds(nextIds);
     setHighlightBracketIds(sanitizedIds);
-    try {
-      localStorage.setItem(HIGHLIGHT_BRACKET_STORAGE_KEY, JSON.stringify(sanitizedIds));
-    } catch (error) {
-      console.warn('Failed to persist highlight bracket settings:', error);
-    }
+    writeStorageItem(HIGHLIGHT_BRACKET_STORAGE_KEY, JSON.stringify(sanitizedIds));
   };
 
   const toggleAppFullscreen = useCallback(() => {

@@ -58,7 +58,7 @@ export function removeParenthesesContent(
 export function removeChineseLines(text: string): string {
   return text
     .split('\n')
-    .filter((line) => !/[\u4e00-\u9fa5]/.test(line))
+    .filter((line) => !/\p{Script=Han}/u.test(line))
     .join('\n');
 }
 
@@ -78,6 +78,7 @@ function toFullWidth(char: string): string {
 }
 
 function toHalfWidth(char: string): string {
+  if (char === '。') return '.';
   const code = char.charCodeAt(0);
   if (code > 65280 && code < 65375) return String.fromCharCode(code - 65248);
   if (code === 12288) return String.fromCharCode(32);
@@ -85,12 +86,12 @@ function toHalfWidth(char: string): string {
 }
 
 export function toggleFullHalfWidth(text: string): { text: string; mode: 'full' | 'half' } {
-  const hasHalfWidthPunct = /[!,.:;?]/.test(text);
+  const hasHalfWidthContent = /[\u0020-\u007e]/.test(text);
   return {
     text: Array.from(text)
-      .map(hasHalfWidthPunct ? toFullWidth : toHalfWidth)
+      .map(hasHalfWidthContent ? toFullWidth : toHalfWidth)
       .join(''),
-    mode: hasHalfWidthPunct ? 'full' : 'half',
+    mode: hasHalfWidthContent ? 'full' : 'half',
   };
 }
 
@@ -134,6 +135,20 @@ function buildFindRegex(findText: string, options: FindReplaceOptions): RegExp {
   return new RegExp(wrappedSource, flags);
 }
 
+function advanceRegexIndex(text: string, regex: RegExp): void {
+  const currentIndex = regex.lastIndex;
+  if (!regex.unicode || currentIndex >= text.length) {
+    regex.lastIndex = currentIndex + 1;
+    return;
+  }
+
+  const firstCodeUnit = text.charCodeAt(currentIndex);
+  const secondCodeUnit = text.charCodeAt(currentIndex + 1);
+  const isSurrogatePair =
+    firstCodeUnit >= 0xd800 && firstCodeUnit <= 0xdbff && secondCodeUnit >= 0xdc00 && secondCodeUnit <= 0xdfff;
+  regex.lastIndex = currentIndex + (isSurrogatePair ? 2 : 1);
+}
+
 export function findMatchRanges(
   text: string,
   findText: string,
@@ -161,7 +176,7 @@ export function findMatchRanges(
       }
 
       if (match[0].length === 0) {
-        regex.lastIndex += 1;
+        advanceRegexIndex(text, regex);
       }
     }
 

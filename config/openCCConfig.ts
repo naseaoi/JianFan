@@ -1,0 +1,2 @@
+export const OPENCC_MAX_TEXT_LENGTH = 5000000;
+export const OPENCC_TIMEOUT_MS = 10000;

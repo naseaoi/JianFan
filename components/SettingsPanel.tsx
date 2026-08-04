@@ -55,7 +55,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
         aria-modal="true"
         aria-label="设置"
         tabIndex={-1}
-        className="relative w-full max-w-xl
+        className="relative w-full max-w-xl max-h-[calc(100dvh-2rem)]
         bg-white/80 dark:bg-neutral-900/80 backdrop-blur-xl
         rounded-3xl shadow-2xl
         border border-white/50 dark:border-white/10
@@ -74,7 +74,7 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </button>
         </div>
 
-        <div className="p-4 md:p-6 space-y-6">
+        <div className="min-h-0 overflow-y-auto p-4 md:p-6 space-y-6 custom-scrollbar">
           <ThemeSettingsSection theme={theme} onToggleTheme={onToggleTheme} />
           <DisplaySettingsSection
             isFooterInfoVisible={isFooterInfoVisible}
