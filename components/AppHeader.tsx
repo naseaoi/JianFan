@@ -33,8 +33,9 @@ const AppHeader: React.FC<AppHeaderProps> = ({
 
   return (
     <header className="relative flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-gray-200/50 dark:border-white/10 flex-shrink-0">
-      <h1 className="min-w-0 truncate text-base font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 sm:text-xl">
-        文本编辑工具
+      <h1 className="min-w-0 flex-shrink text-base font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-indigo-600 dark:from-sky-400 dark:to-indigo-400 sm:text-xl">
+        <span className="sm:hidden">简繁</span>
+        <span className="hidden sm:inline">文本编辑工具</span>
       </h1>
       <div className="flex flex-shrink-0 items-center gap-1 sm:gap-1.5">
         <button

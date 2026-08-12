@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { HighlightBracketPair } from '../types';
 import { FindReplaceOptions } from '../utils/textTransforms';
 import type { TextTransformResult } from '../workers/executeTextTransform';
@@ -16,6 +16,8 @@ interface UseTextActionsParams {
   highlightBracketPairs: HighlightBracketPair[];
 }
 
+export const CONVERSION_PROGRESS_DELAY_MS = 300;
+
 export function useTextActions({
   text,
   customPunctuation,
@@ -29,7 +31,19 @@ export function useTextActions({
   const conversionRequestIdRef = useRef(0);
   const replaceRequestIdRef = useRef(0);
   const transformRequestIdRef = useRef(0);
+  const conversionProgressTimerRef = useRef<number | null>(null);
+  const [convertingFrom, setConvertingFrom] = useState<'cn' | 'tw' | null>(null);
+  const [conversionProgressFrom, setConversionProgressFrom] = useState<'cn' | 'tw' | null>(null);
   currentTextRef.current = text;
+
+  const clearConversionProgressTimer = useCallback(() => {
+    if (conversionProgressTimerRef.current !== null) {
+      window.clearTimeout(conversionProgressTimerRef.current);
+      conversionProgressTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearConversionProgressTimer, [clearConversionProgressTimer]);
 
   const runTransform = useCallback(
     (
@@ -72,22 +86,43 @@ export function useTextActions({
 
       const sourceText = text;
       const requestId = ++conversionRequestIdRef.current;
+      clearConversionProgressTimer();
+      setConvertingFrom(from);
+      setConversionProgressFrom(null);
+      conversionProgressTimerRef.current = window.setTimeout(() => {
+        conversionProgressTimerRef.current = null;
+        if (requestId === conversionRequestIdRef.current) {
+          setConversionProgressFrom(from);
+        }
+      }, CONVERSION_PROGRESS_DELAY_MS);
       const runConversion = async () => {
-        const convertedText = await convert(from, sourceText);
-        if (requestId !== conversionRequestIdRef.current || currentTextRef.current !== sourceText) {
-          showNotification('文本已变化，本次转换已取消');
-          return;
+        try {
+          const convertedText = await convert(from, sourceText);
+          if (requestId !== conversionRequestIdRef.current || currentTextRef.current !== sourceText) {
+            showNotification('文本已变化，本次转换已取消');
+            return;
+          }
+          if (convertedText === null) {
+            showNotification('转换功能不可用');
+            return;
+          }
+          applyTextChange(convertedText, true, `已转为${to === 'tw' ? '繁体' : '简体'}`);
+        } catch {
+          if (requestId === conversionRequestIdRef.current) {
+            showNotification('转换功能不可用');
+          }
+        } finally {
+          if (requestId === conversionRequestIdRef.current) {
+            clearConversionProgressTimer();
+            setConvertingFrom(null);
+            setConversionProgressFrom(null);
+          }
         }
-        if (convertedText === null) {
-          showNotification('转换功能不可用');
-          return;
-        }
-        applyTextChange(convertedText, true, `已转为${to === 'tw' ? '繁体' : '简体'}`);
       };
 
       void runConversion();
     },
-    [applyTextChange, convert, showNotification, text],
+    [applyTextChange, clearConversionProgressTimer, convert, showNotification, text],
   );
 
   const handlePreloadConvert = useCallback(
@@ -203,6 +238,8 @@ export function useTextActions({
   );
 
   return {
+    convertingFrom,
+    conversionProgressFrom,
     handleConvert,
     handlePreloadConvert,
     handleCopy,

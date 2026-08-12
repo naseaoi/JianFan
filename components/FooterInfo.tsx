@@ -50,8 +50,6 @@ const FooterInfo: React.FC = () => {
 
     const mediaQuery = window.matchMedia(HOVER_MEDIA_QUERY);
     if (!mediaQuery.matches) {
-      setIsFooterVisible(true);
-      footerVisibleRef.current = true;
       return;
     }
 

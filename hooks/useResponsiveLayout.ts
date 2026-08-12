@@ -55,7 +55,7 @@ export function useResponsiveLayout(isAppFullscreen: boolean) {
 
     const mainContentLayoutClasses = isMobileOrPortraitLayout ? 'flex-col space-y-4' : 'flex-row space-x-6';
     const textAreaWidthClass = isMobileOrPortraitLayout
-      ? 'w-full h-[40vh] flex-shrink-0'
+      ? 'w-full h-[34dvh] min-h-[13rem] max-h-[20rem] flex-shrink-0'
       : isAppFullscreen
         ? 'w-3/4'
         : 'w-3/5';
@@ -68,7 +68,7 @@ export function useResponsiveLayout(isAppFullscreen: boolean) {
       shadow-sm backdrop-blur-md
       transition-all duration-300 ease-in-out
       ${panelWidthClass}
-      custom-scrollbar overflow-y-auto
+      overflow-hidden md:overflow-y-auto md:custom-scrollbar
     `;
 
     return {

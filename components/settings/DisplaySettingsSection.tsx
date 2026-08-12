@@ -25,7 +25,7 @@ const DisplaySettingsSection: React.FC<DisplaySettingsSectionProps> = ({
           aria-pressed={isFooterInfoVisible}
           {...getButtonLabelProps('切换底部隐藏信息栏')}
         >
-          <span className="font-medium">底部隐藏信息栏</span>
+          <span className="font-medium">桌面底部信息栏</span>
           <span className="text-xs font-semibold">{isFooterInfoVisible ? '已开启' : '已关闭'}</span>
         </button>
       </div>

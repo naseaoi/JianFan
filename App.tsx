@@ -91,6 +91,8 @@ const App: React.FC = () => {
   const highlightBracketPairs = useMemo(() => resolveHighlightBracketPairs(highlightBracketIds), [highlightBracketIds]);
 
   const {
+    convertingFrom,
+    conversionProgressFrom,
     handleConvert,
     handlePreloadConvert,
     handleCopy,
@@ -241,6 +243,8 @@ const App: React.FC = () => {
               currentText={text}
               registerFindShortcut={registerFindShortcut}
               registerReplaceShortcut={registerReplaceShortcut}
+              convertingFrom={convertingFrom}
+              conversionProgressFrom={conversionProgressFrom}
             />
           </div>
         </main>
@@ -275,7 +279,10 @@ const App: React.FC = () => {
         {latestNotificationMessage}
       </div>
 
-      <div className="fixed bottom-6 right-6 z-[60] w-full max-w-sm pointer-events-none" aria-live="off">
+      <div
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-4 right-4 z-[60] pointer-events-none sm:bottom-6 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
+        aria-live="off"
+      >
         <div className="relative w-full flex flex-col items-end space-y-2">
           {notifications.map((n, index) => (
             <NotificationToast

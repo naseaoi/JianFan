@@ -7,12 +7,14 @@ interface PunctuationActionsSectionProps {
   customPunctuation: string;
   onCustomPunctuationChange: (value: string) => void;
   onApplyCustomPunctuation: () => void;
+  isTextEmpty: boolean;
 }
 
 const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
   customPunctuation,
   onCustomPunctuationChange,
   onApplyCustomPunctuation,
+  isTextEmpty,
 }) => {
   return (
     <div className="pt-2">
@@ -39,6 +41,7 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
           colorScheme="theme"
           className="w-full flex-shrink-0 px-6 sm:w-auto"
           title="为每行末尾添加指定标点 (若无)"
+          disabled={isTextEmpty || !customPunctuation.trim()}
         />
       </div>
     </div>

@@ -246,7 +246,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           colorScheme="theme"
           className="w-full px-2 sm:w-auto"
           title="替换所有匹配项"
-          disabled={!findText || !isPreviewCurrent || !!findPreview.error}
+          disabled={!currentText || !findText || !isPreviewCurrent || !!findPreview.error}
         />
       </div>
       <div className="mt-2 rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-black/20 px-2 py-2">

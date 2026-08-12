@@ -12,6 +12,24 @@ function getEditorPreview(textarea: HTMLTextAreaElement): HTMLDivElement {
 }
 
 describe('App Component', () => {
+  it('disables text actions until usable input is available', () => {
+    render(<App />);
+
+    expect(screen.getByRole('button', { name: '转为繁体' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '去除空行' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' })).toBeDisabled();
+
+    const textarea = screen.getByPlaceholderText('在此处输入文本...');
+    fireEvent.change(textarea, { target: { value: '可处理文本' } });
+
+    expect(screen.getByRole('button', { name: '转为繁体' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '去除空行' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/自定义句末符号输入框/), { target: { value: '。' } });
+    expect(screen.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' })).toBeEnabled();
+  });
+
   it('renders title and accepts text input', () => {
     render(<App />);
     expect(screen.getByText('文本编辑工具')).toBeInTheDocument();

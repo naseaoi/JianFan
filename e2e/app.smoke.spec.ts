@@ -4,7 +4,7 @@ const LONG_TEXT = `${'长文本'.repeat(100001)}\n末尾`;
 
 async function openApp(page: Page) {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '文本编辑工具' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
 async function setTextareaValue(textarea: Locator, value: string) {
@@ -220,6 +220,42 @@ test.describe('应用冒烟', () => {
     expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(667);
     await page.getByRole('button', { name: '增加字符预算' }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: '增加字符预算' })).toBeVisible();
+  });
+
+  test('移动端操作标签可直接切换且底部浮层不遮挡', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openApp(page);
+
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    await textarea.fill('汉语测试文本');
+
+    await expect(page.getByRole('heading', { name: '简繁' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: '转换' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: '清理' }).click();
+    await expect(page.getByRole('button', { name: '去除空行' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /自定义句末符号输入框/ })).toBeVisible();
+
+    await textarea.focus();
+    await page.keyboard.press('ControlOrMeta+F');
+    await expect(page.getByRole('tab', { name: '查找' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('textbox', { name: '查找内容' })).toBeFocused();
+
+    await page.getByRole('tab', { name: '转换' }).click();
+    await page.getByRole('button', { name: '转为繁体' }).click();
+    await expect(textarea).toHaveValue('漢語測試文本');
+    await expect(page.locator('#juan-message')).toHaveCSS('pointer-events', 'none');
+
+    const toast = page.locator('[aria-live="off"]').getByText('已转为繁体');
+    await expect(toast).toBeVisible();
+    await expect
+      .poll(async () => {
+        const toastBounds = await toast.boundingBox();
+        if (!toastBounds) {
+          return false;
+        }
+        return toastBounds.x >= 0 && toastBounds.x + toastBounds.width <= 375;
+      })
+      .toBe(true);
   });
 
   test('大文本清理和简繁转换使用生产 Worker', async ({ page }) => {

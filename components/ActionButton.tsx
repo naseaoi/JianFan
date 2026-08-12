@@ -1,4 +1,5 @@
 import React from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface ActionButtonProps {
@@ -10,6 +11,7 @@ interface ActionButtonProps {
   fullWidth?: boolean;
   className?: string;
   disabled?: boolean;
+  isBusy?: boolean;
   title?: string;
 }
 
@@ -22,6 +24,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   fullWidth = false,
   className = '',
   disabled = false,
+  isBusy = false,
   title,
 }) => {
   const buttonLabel = title || label;
@@ -96,9 +99,11 @@ const ActionButton: React.FC<ActionButtonProps> = ({
       onMouseEnter={onMouseEnter}
       onFocus={onFocus}
       disabled={disabled}
+      aria-busy={isBusy || undefined}
       className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[100px]'} ${className}`}
       {...getButtonLabelProps(buttonLabel)}
     >
+      {isBusy ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
       {label}
     </button>
   );
