@@ -87,8 +87,6 @@ export function useOpenCCConverter() {
     return loaderRef.current[direction] ?? false;
   }, []);
 
-  useEffect(() => terminateWorker, [terminateWorker]);
-
   const convert = useCallback(
     async (from: 'cn' | 'tw', text: string): Promise<string | null> => {
       const direction: OpenCCDirection = from === 'cn' ? 'cn2tw' : 'tw2cn';
@@ -145,6 +143,13 @@ export function useOpenCCConverter() {
     },
     [ensureLoaded, ensureWorker],
   );
+
+  useEffect(() => {
+    preload('cn');
+    preload('tw');
+
+    return terminateWorker;
+  }, [preload, terminateWorker]);
 
   return {
     convert,

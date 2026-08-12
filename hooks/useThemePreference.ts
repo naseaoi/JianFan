@@ -4,6 +4,13 @@ import { readStorageItem, writeStorageItem } from '../utils/safeStorage';
 
 const THEME_STORAGE_KEY = 'theme';
 
+const applyTheme = (theme: Theme) => {
+  const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  document.documentElement.classList.toggle('dark', isDark);
+  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+};
+
 const readInitialTheme = (): Theme => {
   if (typeof window === 'undefined') {
     return 'system';
@@ -19,19 +26,12 @@ export function useThemePreference() {
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
 
   useEffect(() => {
-    const applyTheme = () => {
-      const isDark =
-        theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-      document.documentElement.classList.toggle('dark', isDark);
-    };
-
-    applyTheme();
+    applyTheme(theme);
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleSystemChange = () => {
       if (theme === 'system') {
-        applyTheme();
+        applyTheme(theme);
       }
     };
 
@@ -40,6 +40,7 @@ export function useThemePreference() {
   }, [theme]);
 
   const setThemePreference = useCallback((newTheme: Theme) => {
+    applyTheme(newTheme);
     setTheme(newTheme);
     writeStorageItem(THEME_STORAGE_KEY, newTheme);
   }, []);

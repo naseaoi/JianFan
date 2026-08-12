@@ -9,22 +9,13 @@ describe('useOpenCCConverter', () => {
     vi.clearAllMocks();
   });
 
-  it('does not load converters on render', () => {
+  it('preloads both converter directions on render', async () => {
     renderHook(() => useOpenCCConverter());
-
-    expect(cn2tModule.Converter).not.toHaveBeenCalled();
-    expect(t2cnModule.Converter).not.toHaveBeenCalled();
-  });
-
-  it('preloads only the requested converter direction', async () => {
-    const { result } = renderHook(() => useOpenCCConverter());
-
-    result.current.preload('cn');
 
     await waitFor(() => {
       expect(cn2tModule.Converter).toHaveBeenCalled();
+      expect(t2cnModule.Converter).toHaveBeenCalled();
     });
-    expect(t2cnModule.Converter).not.toHaveBeenCalled();
   });
 
   it('reuses the latest conversion result for the same text and direction', async () => {

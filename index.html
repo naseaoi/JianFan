@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>文本编辑工具</title>
     <link rel="icon" href="/favicon.png" type="image/png">
+    <script>
+      (() => {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        let theme = 'system';
+
+        try {
+          const savedTheme = window.localStorage.getItem('theme');
+          if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+            theme = savedTheme;
+          }
+        } catch {}
+
+        const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      })();
+    </script>
 </head>
 <body class="flex items-center justify-center min-h-screen bg-gradient-modern transition-colors duration-500 ease-in-out selection:bg-sky-200 selection:text-sky-900 dark:selection:bg-sky-900 dark:selection:text-sky-100">
     <div id="root" class="w-full h-full flex items-center justify-center"></div>

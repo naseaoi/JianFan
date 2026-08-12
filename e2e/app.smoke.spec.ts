@@ -21,6 +21,27 @@ async function getEditorPreviewText(textarea: Locator) {
 }
 
 test.describe('应用冒烟', () => {
+  test('深色主题在首帧前恢复', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('theme', 'dark');
+      window.requestAnimationFrame(() => {
+        (window as Window & { themeWasDarkAtFirstFrame?: boolean }).themeWasDarkAtFirstFrame =
+          document.documentElement.classList.contains('dark');
+      });
+    });
+
+    await openApp(page);
+
+    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as Window & { themeWasDarkAtFirstFrame?: boolean }).themeWasDarkAtFirstFrame ?? false,
+        ),
+      )
+      .toBe(true);
+  });
+
   test('支持真实粘贴、滚动和快捷键查找替换', async ({ context, page }) => {
     await openApp(page);
 
