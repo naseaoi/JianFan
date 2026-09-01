@@ -58,6 +58,19 @@ test.describe('应用冒烟', () => {
     const isScrollable = await textarea.evaluate((element) => element.scrollHeight > element.clientHeight);
     expect(isScrollable).toBe(true);
 
+    const scrollOwnerState = await textarea.evaluate((element) => {
+      const highlightLayer = element.previousElementSibling as HTMLElement | null;
+      const editorFrame = element.parentElement;
+      return {
+        textareaOverflowY: getComputedStyle(element).overflowY,
+        highlightOverflowY: highlightLayer ? getComputedStyle(highlightLayer).overflowY : '',
+        editorFrameOverflow: editorFrame ? getComputedStyle(editorFrame).overflow : '',
+      };
+    });
+    expect(scrollOwnerState.textareaOverflowY).toBe('auto');
+    expect(scrollOwnerState.highlightOverflowY).toBe('hidden');
+    expect(scrollOwnerState.editorFrameOverflow).toBe('hidden');
+
     const box = await textarea.boundingBox();
     expect(box).not.toBeNull();
     if (!box) {

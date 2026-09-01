@@ -106,6 +106,33 @@ describe('App Component', () => {
     expect(inputs[2]).toHaveFocus();
   });
 
+  it('replaces a selected quotation mark without crashing', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const { container } = render(<App />);
+      const textarea = container.querySelector('textarea') as HTMLTextAreaElement;
+      fireEvent.change(textarea, { target: { value: 'before "quoted" after' } });
+      fireEvent.focus(textarea);
+      textarea.setSelectionRange(7, 8);
+      fireEvent.keyDown(window, { key: 'h', ctrlKey: true });
+
+      const inputs = container.querySelectorAll('input[type="text"]');
+      fireEvent.change(inputs[2], { target: { value: 'x' } });
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: '替换所有匹配项' }));
+        await Promise.resolve();
+      });
+
+      expect(textarea.value).toBe('before xquotedx after');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('navigates find matches and highlights the current match', () => {
     vi.useFakeTimers();
 
@@ -159,6 +186,8 @@ describe('App Component', () => {
 
       expect(preview.scrollTop).toBe(240);
       expect(preview.scrollLeft).toBe(18);
+      expect(preview.className).toContain('overflow-hidden');
+      expect(textarea.className).toContain('overflow-y-auto');
     } finally {
       window.requestAnimationFrame = originalRequestAnimationFrame;
     }

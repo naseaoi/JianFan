@@ -82,6 +82,17 @@ describe('textTransforms', () => {
     expect(result.matchCount).toBe(2);
   });
 
+  it('finds and replaces quotation marks as literal text', () => {
+    const result = findAndReplaceAll('before "quoted" after', '"', 'x');
+
+    expect(result.text).toBe('before xquotedx after');
+    expect(result.matchCount).toBe(2);
+    expect(findMatchRanges('before "quoted" after', '"').matches).toEqual([
+      { start: 7, end: 8 },
+      { start: 14, end: 15 },
+    ]);
+  });
+
   it('rejects replacement output above the configured limit', () => {
     const result = findAndReplaceAll('aaaa', 'a', 'xx', {}, 5);
 

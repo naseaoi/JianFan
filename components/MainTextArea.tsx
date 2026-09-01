@@ -289,7 +289,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     syncHighlightScroll();
   }, [highlightLines, plainPreviewText, syncHighlightScroll, value]);
 
-  const sharedClasses = `w-full p-4 md:p-6 rounded-2xl text-base leading-relaxed custom-scrollbar overflow-y-auto flex-grow transition-colors duration-300 ease-in-out min-h-[7rem]`;
+  const sharedClasses = `p-4 md:p-6 rounded-2xl text-base leading-relaxed transition-colors duration-300 ease-in-out min-h-[7rem]`;
   const sharedStyles: React.CSSProperties = {
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',
@@ -306,16 +306,18 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
-      <div className="relative w-full flex-grow min-h-0 group">
+      <div
+        className="relative w-full flex-grow min-h-0 group overflow-hidden rounded-2xl
+                   bg-white/50 dark:bg-white/5
+                   border border-white/60 dark:border-white/5 shadow-inner"
+      >
         <div
           ref={highlightRef}
-          className={`${sharedClasses} absolute top-0 left-0 h-full
-                         bg-white/50 dark:bg-white/5
-                         border border-white/60 dark:border-white/5
+          className={`${sharedClasses} absolute inset-1 overflow-hidden
+                         bg-transparent border border-transparent
                          text-gray-900 dark:text-neutral-100
                          group-focus-within:bg-white/80 dark:group-focus-within:bg-black/20
                          group-focus-within:ring-2 group-focus-within:ring-sky-500/30 group-focus-within:border-sky-500/50
-                         shadow-inner
                          pointer-events-none`}
           style={sharedStyles}
           aria-hidden="true"
@@ -330,7 +332,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
           onSelect={scheduleHighlightScrollSync}
           onScroll={handleScroll}
           placeholder={placeholder || '请输入文本...'}
-          className={`${sharedClasses} absolute top-0 left-0 h-full 
+          className={`${sharedClasses} custom-scrollbar absolute inset-1 overflow-y-auto
                          bg-transparent text-transparent caret-sky-600 dark:caret-sky-400
                          resize-none z-10 border border-transparent outline-none`}
           style={sharedStyles}

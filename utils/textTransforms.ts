@@ -127,6 +127,75 @@ export interface FindReplaceOptions {
   useRegex?: boolean;
 }
 
+function getLiteralSearchValues(
+  text: string,
+  findText: string,
+  caseSensitive: boolean,
+): { text: string; findText: string } | null {
+  if (caseSensitive) {
+    return { text, findText };
+  }
+
+  const normalizedText = text.toLocaleLowerCase();
+  const normalizedFindText = findText.toLocaleLowerCase();
+  if (normalizedText.length !== text.length || normalizedFindText.length !== findText.length) {
+    return null;
+  }
+
+  return { text: normalizedText, findText: normalizedFindText };
+}
+
+function findLiteralMatchRanges(
+  searchText: string,
+  searchFindText: string,
+  matchLength: number,
+  maxRanges: number,
+): { matchCount: number; matches: FindMatchRange[]; truncated: boolean; matchedChars: number } {
+  const matches: FindMatchRange[] = [];
+  let matchCount = 0;
+  let matchedChars = 0;
+  let searchStart = 0;
+  let matchIndex = searchText.indexOf(searchFindText, searchStart);
+
+  while (matchIndex !== -1) {
+    matchCount += 1;
+    matchedChars += matchLength;
+    if (matches.length < maxRanges) {
+      matches.push({ start: matchIndex, end: matchIndex + matchLength });
+    }
+    searchStart = matchIndex + matchLength;
+    matchIndex = searchText.indexOf(searchFindText, searchStart);
+  }
+
+  return { matchCount, matches, truncated: matchCount > matches.length, matchedChars };
+}
+
+function replaceLiteralMatches(
+  text: string,
+  searchText: string,
+  searchFindText: string,
+  replaceText: string,
+): { text: string; matchCount: number } {
+  const parts: string[] = [];
+  let matchCount = 0;
+  let sourceStart = 0;
+  let matchIndex = searchText.indexOf(searchFindText, sourceStart);
+
+  while (matchIndex !== -1) {
+    parts.push(text.slice(sourceStart, matchIndex), replaceText);
+    matchCount += 1;
+    sourceStart = matchIndex + searchFindText.length;
+    matchIndex = searchText.indexOf(searchFindText, sourceStart);
+  }
+
+  if (matchCount === 0) {
+    return { text, matchCount };
+  }
+
+  parts.push(text.slice(sourceStart));
+  return { text: parts.join(''), matchCount };
+}
+
 function buildFindRegex(findText: string, options: FindReplaceOptions): RegExp {
   const { caseSensitive = false, wholeWord = false, useRegex = false } = options;
   const source = useRegex ? findText : escapeRegex(findText);
@@ -157,6 +226,18 @@ export function findMatchRanges(
 ): { matchCount: number; matches: FindMatchRange[]; error?: string; truncated: boolean; matchedChars: number } {
   if (!findText) {
     return { matchCount: 0, matches: [], truncated: false, matchedChars: 0 };
+  }
+
+  if (!options.useRegex && !options.wholeWord) {
+    const literalSearchValues = getLiteralSearchValues(text, findText, options.caseSensitive ?? false);
+    if (literalSearchValues) {
+      return findLiteralMatchRanges(
+        literalSearchValues.text,
+        literalSearchValues.findText,
+        findText.length,
+        maxRanges,
+      );
+    }
   }
 
   try {
@@ -204,6 +285,30 @@ export function findAndReplaceAll(
 ): { text: string; matchCount: number; error?: string } {
   if (!findText) {
     return { text, matchCount: 0 };
+  }
+
+  if (!options.useRegex && !options.wholeWord) {
+    const literalSearchValues = getLiteralSearchValues(text, findText, options.caseSensitive ?? false);
+    if (literalSearchValues) {
+      const matchResult = findLiteralMatchRanges(
+        literalSearchValues.text,
+        literalSearchValues.findText,
+        findText.length,
+        0,
+      );
+      const estimatedOutputLength =
+        text.length - matchResult.matchedChars + matchResult.matchCount * replaceText.length;
+      if (estimatedOutputLength > maxOutputLength) {
+        return { text, matchCount: 0, error: '替换结果过大，操作已取消' };
+      }
+
+      return replaceLiteralMatches(
+        text,
+        literalSearchValues.text,
+        literalSearchValues.findText,
+        replaceText,
+      );
+    }
   }
 
   try {
