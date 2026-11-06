@@ -13,6 +13,7 @@ import type {
 const VALID_ACTIONS = new Set<TextTransformAction>([
   'remove-parentheses',
   'remove-chinese-lines',
+  'remove-number-prefixes',
   'auto-wrap-lines',
   'toggle-width',
   'remove-empty-lines',

@@ -99,6 +99,7 @@ const App: React.FC = () => {
     handleClear,
     handleRemoveParentheses,
     handleRemoveChinese,
+    handleRemoveNumberPrefixes,
     handleAutoWrapLines,
     handleToggleFullWidth,
     handleRemoveEmptyLines,
@@ -231,6 +232,7 @@ const App: React.FC = () => {
               onPreloadConvert={handlePreloadConvert}
               onRemoveParentheses={handleRemoveParentheses}
               onRemoveChinese={handleRemoveChinese}
+              onRemoveNumberPrefixes={handleRemoveNumberPrefixes}
               onAutoWrapLines={handleAutoWrapLines}
               onToggleFullWidth={handleToggleFullWidth}
               onRemoveEmptyLines={handleRemoveEmptyLines}

@@ -8,6 +8,7 @@ import {
   removeChineseLines,
   removeEmptyLines,
   removeEndOfLinePunctuation,
+  removeNumberPrefixes,
   removeParenthesesContent,
   toggleFullHalfWidth,
 } from './textTransforms';
@@ -42,6 +43,86 @@ describe('textTransforms', () => {
     expect(autoWrapLines(input)).toBe('你好，\n世界。\nhello,\nworld!');
   });
 
+  it('wraps after half-width and full-width semicolons without adding blank lines', () => {
+    const input = 'First; second；third;\nFourth;  ';
+    const expected = 'First;\nsecond；\nthird;\nFourth;';
+    expect(autoWrapLines(input)).toBe(expected);
+    expect(autoWrapLines(expected)).toBe(expected);
+  });
+
+  it.each(Array.from(',.;:!?，。；：！？、．｡､﹐﹑﹒﹔﹕﹖﹗︐︑︒︓︔︕︖…‥—–―~～〜〰‼⁇⁈⁉‽،؛؟۔'))(
+    'uses consistent wrap, append and removal rules for %s',
+    (mark) => {
+      expect(autoWrapLines(`甲${mark}乙`)).toBe(`甲${mark}\n乙`);
+      expect(applyCustomPunctuationToLines(`甲${mark}`, '。')).toBe(`甲${mark}`);
+      expect(removeEndOfLinePunctuation(`甲${mark}`)).toBe('甲');
+    },
+  );
+
+  it.each([
+    ['Really?! Next... Done‼', 'Really?!\nNext...\nDone‼'],
+    ['等等……然后——继续。', '等等……\n然后——\n继续。'],
+    ['他说：“好！”然后走了。', '他说：\n“好！”\n然后走了。'],
+    ['「结束？！」（下一句。）', '「结束？！」\n（下一句。）'],
+    ['“Done!” Next.', '“Done!”\nNext.'],
+    ['＂Done！＂ Next.', '＂Done！＂\nNext.'],
+    ['“Done! ” Next.', '“Done! ”\nNext.'],
+    ['Price 1,234.56; time 12:30; v1.2.3.', 'Price 1,234.56;\ntime 12:30;\nv1.2.3.'],
+    ['１．２３，４５６；１２：３０。', '１．２３，４５６；\n１２：３０。'],
+    ['1. First sentence. Next.', '1. First sentence.\nNext.'],
+    ['Dr. Smith lives in the U.S.A. today; OK.', 'Dr. Smith lives in the U.S.A. today;\nOK.'],
+    ['Visit https://example.com/a?q=1,2; next.', 'Visit https://example.com/a?q=1,2;\nnext.'],
+    ['Mail first.last+tag@example.com; next.', 'Mail first.last+tag@example.com;\nnext.'],
+    ['well-known / A_B / 30% / 张·三', 'well-known / A_B / 30% / 张·三'],
+    ['A;\r\nB；\rC。\u2028D!\u2029E?', 'A;\nB；\nC。\nD!\nE?'],
+  ])('wraps text without separating punctuation groups or protected content: %s', (input, expected) => {
+    expect(autoWrapLines(input)).toBe(expected);
+    expect(autoWrapLines(expected)).toBe(expected);
+  });
+
+  it.each(['“完成！”', '「完成……」', '(Done.)', '【（结束？！）】', '"Done!"', '“Done! ”', 'Done‼'])(
+    'recognizes existing punctuation before closing delimiters: %s',
+    (input) => expect(applyCustomPunctuationToLines(input, '。')).toBe(input),
+  );
+
+  it('appends outside unpunctuated delimiters and leaves units and word symbols meaningful', () => {
+    expect(applyCustomPunctuationToLines('“完成”\n(Done)\n30%\nA_B\nname@example.com', '。')).toBe(
+      '“完成”。\n(Done)。\n30%。\nA_B。\nname@example.com。',
+    );
+  });
+
+  it('trims custom suffix whitespace and recognizes multi-character suffixes inside quotes', () => {
+    const once = applyCustomPunctuationToLines('First\n“Second※※”', ' ※※ ');
+    expect(once).toBe('First※※\n“Second※※”');
+    expect(applyCustomPunctuationToLines(once, ' ※※ ')).toBe(once);
+    expect(applyCustomPunctuationToLines(' text  ', '  ')).toBe(' text  ');
+  });
+
+  it('handles all supported line endings when applying and removing punctuation', () => {
+    expect(applyCustomPunctuationToLines('A\rB!\r\nC\u2028D。\u2029E', '。')).toBe('A。\nB!\nC。\nD。\nE。');
+    expect(removeEndOfLinePunctuation('A。\rB!\r\nC；\u2028D。\u2029E…')).toBe('A\nB\nC\nD\nE');
+  });
+
+  it('handles long dotted content without repeatedly searching for a missing email suffix', () => {
+    const text = 'abc.'.repeat(50000);
+    expect(autoWrapLines(text)).toBe(text);
+  });
+
+  it('removes indented list numbers with common half-width and full-width markers', () => {
+    const input = ' 1. First\n\t20、Second\n3) Third\n４．Fourth\n　（５） Fifth\n(6) Sixth\n７）Seventh\n8.第八项';
+    expect(removeNumberPrefixes(input)).toBe('First\nSecond\nThird\nFourth\nFifth\nSixth\nSeventh\n第八项');
+  });
+
+  it('preserves line breaks, decimals, versions and numbers in content', () => {
+    const input =
+      '\r\n 1. Full 3D with 2 choices\r\n\r\n3.14 is pi\n１．２ version\n2026 plans\n  Unnumbered 2. text\n42';
+    const expected =
+      '\r\nFull 3D with 2 choices\r\n\r\n3.14 is pi\n１．２ version\n2026 plans\n  Unnumbered 2. text\n42';
+    expect(removeNumberPrefixes(input)).toBe(expected);
+    expect(removeNumberPrefixes(expected)).toBe(expected);
+    expect(removeNumberPrefixes('')).toBe('');
+  });
+
   it('toggles full/half width by current punctuation', () => {
     const toFull = toggleFullHalfWidth('a,b');
     expect(toFull.mode).toBe('full');
@@ -63,6 +144,18 @@ describe('textTransforms', () => {
   it('applies custom punctuation if missing', () => {
     const input = '第一行\n第二行。\n';
     expect(applyCustomPunctuationToLines(input, '。')).toBe('第一行。\n第二行。\n');
+  });
+
+  it('keeps existing enumeration commas and does not append them again', () => {
+    const input = '第一行、  \n第二行\n第三行;\n\n  ';
+    const expected = '第一行、\n第二行、\n第三行;\n\n';
+    expect(applyCustomPunctuationToLines(input, '、')).toBe(expected);
+    expect(applyCustomPunctuationToLines(expected, '、')).toBe(expected);
+    expect(applyCustomPunctuationToLines('第一行、', '。')).toBe('第一行、');
+  });
+
+  it('does not duplicate an existing custom suffix', () => {
+    expect(applyCustomPunctuationToLines('First※\nSecond', '※')).toBe('First※\nSecond※');
   });
 
   it('removes end of line punctuation', () => {

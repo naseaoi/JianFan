@@ -168,6 +168,10 @@ export function useTextActions({
     runTransform('remove-chinese-lines', {}, '中文行已去除');
   }, [runTransform]);
 
+  const handleRemoveNumberPrefixes = useCallback(() => {
+    runTransform('remove-number-prefixes', {}, '数字前缀已去除');
+  }, [runTransform]);
+
   const handleAutoWrapLines = useCallback(() => {
     runTransform('auto-wrap-lines', {}, '已自动换行');
   }, [runTransform]);
@@ -246,6 +250,7 @@ export function useTextActions({
     handleClear,
     handleRemoveParentheses,
     handleRemoveChinese,
+    handleRemoveNumberPrefixes,
     handleAutoWrapLines,
     handleToggleFullWidth,
     handleRemoveEmptyLines,

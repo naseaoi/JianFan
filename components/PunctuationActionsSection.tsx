@@ -7,6 +7,7 @@ interface PunctuationActionsSectionProps {
   customPunctuation: string;
   onCustomPunctuationChange: (value: string) => void;
   onApplyCustomPunctuation: () => void;
+  onRemoveEndOfLinePunctuation: () => void;
   isTextEmpty: boolean;
 }
 
@@ -14,12 +15,13 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
   customPunctuation,
   onCustomPunctuationChange,
   onApplyCustomPunctuation,
+  onRemoveEndOfLinePunctuation,
   isTextEmpty,
 }) => {
   return (
-    <div className="pt-2">
+    <div className="pt-3">
       <PanelSectionHeader title="句末符号" />
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
         <input
           type="text"
           value={customPunctuation}
@@ -39,9 +41,19 @@ const PunctuationActionsSection: React.FC<PunctuationActionsSectionProps> = ({
           onClick={onApplyCustomPunctuation}
           label="添加"
           colorScheme="theme"
-          className="w-full flex-shrink-0 px-6 sm:w-auto"
+          fullWidth
+          className="px-3"
           title="为每行末尾添加指定标点 (若无)"
           disabled={isTextEmpty || !customPunctuation.trim()}
+        />
+        <ActionButton
+          onClick={onRemoveEndOfLinePunctuation}
+          label="去除"
+          title="去除句末符号"
+          colorScheme="red"
+          fullWidth
+          className="px-3"
+          disabled={isTextEmpty}
         />
       </div>
     </div>

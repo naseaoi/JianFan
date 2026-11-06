@@ -24,7 +24,7 @@ const ConversionActionsSection: React.FC<ConversionActionsSectionProps> = ({
   return (
     <div>
       <PanelSectionHeader title="常规转换" />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2">
         <ActionButton
           onClick={() => onConvert('cn', 'tw')}
           onMouseEnter={() => onPreloadConvert('cn')}
@@ -46,7 +46,7 @@ const ConversionActionsSection: React.FC<ConversionActionsSectionProps> = ({
           title={conversionProgressFrom === 'tw' ? '正在转换为简体' : undefined}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3 mt-3">
+      <div className="grid grid-cols-2 gap-2 mt-2">
         <ActionButton onClick={onAutoWrapLines} label="自动换行" colorScheme="green" disabled={isTextEmpty} />
         <ActionButton onClick={onToggleFullWidth} label="全/半角" colorScheme="green" disabled={isTextEmpty} />
       </div>

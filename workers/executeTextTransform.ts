@@ -4,6 +4,7 @@ import {
   removeChineseLines,
   removeEmptyLines,
   removeEndOfLinePunctuation,
+  removeNumberPrefixes,
   removeParenthesesContent,
   toggleFullHalfWidth,
 } from '../utils/textTransforms';
@@ -21,6 +22,8 @@ export function executeTextTransform(
       return { text: removeParenthesesContent(text, options.bracketPairs) };
     case 'remove-chinese-lines':
       return { text: removeChineseLines(text) };
+    case 'remove-number-prefixes':
+      return { text: removeNumberPrefixes(text) };
     case 'auto-wrap-lines':
       return { text: autoWrapLines(text) };
     case 'toggle-width':

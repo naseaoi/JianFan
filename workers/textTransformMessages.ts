@@ -3,6 +3,7 @@ import type { HighlightBracketPair } from '../types';
 export type TextTransformAction =
   | 'remove-parentheses'
   | 'remove-chinese-lines'
+  | 'remove-number-prefixes'
   | 'auto-wrap-lines'
   | 'toggle-width'
   | 'remove-empty-lines'

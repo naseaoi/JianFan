@@ -12,6 +12,7 @@ interface ActionButtonsPanelProps {
   onPreloadConvert: (from: 'cn' | 'tw') => void;
   onRemoveParentheses: () => void;
   onRemoveChinese: () => void;
+  onRemoveNumberPrefixes: () => void;
   onAutoWrapLines: () => void;
   onToggleFullWidth: () => void;
   onRemoveEmptyLines: () => void;
@@ -45,6 +46,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   onPreloadConvert,
   onRemoveParentheses,
   onRemoveChinese,
+  onRemoveNumberPrefixes,
   onAutoWrapLines,
   onToggleFullWidth,
   onRemoveEmptyLines,
@@ -156,19 +158,20 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
         <div
           id="action-panel-cleanup"
           role="tabpanel"
-          className={`${activeMobileTab === 'cleanup' ? 'block' : 'hidden md:block'} md:mt-8`}
+          className={`${activeMobileTab === 'cleanup' ? 'block' : 'hidden md:block'} md:mt-4`}
         >
           <CleanupActionsSection
             onRemoveParentheses={onRemoveParentheses}
             onRemoveChinese={onRemoveChinese}
+            onRemoveNumberPrefixes={onRemoveNumberPrefixes}
             onRemoveEmptyLines={onRemoveEmptyLines}
-            onRemoveEndOfLinePunctuation={onRemoveEndOfLinePunctuation}
             isTextEmpty={isTextEmpty}
           />
           <PunctuationActionsSection
             customPunctuation={customPunctuation}
             onCustomPunctuationChange={onCustomPunctuationChange}
             onApplyCustomPunctuation={onApplyCustomPunctuation}
+            onRemoveEndOfLinePunctuation={onRemoveEndOfLinePunctuation}
             isTextEmpty={isTextEmpty}
           />
         </div>
@@ -176,7 +179,7 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
         <div
           id="action-panel-find"
           role="tabpanel"
-          className={`${activeMobileTab === 'find' ? 'block' : 'hidden md:block'} md:mt-8`}
+          className={`${activeMobileTab === 'find' ? 'block' : 'hidden md:block'} md:mt-4`}
         >
           <FindReplacePanel
             currentText={currentText}

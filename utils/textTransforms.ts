@@ -1,5 +1,12 @@
 import { FindMatchRange, HighlightBracketPair } from '../types';
 import { HIGHLIGHT_BRACKET_OPTIONS } from './highlightBracketSettings';
+import {
+  hasLineEndPunctuation,
+  isClosingDelimiter,
+  isSentencePunctuation,
+  TEXT_LINE_BREAK,
+  wrapLineAtPunctuation,
+} from './textPunctuation';
 
 function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -64,8 +71,8 @@ export function removeChineseLines(text: string): string {
 
 export function autoWrapLines(text: string): string {
   return text
-    .split('\n')
-    .map((line) => line.replace(/([，。？！,.?!])\s*/g, '$1\n').trim())
+    .split(TEXT_LINE_BREAK)
+    .map(wrapLineAtPunctuation)
     .join('\n')
     .replace(/\n{2,}/g, '\n');
 }
@@ -102,22 +109,42 @@ export function removeEmptyLines(text: string): string {
     .join('\n');
 }
 
+export function removeNumberPrefixes(text: string): string {
+  // Only remove explicit list markers at line starts; keep decimals and bare numbers.
+  return text.replace(
+    /^[\t \u3000]*(?:[0-9０-９]+(?:[.．](?![0-9０-９])|[、)）])|\([0-9０-９]+\)|（[0-9０-９]+）)[\t \u3000]*/gm,
+    '',
+  );
+}
+
 export function applyCustomPunctuationToLines(text: string, customPunctuation: string): string {
+  const punctuation = customPunctuation.trim();
+  if (!punctuation) return text;
   return text
-    .split('\n')
+    .split(TEXT_LINE_BREAK)
     .map((line) => {
       const trimmedLine = line.trimEnd();
       if (trimmedLine === '') return '';
-      const endsWithPunctuation = /[.,;:?!。，；：？！]$/.test(trimmedLine);
-      return endsWithPunctuation ? trimmedLine : trimmedLine + customPunctuation;
+      return hasLineEndPunctuation(trimmedLine, punctuation) ? trimmedLine : trimmedLine + punctuation;
     })
     .join('\n');
 }
 
 export function removeEndOfLinePunctuation(text: string): string {
   return text
-    .split('\n')
-    .map((line) => line.replace(/[.,;:?!。，；：？！"'`~（）()<>{}[\]、—…\s]*$/, ''))
+    .split(TEXT_LINE_BREAK)
+    .map((line) => {
+      let end = line.length;
+      while (
+        end > 0 &&
+        (isSentencePunctuation(line[end - 1]) ||
+          isClosingDelimiter(line[end - 1]) ||
+          /[\p{Ps}\p{Pi}<\s]/u.test(line[end - 1]))
+      ) {
+        end -= 1;
+      }
+      return line.slice(0, end);
+    })
     .join('\n');
 }
 
@@ -231,12 +258,7 @@ export function findMatchRanges(
   if (!options.useRegex && !options.wholeWord) {
     const literalSearchValues = getLiteralSearchValues(text, findText, options.caseSensitive ?? false);
     if (literalSearchValues) {
-      return findLiteralMatchRanges(
-        literalSearchValues.text,
-        literalSearchValues.findText,
-        findText.length,
-        maxRanges,
-      );
+      return findLiteralMatchRanges(literalSearchValues.text, literalSearchValues.findText, findText.length, maxRanges);
     }
   }
 
@@ -302,12 +324,7 @@ export function findAndReplaceAll(
         return { text, matchCount: 0, error: '替换结果过大，操作已取消' };
       }
 
-      return replaceLiteralMatches(
-        text,
-        literalSearchValues.text,
-        literalSearchValues.findText,
-        replaceText,
-      );
+      return replaceLiteralMatches(text, literalSearchValues.text, literalSearchValues.findText, replaceText);
     }
   }
 

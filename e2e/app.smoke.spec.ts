@@ -21,6 +21,68 @@ async function getEditorPreviewText(textarea: Locator) {
 }
 
 test.describe('应用冒烟', () => {
+  test('桌面操作区完整展示且句末符号操作同行', async ({ page }) => {
+    await openApp(page);
+    for (const [width, height] of [
+      [1920, 919],
+      [1366, 768],
+      [1280, 720],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(async () =>
+          page.locator('#action-panel-convert').evaluate((element) => {
+            const panel = element.parentElement!.parentElement!.parentElement!;
+            const bounds = panel.getBoundingClientRect();
+            const controls = Array.from(panel.querySelectorAll('button, input')).filter(
+              (control) => control.getClientRects().length,
+            );
+            return (
+              panel.scrollHeight <= panel.clientHeight + 1 &&
+              panel.scrollWidth <= panel.clientWidth + 1 &&
+              controls.every((control) => {
+                const rect = control.getBoundingClientRect();
+                return (
+                  rect.top >= bounds.top &&
+                  rect.bottom <= bounds.bottom &&
+                  rect.left >= bounds.left &&
+                  rect.right <= bounds.right
+                );
+              })
+            );
+          }),
+        )
+        .toBe(true);
+    }
+    const add = await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).boundingBox();
+    const remove = await page.getByRole('button', { name: '去除句末符号' }).boundingBox();
+    expect(add?.y).toBe(remove?.y);
+  });
+
+  test('提取英文后批量清理编号并正确处理分号和顿号', async ({ page }) => {
+    await openApp(page);
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    await textarea.fill(
+      '【1】\n简体：1. 数码世界\n繁體：1. 數碼世界\nEnglish: 1. Keep the Digital World alive.\n\n【2】\n简体：2. 完整建模\nEnglish: 2. Every detail; full 3D!',
+    );
+    await page.getByRole('button', { name: '去除括号' }).click();
+    await page.getByRole('button', { name: '去除中文行' }).click();
+    await page.getByRole('textbox', { name: '查找内容' }).fill('English:');
+    await page.getByRole('button', { name: '替换所有匹配项' }).click();
+    await expect(textarea).toHaveValue('\n 1. Keep the Digital World alive.\n\n\n 2. Every detail; full 3D!');
+    await page.getByRole('button', { name: '去除数字前缀' }).click();
+    await page.getByRole('button', { name: '去除空行' }).click();
+    await expect(textarea).toHaveValue('Keep the Digital World alive.\nEvery detail; full 3D!');
+    await page.getByRole('button', { name: '自动换行' }).click();
+    await expect(textarea).toHaveValue('Keep the Digital World alive.\nEvery detail;\nfull 3D!');
+
+    await textarea.fill('First、\nSecond');
+    await page.getByRole('textbox', { name: /自定义句末符号输入框/ }).fill('、');
+    await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).click();
+    await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).click();
+    await expect(textarea).toHaveValue('First、\nSecond、');
+  });
+
   test('深色主题在首帧前恢复', async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem('theme', 'dark');
@@ -246,6 +308,8 @@ test.describe('应用冒烟', () => {
     await expect(page.getByRole('tab', { name: '转换' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: '清理' }).click();
     await expect(page.getByRole('button', { name: '去除空行' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '去除数字前缀' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '去除句末符号' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: /自定义句末符号输入框/ })).toBeVisible();
 
     await textarea.focus();
@@ -279,6 +343,19 @@ test.describe('应用冒烟', () => {
     await page.getByRole('button', { name: '去除空行' }).click();
     await expect(textarea).not.toHaveValue(textWithEmptyLines);
     await expect(textarea).toHaveValue(`${'alpha\n'.repeat(20000)}末尾`);
+
+    await setTextareaValue(textarea, '1. Full 3D;\n'.repeat(12000));
+    await page.getByRole('button', { name: '去除数字前缀' }).click();
+    await expect.poll(async () => (await textarea.inputValue()) === 'Full 3D;\n'.repeat(12000)).toBe(true);
+
+    await setTextareaValue(textarea, '“价格1,234.56？！。”下一句；'.repeat(8000));
+    await page.getByRole('button', { name: '自动换行' }).click();
+    const wrapped = Array(8000).fill('“价格1,234.56？！。”\n下一句；').join('\n');
+    await expect.poll(async () => (await textarea.inputValue()) === wrapped).toBe(true);
+    await page.getByRole('textbox', { name: /自定义句末符号输入框/ }).fill('、');
+    await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).click();
+    await expect(page.getByRole('status')).toHaveText('内容无变化');
+    expect((await textarea.inputValue()) === wrapped).toBe(true);
 
     await setTextareaValue(textarea, '汉语');
     await page.getByRole('button', { name: '转为繁体' }).click();

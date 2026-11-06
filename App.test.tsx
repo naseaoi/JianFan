@@ -17,6 +17,7 @@ describe('App Component', () => {
 
     expect(screen.getByRole('button', { name: '转为繁体' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '去除空行' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '去除数字前缀' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' })).toBeDisabled();
 
     const textarea = screen.getByPlaceholderText('在此处输入文本...');
@@ -24,6 +25,7 @@ describe('App Component', () => {
 
     expect(screen.getByRole('button', { name: '转为繁体' })).toBeEnabled();
     expect(screen.getByRole('button', { name: '去除空行' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '去除数字前缀' })).toBeEnabled();
     expect(screen.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' })).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText(/自定义句末符号输入框/), { target: { value: '。' } });
@@ -47,6 +49,23 @@ describe('App Component', () => {
     fireEvent.click(screen.getByRole('button', { name: '去除括号' }));
 
     expect(textarea.value).toBe('Text  and ');
+  });
+
+  it('cleans numbered English lines and supports undo and redo', () => {
+    render(<App />);
+    const textarea = screen.getByPlaceholderText('在此处输入文本...') as HTMLTextAreaElement;
+    const input = ' 1. Keep the Digital World alive.\n 2. Every battle detail; full 3D!';
+    const expected = 'Keep the Digital World alive.\nEvery battle detail; full 3D!';
+    fireEvent.change(textarea, { target: { value: input } });
+
+    fireEvent.click(screen.getByRole('button', { name: '去除数字前缀' }));
+    expect(textarea.value).toBe(expected);
+    expect(screen.getByRole('status')).toHaveTextContent('数字前缀已去除');
+
+    fireEvent.click(screen.getByRole('button', { name: '撤销编辑' }));
+    expect(textarea.value).toBe(input);
+    fireEvent.click(screen.getByRole('button', { name: '重做编辑' }));
+    expect(textarea.value).toBe(expected);
   });
 
   it('supports customizing highlighted bracket types in settings', () => {
