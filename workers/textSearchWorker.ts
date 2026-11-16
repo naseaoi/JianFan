@@ -20,6 +20,7 @@ self.onmessage = (event: MessageEvent<TextSearchWorkerRequest>) => {
     ) {
       return;
     }
+    postResponse({ type: 'search-started', requestId: request.requestId });
     const result = findMatchRanges(request.text, request.findText, request.options, request.maxRanges);
     postResponse({
       type: 'find-preview-result',
@@ -39,6 +40,7 @@ self.onmessage = (event: MessageEvent<TextSearchWorkerRequest>) => {
     ) {
       return;
     }
+    postResponse({ type: 'search-started', requestId: request.requestId });
     const result = findAndReplaceAll(
       request.text,
       request.findText,

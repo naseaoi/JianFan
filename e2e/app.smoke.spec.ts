@@ -21,6 +21,59 @@ async function getEditorPreviewText(textarea: Locator) {
 }
 
 test.describe('应用冒烟', () => {
+  test('输入层与高亮层在滚动条出现和窗口缩放后保持对齐', async ({ page }) => {
+    await openApp(page);
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    for (const width of [1920, 1280, 760]) {
+      await page.setViewportSize({ width, height: 919 });
+      for (const text of ['简：短文本', `${'简：中文 English 한국어 【高亮内容】 '.repeat(180)}\n`]) {
+        await textarea.fill(text);
+        await expect
+          .poll(() =>
+            textarea.evaluate((element) => {
+              const preview = element.previousElementSibling as HTMLElement;
+              return {
+                widthDifference: element.clientWidth - preview.clientWidth,
+                heightDifference: element.scrollHeight - preview.scrollHeight,
+              };
+            }),
+          )
+          .toEqual({ widthDifference: 0, heightDifference: 0 });
+        await textarea.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await expect
+          .poll(() =>
+            textarea.evaluate(
+              (element) => element.scrollTop - (element.previousElementSibling as HTMLElement).scrollTop,
+            ),
+          )
+          .toBe(0);
+      }
+    }
+  });
+
+  test('首次选中简：按 Ctrl+H 时允许查找和替换 Worker 冷启动', async ({ page }) => {
+    await page.route('**/workers/textSearchWorker.ts*', async (route) => {
+      const response = await route.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 2800));
+      await route.fulfill({ response });
+    });
+    await openApp(page);
+    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
+    await textarea.fill('简：第一段\n简：第二段');
+    await textarea.evaluate((element: HTMLTextAreaElement) => {
+      element.focus();
+      element.setSelectionRange(0, 2);
+    });
+    await page.keyboard.press('ControlOrMeta+H');
+    await expect(page.getByRole('textbox', { name: '查找内容' })).toHaveValue('简：');
+    await expect(page.getByRole('textbox', { name: '替换内容' })).toBeFocused();
+    await expect(page.getByText('第 1 / 2 处', { exact: true })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: '替换所有匹配项' }).click();
+    await expect(textarea).toHaveValue('第一段\n第二段', { timeout: 10000 });
+  });
+
   test('桌面操作区完整展示且句末符号操作同行', async ({ page }) => {
     await openApp(page);
     for (const [width, height] of [

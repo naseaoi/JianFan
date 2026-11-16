@@ -296,6 +296,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     fontFamily: 'inherit',
     fontSize: 'inherit',
     lineHeight: 'inherit',
+    scrollbarGutter: 'stable',
+    overflowAnchor: 'none',
   };
 
   return (
@@ -313,7 +315,7 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
       >
         <div
           ref={highlightRef}
-          className={`${sharedClasses} absolute inset-1 overflow-hidden
+          className={`${sharedClasses} custom-scrollbar absolute inset-1 overflow-hidden
                          bg-transparent border border-transparent
                          text-gray-900 dark:text-neutral-100
                          group-focus-within:bg-white/80 dark:group-focus-within:bg-black/20

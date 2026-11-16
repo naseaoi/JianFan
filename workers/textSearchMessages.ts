@@ -39,4 +39,9 @@ export interface ReplaceWorkerResponse {
   error?: string;
 }
 
-export type TextSearchWorkerResponse = FindPreviewWorkerResponse | ReplaceWorkerResponse;
+export interface TextSearchStartedResponse {
+  type: 'search-started';
+  requestId: number;
+}
+
+export type TextSearchWorkerResponse = FindPreviewWorkerResponse | ReplaceWorkerResponse | TextSearchStartedResponse;

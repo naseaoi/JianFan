@@ -67,6 +67,9 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
   const activeMatchPosition = visibleActiveMatchIndex >= 0 ? visibleActiveMatchIndex + 1 : 0;
 
   const previewStatusText = React.useMemo(() => {
+    if (!isPreviewCurrent) {
+      return '正在查找...';
+    }
     if (findPreview.error) {
       return findPreview.error;
     }
@@ -75,9 +78,6 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
     }
     if (!findText) {
       return '命中 0 处';
-    }
-    if (!isPreviewCurrent) {
-      return '正在查找...';
     }
     if (!canNavigateMatches) {
       return '无命中';

@@ -4,6 +4,8 @@ export const FIND_PREVIEW_MAX_REGEX_TEXT_LENGTH = 60000;
 export const FIND_PREVIEW_MAX_RANGES = 10000;
 export const FIND_PREVIEW_MAX_PATTERN_LENGTH = 1000;
 export const FIND_PREVIEW_TIMEOUT_MS = 1500;
+// Module loading on a cold cache is separate from the actual search budget.
+export const TEXT_SEARCH_STARTUP_TIMEOUT_MS = 15000;
 
 export const REPLACE_MAX_TEXT_LENGTH = 5000000;
 export const REPLACE_MAX_REGEX_TEXT_LENGTH = 300000;

@@ -6,6 +6,7 @@ import {
   FIND_PREVIEW_MAX_REGEX_TEXT_LENGTH,
   FIND_PREVIEW_MAX_TEXT_LENGTH,
   FIND_PREVIEW_TIMEOUT_MS,
+  TEXT_SEARCH_STARTUP_TIMEOUT_MS,
 } from '../config/textSearchConfig';
 import { FindMatchRange } from '../types';
 import { findMatchRanges, FindReplaceOptions } from '../utils/textTransforms';
@@ -103,24 +104,41 @@ export function useFindPreview({ currentText, findText, options }: UseFindPrevie
         maxRanges: FIND_PREVIEW_MAX_RANGES,
       };
 
-      executionTimeoutId = window.setTimeout(() => {
+      const handleTimeout = (error: string) => {
         worker?.terminate();
         worker = null;
         if (requestId === requestIdRef.current) {
           setResult({
             matchCount: 0,
             matches: [],
-            error: '查找运算超时，请简化表达式',
+            error,
             degraded: false,
             truncated: false,
             query: findText,
           });
         }
-      }, FIND_PREVIEW_TIMEOUT_MS);
+      };
+      executionTimeoutId = window.setTimeout(
+        () => handleTimeout('查找功能加载超时，请重试'),
+        TEXT_SEARCH_STARTUP_TIMEOUT_MS,
+      );
 
       worker.onmessage = (event: MessageEvent<TextSearchWorkerResponse>) => {
         const response = event.data;
-        if (response.type !== 'find-preview-result' || response.requestId !== requestId) {
+        if (response.requestId !== requestId) {
+          return;
+        }
+        if (response.type === 'search-started') {
+          if (executionTimeoutId !== null) {
+            window.clearTimeout(executionTimeoutId);
+          }
+          executionTimeoutId = window.setTimeout(
+            () => handleTimeout('查找运算超时，请简化表达式'),
+            FIND_PREVIEW_TIMEOUT_MS,
+          );
+          return;
+        }
+        if (response.type !== 'find-preview-result') {
           return;
         }
         if (executionTimeoutId !== null) {

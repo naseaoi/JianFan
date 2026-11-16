@@ -5,6 +5,7 @@ import {
   REPLACE_MAX_REPLACEMENT_LENGTH,
   REPLACE_MAX_TEXT_LENGTH,
   REPLACE_TIMEOUT_MS,
+  TEXT_SEARCH_STARTUP_TIMEOUT_MS,
 } from '../config/textSearchConfig';
 import { findAndReplaceAll, type FindReplaceOptions } from '../utils/textTransforms';
 import { createTextSearchWorker } from './createTextSearchWorker';
@@ -61,14 +62,23 @@ export function runFindReplaceTask(
       options,
       maxOutputLength: REPLACE_MAX_OUTPUT_LENGTH,
     };
-    const timeoutId = window.setTimeout(() => {
+    const handleTimeout = (error: string) => {
       worker.terminate();
-      resolve({ text, matchCount: 0, error: '替换运算超时，操作已取消' });
-    }, REPLACE_TIMEOUT_MS);
+      resolve({ text, matchCount: 0, error });
+    };
+    let timeoutId = window.setTimeout(() => handleTimeout('替换功能加载超时，请重试'), TEXT_SEARCH_STARTUP_TIMEOUT_MS);
 
     worker.onmessage = (event: MessageEvent<TextSearchWorkerResponse>) => {
       const response = event.data;
-      if (response.type !== 'replace-result' || response.requestId !== request.requestId) {
+      if (response.requestId !== request.requestId) {
+        return;
+      }
+      if (response.type === 'search-started') {
+        window.clearTimeout(timeoutId);
+        timeoutId = window.setTimeout(() => handleTimeout('替换运算超时，操作已取消'), REPLACE_TIMEOUT_MS);
+        return;
+      }
+      if (response.type !== 'replace-result') {
         return;
       }
       window.clearTimeout(timeoutId);
