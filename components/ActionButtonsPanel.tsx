@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Eraser, Languages, Search, type LucideIcon } from 'lucide-react';
 import CleanupActionsSection from './CleanupActionsSection';
 import ConversionActionsSection from './ConversionActionsSection';
@@ -108,9 +109,9 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
   );
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div
-        className="mb-4 grid h-10 flex-shrink-0 grid-cols-3 gap-1 rounded-xl border border-gray-200/80 bg-gray-100/70 p-1 dark:border-white/10 dark:bg-black/20 md:hidden"
+        className="mb-3 grid h-9 flex-shrink-0 grid-cols-3 gap-1 rounded-xl border border-slate-200/85 bg-slate-200/60 p-1 dark:border-white/[0.07] dark:bg-[#141824] md:hidden"
         role="tablist"
         aria-label="文本操作"
       >
@@ -125,24 +126,32 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
               aria-selected={isActive}
               aria-controls={`action-panel-${tab.id}`}
               onClick={() => setActiveMobileTab(tab.id)}
-              className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 ${
+              className={`relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
                 isActive
-                  ? 'bg-white text-sky-700 shadow-sm dark:bg-white/10 dark:text-sky-300'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
+                  ? 'text-indigo-700 dark:text-indigo-300'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-200'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{tab.label}</span>
+              {isActive ? (
+                <motion.span
+                  layoutId="mobile-action-tab-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-lg bg-white shadow-sm dark:bg-white/[0.1]"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <Icon className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar md:overflow-visible">
+      <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar md:flex md:flex-col md:justify-between md:gap-2.5 md:overflow-visible">
         <div
           id="action-panel-convert"
           role="tabpanel"
-          className={activeMobileTab === 'convert' ? 'block' : 'hidden md:block'}
+          className={`${activeMobileTab === 'convert' ? 'block' : 'hidden md:block'} rounded-xl border border-slate-200/80 p-2.5 workbench-pod-surface dark:border-white/[0.07]`}
         >
           <ConversionActionsSection
             onConvert={onConvert}
@@ -158,28 +167,32 @@ const ActionButtonsPanel: React.FC<ActionButtonsPanelProps> = ({
         <div
           id="action-panel-cleanup"
           role="tabpanel"
-          className={`${activeMobileTab === 'cleanup' ? 'block' : 'hidden md:block'} md:mt-4`}
+          className={`${activeMobileTab === 'cleanup' ? 'block' : 'hidden md:block'} space-y-2.5`}
         >
-          <CleanupActionsSection
-            onRemoveParentheses={onRemoveParentheses}
-            onRemoveChinese={onRemoveChinese}
-            onRemoveNumberPrefixes={onRemoveNumberPrefixes}
-            onRemoveEmptyLines={onRemoveEmptyLines}
-            isTextEmpty={isTextEmpty}
-          />
-          <PunctuationActionsSection
-            customPunctuation={customPunctuation}
-            onCustomPunctuationChange={onCustomPunctuationChange}
-            onApplyCustomPunctuation={onApplyCustomPunctuation}
-            onRemoveEndOfLinePunctuation={onRemoveEndOfLinePunctuation}
-            isTextEmpty={isTextEmpty}
-          />
+          <div className="rounded-xl border border-slate-200/80 p-2.5 workbench-pod-surface dark:border-white/[0.07]">
+            <CleanupActionsSection
+              onRemoveParentheses={onRemoveParentheses}
+              onRemoveChinese={onRemoveChinese}
+              onRemoveNumberPrefixes={onRemoveNumberPrefixes}
+              onRemoveEmptyLines={onRemoveEmptyLines}
+              isTextEmpty={isTextEmpty}
+            />
+          </div>
+          <div className="rounded-xl border border-slate-200/80 p-2.5 workbench-pod-surface dark:border-white/[0.07]">
+            <PunctuationActionsSection
+              customPunctuation={customPunctuation}
+              onCustomPunctuationChange={onCustomPunctuationChange}
+              onApplyCustomPunctuation={onApplyCustomPunctuation}
+              onRemoveEndOfLinePunctuation={onRemoveEndOfLinePunctuation}
+              isTextEmpty={isTextEmpty}
+            />
+          </div>
         </div>
 
         <div
           id="action-panel-find"
           role="tabpanel"
-          className={`${activeMobileTab === 'find' ? 'block' : 'hidden md:block'} md:mt-4`}
+          className={`${activeMobileTab === 'find' ? 'block' : 'hidden md:block'} rounded-xl border border-slate-200/80 p-2.5 workbench-pod-surface dark:border-white/[0.07]`}
         >
           <FindReplacePanel
             currentText={currentText}

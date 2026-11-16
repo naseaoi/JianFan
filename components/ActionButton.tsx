@@ -1,5 +1,6 @@
 import React from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { LoaderCircle, type LucideIcon } from 'lucide-react';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 
 interface ActionButtonProps {
@@ -7,6 +8,7 @@ interface ActionButtonProps {
   onMouseEnter?: () => void;
   onFocus?: () => void;
   label: string;
+  icon?: LucideIcon;
   colorScheme?: 'blue' | 'red' | 'green' | 'gray' | 'theme';
   fullWidth?: boolean;
   className?: string;
@@ -20,6 +22,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   onMouseEnter,
   onFocus,
   label,
+  icon: Icon,
   colorScheme = 'gray',
   fullWidth = false,
   className = '',
@@ -29,83 +32,104 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 }) => {
   const buttonLabel = title || label;
   const baseStyle = `
-    px-4 h-[42px] flex items-center justify-center rounded-xl font-medium text-sm
-    border border-transparent
-    focus:outline-none focus:ring-2 focus:ring-offset-1 dark:focus:ring-offset-neutral-900
-    transition-all duration-200 ease-out
-    hover:-translate-y-0.5 active:translate-y-0 active:scale-95
-    disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:transform-none
-    shadow-sm hover:shadow-md
+    group relative px-3 h-9 inline-flex items-center justify-center gap-1.5 rounded-lg font-medium text-xs tracking-tight whitespace-nowrap
+    border workbench-btn-sheen select-none
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#0D0F16]
+    transition-colors duration-150
+    disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none
   `;
 
   let colorClasses = '';
+  let iconColorClasses = '';
+
   switch (colorScheme) {
     case 'blue':
       colorClasses = `
-        bg-sky-50 dark:bg-sky-900/30 
-        text-sky-700 dark:text-sky-200 
-        border-sky-100 dark:border-sky-800/50
-        hover:bg-sky-100 dark:hover:bg-sky-900/50
-        hover:border-sky-200 dark:hover:border-sky-700
-        focus:ring-sky-400
+        bg-white dark:bg-[#151926]
+        text-slate-800 dark:text-zinc-100
+        border-slate-200/90 dark:border-indigo-400/20
+        hover:bg-indigo-50/70 dark:hover:bg-indigo-500/[0.16]
+        hover:border-indigo-300 dark:hover:border-indigo-400/45
+        hover:text-indigo-700 dark:hover:text-indigo-200
+        focus-visible:ring-indigo-400
       `;
+      iconColorClasses =
+        'text-indigo-500 dark:text-indigo-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-300';
       break;
     case 'red':
       colorClasses = `
-        bg-rose-50 dark:bg-rose-900/30 
-        text-rose-700 dark:text-rose-200 
-        border-rose-100 dark:border-rose-800/50
-        hover:bg-rose-100 dark:hover:bg-rose-900/50
-        hover:border-rose-200 dark:hover:border-rose-700
-        focus:ring-rose-400
+        bg-white dark:bg-[#151822]
+        text-slate-700 dark:text-zinc-200
+        border-slate-200/90 dark:border-white/[0.08]
+        hover:bg-rose-50/80 dark:hover:bg-rose-500/[0.15]
+        hover:border-rose-300/90 dark:hover:border-rose-400/40
+        hover:text-rose-700 dark:hover:text-rose-200
+        focus-visible:ring-rose-400
       `;
+      iconColorClasses =
+        'text-rose-500/80 dark:text-rose-400/80 group-hover:text-rose-600 dark:group-hover:text-rose-300';
       break;
     case 'green':
       colorClasses = `
-        bg-emerald-50 dark:bg-emerald-900/30 
-        text-emerald-700 dark:text-emerald-200 
-        border-emerald-100 dark:border-emerald-800/50
-        hover:bg-emerald-100 dark:hover:bg-emerald-900/50
-        hover:border-emerald-200 dark:hover:border-emerald-700
-        focus:ring-emerald-400
+        bg-white dark:bg-[#141A22]
+        text-slate-800 dark:text-zinc-100
+        border-slate-200/90 dark:border-emerald-400/20
+        hover:bg-emerald-50/75 dark:hover:bg-emerald-500/[0.15]
+        hover:border-emerald-300 dark:hover:border-emerald-400/40
+        hover:text-emerald-700 dark:hover:text-emerald-200
+        focus-visible:ring-emerald-400
       `;
+      iconColorClasses =
+        'text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-300';
       break;
     case 'theme':
       colorClasses = `
-        bg-indigo-50 dark:bg-indigo-900/30 
-        text-indigo-700 dark:text-indigo-200 
-        border-indigo-100 dark:border-indigo-800/50
-        hover:bg-indigo-100 dark:hover:bg-indigo-900/50
-        hover:border-indigo-200 dark:hover:border-indigo-700
-        focus:ring-indigo-400
+        bg-indigo-600 dark:bg-indigo-500
+        text-white dark:text-white
+        border-indigo-600 dark:border-indigo-400/60
+        hover:bg-indigo-500 dark:hover:bg-indigo-400
+        hover:border-indigo-500 dark:hover:border-indigo-300
+        disabled:bg-slate-200/80 dark:disabled:bg-white/[0.07]
+        disabled:text-slate-500 dark:disabled:text-zinc-400
+        disabled:border-slate-200/80 dark:disabled:border-white/[0.07]
+        focus-visible:ring-indigo-400
       `;
+      iconColorClasses = 'text-white/90 group-disabled:text-slate-400 dark:group-disabled:text-zinc-500';
       break;
     case 'gray':
     default:
       colorClasses = `
-        bg-white dark:bg-white/5
-        text-gray-700 dark:text-gray-200
-        border-gray-200 dark:border-white/10
-        hover:bg-gray-50 dark:hover:bg-white/10
-        hover:border-gray-300 dark:hover:border-white/20
-        focus:ring-gray-400
+        bg-white dark:bg-white/[0.05]
+        text-slate-700 dark:text-zinc-200
+        border-slate-200/85 dark:border-white/10
+        hover:bg-slate-50 dark:hover:bg-white/[0.09]
+        hover:border-slate-300 dark:hover:border-white/20
+        focus-visible:ring-slate-400
       `;
+      iconColorClasses = 'text-slate-400 dark:text-zinc-400';
       break;
   }
 
   return (
-    <button
+    <motion.button
+      type="button"
+      whileTap={!disabled ? { scale: 0.96 } : undefined}
+      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onFocus={onFocus}
       disabled={disabled}
       aria-busy={isBusy || undefined}
-      className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[100px]'} ${className}`}
+      className={`${baseStyle} ${colorClasses} ${fullWidth ? 'w-full' : 'min-w-[72px]'} ${className}`}
       {...getButtonLabelProps(buttonLabel)}
     >
-      {isBusy ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-      {label}
-    </button>
+      {isBusy ? (
+        <LoaderCircle className="h-3.5 w-3.5 flex-shrink-0 animate-spin" aria-hidden="true" />
+      ) : Icon ? (
+        <Icon className={`h-3.5 w-3.5 flex-shrink-0 transition-colors ${iconColorClasses}`} aria-hidden="true" />
+      ) : null}
+      <span>{label}</span>
+    </motion.button>
   );
 };
 

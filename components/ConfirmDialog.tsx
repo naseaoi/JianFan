@@ -30,7 +30,10 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30 dark:bg-black/70 backdrop-blur-sm" onClick={onCancel} />
+      <div
+        className="absolute inset-0 bg-slate-900/35 dark:bg-black/70 backdrop-blur-sm animate-backdrop-fade-in"
+        onClick={onCancel}
+      />
 
       <div
         ref={dialogRef}
@@ -39,12 +42,12 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         aria-labelledby={titleId}
         aria-describedby={messageId}
         tabIndex={-1}
-        className="relative w-full max-w-sm rounded-3xl border border-white/50 dark:border-white/10 bg-white/90 dark:bg-neutral-900/90 p-5 shadow-2xl backdrop-blur-xl animate-button-group-slide-fade-in"
+        className="relative w-full max-w-sm rounded-[22px] border border-slate-200/85 dark:border-white/10 bg-white/95 dark:bg-[#181a22]/95 p-5 workbench-shell-shadow backdrop-blur-2xl animate-modal-spring-in focus:outline-none"
       >
-        <h2 id={titleId} className="text-base font-bold text-gray-900 dark:text-gray-100">
+        <h2 id={titleId} className="text-base font-semibold text-slate-900 dark:text-zinc-100">
           {title}
         </h2>
-        <p id={messageId} className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+        <p id={messageId} className="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-300">
           {message}
         </p>
 
@@ -53,14 +56,14 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             ref={initialFocusRef}
             type="button"
             onClick={onCancel}
-            className="h-9 rounded-xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-white/5 px-4 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-colors hover:bg-white dark:hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+            className="h-9 rounded-xl border border-slate-200/85 dark:border-white/10 bg-white dark:bg-white/[0.06] px-4 text-sm font-medium text-slate-700 dark:text-zinc-200 transition-all duration-150 ease-spring hover:bg-slate-50 dark:hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="h-9 rounded-xl border border-rose-300/70 dark:border-rose-700/60 bg-rose-500 px-4 text-sm font-semibold text-white transition-colors hover:bg-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+            className="h-9 rounded-xl border border-rose-500/80 dark:border-rose-500/50 bg-rose-600 px-4 text-sm font-medium text-white shadow-sm shadow-rose-500/20 transition-all duration-150 ease-spring hover:bg-rose-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
           >
             {confirmLabel}
           </button>

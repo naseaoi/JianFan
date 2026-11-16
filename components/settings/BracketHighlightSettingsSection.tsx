@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { getButtonLabelProps } from '../../utils/buttonA11y';
 import { HIGHLIGHT_BRACKET_OPTIONS, HighlightBracketId } from '../../utils/highlightBracketSettings';
 
@@ -26,51 +27,49 @@ const BracketHighlightSettingsSection: React.FC<BracketHighlightSettingsSectionP
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 pl-1">
-        <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">括号高亮</h3>
-        <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
-          已选 {highlightBracketIds.length} / {HIGHLIGHT_BRACKET_OPTIONS.length}
+    <div className="rounded-xl border border-slate-200/85 p-3 workbench-pod-surface dark:border-white/[0.07]">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true" />
+          <h3 className="text-xs font-semibold tracking-tight text-slate-700 dark:text-zinc-200">括号染色矩阵</h3>
+        </div>
+        <span className="rounded-md border border-slate-200/80 bg-slate-100/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-slate-500 dark:border-white/[0.07] dark:bg-white/[0.05] dark:text-zinc-400">
+          {highlightBracketIds.length} / {HIGHLIGHT_BRACKET_OPTIONS.length}
         </span>
       </div>
-      <div className="p-4 rounded-2xl border border-gray-200/50 dark:border-white/10 bg-white/40 dark:bg-white/5 space-y-4">
-        <p className="text-xs leading-5 text-gray-500 dark:text-gray-400">
-          仅对选中的括号类型做红色高亮，关闭后不会影响“去除括号”等文本处理功能。
-        </p>
-        <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
-          {HIGHLIGHT_BRACKET_OPTIONS.map((option) => {
-            const isActive = selectedBracketIdSet.has(option.id);
-            const widthHint = option.id.includes('full') ? '全' : '半';
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => toggleHighlightBracket(option.id)}
-                className={`relative flex h-11 items-center justify-center rounded-xl border px-2 py-1.5 text-center transition-all duration-200 ${
-                  isActive
-                    ? 'border-rose-300/80 bg-rose-500/10 text-rose-700 dark:border-rose-700/70 dark:bg-rose-500/10 dark:text-rose-300'
-                    : 'border-gray-200 bg-white/70 text-gray-600 hover:bg-white hover:text-gray-900 dark:border-white/10 dark:bg-black/20 dark:text-gray-300 dark:hover:bg-black/30 dark:hover:text-gray-100'
+
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {HIGHLIGHT_BRACKET_OPTIONS.map((option) => {
+          const isActive = selectedBracketIdSet.has(option.id);
+          const widthHint = option.id.includes('full') ? '全' : '半';
+          return (
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              key={option.id}
+              type="button"
+              onClick={() => toggleHighlightBracket(option.id)}
+              className={`group relative flex h-12 flex-col items-center justify-center rounded-xl border px-1.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 ${
+                isActive
+                  ? 'border-rose-300 bg-gradient-to-b from-rose-500/15 to-rose-500/5 text-rose-600 shadow-sm dark:border-rose-500/45 dark:from-rose-500/20 dark:to-rose-500/10 dark:text-rose-300'
+                  : 'border-slate-200/85 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#0B0D14] dark:text-zinc-400 dark:hover:border-white/20 dark:hover:text-zinc-200'
+              }`}
+              aria-pressed={isActive}
+              {...getButtonLabelProps(`切换${option.label}高亮`)}
+            >
+              <span
+                className={`mb-0.5 font-mono text-[9px] font-semibold leading-none ${
+                  isActive ? 'text-rose-600 dark:text-rose-300' : 'text-slate-400 dark:text-zinc-500'
                 }`}
-                aria-pressed={isActive}
-                {...getButtonLabelProps(`切换${option.label}高亮`)}
               >
-                <span
-                  className={`absolute left-1.5 top-1.5 rounded px-1 py-0 text-[9px] font-semibold leading-none ${
-                    isActive
-                      ? 'bg-rose-500/15 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300'
-                      : 'bg-gray-500/10 text-gray-400 dark:bg-white/10 dark:text-gray-500'
-                  }`}
-                >
-                  {widthHint}
-                </span>
-                <div className="text-base font-semibold tracking-wide">
-                  {option.open}
-                  {option.close}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                {widthHint}
+              </span>
+              <span className="font-mono text-xs font-bold tracking-tight">
+                {option.open}
+                {option.close}
+              </span>
+            </motion.button>
+          );
+        })}
       </div>
     </div>
   );

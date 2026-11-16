@@ -354,13 +354,15 @@ describe('App Component', () => {
       });
       expect(preview.textContent).toContain('old');
 
-      const editorWrapper = textarea.parentElement?.parentElement as HTMLElement;
-      fireEvent.mouseEnter(editorWrapper);
-      const editorButtons = editorWrapper.querySelectorAll('button');
-      fireEvent.click(editorButtons[1]);
+      expect(screen.getByRole('button', { name: '复制文本' })).toBeEnabled();
+      expect(document.getElementById('text-stats')).toHaveTextContent('字数 13 · 行数 1');
+      fireEvent.click(screen.getByRole('button', { name: '清空文本' }));
 
       expect(textarea.value).toBe('');
       expect(preview.textContent).toBe('');
+      expect(screen.getByRole('button', { name: '复制文本' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: '清空文本' })).toBeDisabled();
+      expect(document.getElementById('text-stats')).toHaveTextContent('字数 0 · 行数 1');
 
       act(() => {
         workers[0].onmessage?.({

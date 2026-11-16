@@ -118,15 +118,15 @@ const FooterInfo: React.FC = () => {
       <div
         id="juan-message"
         className={`
-          fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 px-5 py-3 text-center
-          bg-white/80 dark:bg-black/40
-          backdrop-blur-xl
-          border border-white/50 dark:border-white/10
-          rounded-3xl
-          text-gray-700 dark:text-neutral-200 text-sm
+          fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 px-5 py-2.5 text-center
+          bg-white/90 dark:bg-[#14161d]/90
+          backdrop-blur-2xl
+          border border-slate-200/80 dark:border-white/10
+          rounded-2xl
+          text-slate-700 dark:text-zinc-200 text-sm tabular-nums
           cursor-pointer
-          shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]
-          transform transition-all duration-300 ease-in-out
+          workbench-shell-shadow
+          transform transition-all duration-300 ease-spring
           ${isFooterVisible ? 'translate-y-0 opacity-95' : 'translate-y-full opacity-0 pointer-events-none'}
         `}
         onClick={handleMessageClick}

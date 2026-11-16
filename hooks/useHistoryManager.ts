@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_HISTORY_LIMIT,
   DEFAULT_HISTORY_MAX_CHARS,
@@ -16,11 +16,9 @@ import {
   PERSIST_REDO_HISTORY,
   REDO_HISTORY_STORAGE_KEY,
 } from '../config/historyConfig';
-import { pushHistoryWithBudget } from '../utils/history';
+import { pushHistoryWithBudget, trimHistoryToBudget } from '../utils/history';
 import { readPersistentValue, writePersistentValue } from '../utils/persistentStore';
 import { readStorageItem, writeStorageItem } from '../utils/safeStorage';
-
-const HISTORY_TRIM_HINT_MESSAGE = '历史记录已达上限，较早条目已自动裁剪';
 
 const clampToRange = (value: number, min: number, max: number): number => {
   return Math.min(max, Math.max(min, value));
@@ -66,30 +64,6 @@ const readStoredHistory = (key: string): string[] => {
   }
 };
 
-const trimHistoryToBudget = (
-  entries: string[],
-  totalChars: number,
-  maxEntries: number,
-  maxTotalChars: number,
-): string[] => {
-  if (entries.length <= maxEntries && totalChars <= maxTotalChars) {
-    return entries;
-  }
-
-  const nextEntries = [...entries];
-  let currentTotalChars = totalChars;
-
-  while (nextEntries.length > maxEntries || currentTotalChars > maxTotalChars) {
-    const removed = nextEntries.shift();
-    if (removed === undefined) {
-      break;
-    }
-    currentTotalChars -= removed.length;
-  }
-
-  return nextEntries;
-};
-
 interface UseHistoryManagerParams {
   text: string;
   setText: (value: string) => void;
@@ -112,7 +86,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
       MAX_HISTORY_CHARS,
     ),
   );
-  const historyTrimHintShownRef = useRef(false);
   const historyChangedBeforeHydrationRef = useRef(false);
   const historyClearedBeforeHydrationRef = useRef(false);
   const historyPersistenceWarningShownRef = useRef(false);
@@ -125,8 +98,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
   historyRef.current = history;
   historyLimitRef.current = historyLimit;
   historyMaxCharsRef.current = historyMaxChars;
-  const historyTotalChars = useMemo(() => history.reduce((sum, item) => sum + item.length, 0), [history]);
-  const redoHistoryTotalChars = useMemo(() => redoHistory.reduce((sum, item) => sum + item.length, 0), [redoHistory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,25 +107,12 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
         const storedHistory = await readPersistentValue<unknown>(HISTORY_DATABASE_KEY);
         if (Array.isArray(storedHistory)) {
           const validHistory = storedHistory.filter((item): item is string => typeof item === 'string');
-          const totalChars = validHistory.reduce((sum, item) => sum + item.length, 0);
-          const storedHistoryWithinBudget = trimHistoryToBudget(
-            validHistory,
-            totalChars,
-            historyLimitRef.current,
-            historyMaxCharsRef.current,
-          );
+          const budget = { maxEntries: historyLimitRef.current, maxTotalChars: historyMaxCharsRef.current };
+          const storedHistoryWithinBudget = trimHistoryToBudget(validHistory, budget).history;
           if (!cancelled && !historyClearedBeforeHydrationRef.current) {
             if (historyChangedBeforeHydrationRef.current) {
               const mergedHistory = [...storedHistoryWithinBudget, ...historyRef.current];
-              const mergedTotalChars = mergedHistory.reduce((sum, item) => sum + item.length, 0);
-              setHistory(
-                trimHistoryToBudget(
-                  mergedHistory,
-                  mergedTotalChars,
-                  historyLimitRef.current,
-                  historyMaxCharsRef.current,
-                ),
-              );
+              setHistory(trimHistoryToBudget(mergedHistory, budget).history);
             } else {
               setHistory(storedHistoryWithinBudget);
             }
@@ -178,18 +136,19 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
   }, []);
 
   useEffect(() => {
-    const trimmedHistory = trimHistoryToBudget(history, historyTotalChars, historyLimit, historyMaxChars);
+    const budget = { maxEntries: historyLimit, maxTotalChars: historyMaxChars };
+    const trimmedHistory = trimHistoryToBudget(history, budget).history;
     if (trimmedHistory.length !== history.length) {
       historyChangedBeforeHydrationRef.current = true;
       setHistory(trimmedHistory);
     }
 
-    const trimmedRedoHistory = trimHistoryToBudget(redoHistory, redoHistoryTotalChars, historyLimit, historyMaxChars);
+    const trimmedRedoHistory = trimHistoryToBudget(redoHistory, budget).history;
     if (trimmedRedoHistory.length !== redoHistory.length) {
       historyChangedBeforeHydrationRef.current = true;
       setRedoHistory(trimmedRedoHistory);
     }
-  }, [history, redoHistory, historyLimit, historyMaxChars, historyTotalChars, redoHistoryTotalChars]);
+  }, [history, redoHistory, historyLimit, historyMaxChars]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !isHistoryHydrated) {
@@ -275,8 +234,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
       const currentText = text;
       if (currentText !== newText) {
         historyChangedBeforeHydrationRef.current = true;
-        const willTrimHistory =
-          history.length >= historyLimit || historyTotalChars + currentText.length > historyMaxChars;
         setHistory((prev) => {
           const budgetResult = pushHistoryWithBudget(prev, currentText, {
             maxEntries: historyLimit,
@@ -287,18 +244,13 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
         setText(newText);
         setRedoHistory([]);
         if (showNotif) {
-          let message = notifMessage || '操作完成';
-          if (willTrimHistory && !historyTrimHintShownRef.current) {
-            historyTrimHintShownRef.current = true;
-            message = `${message}（${HISTORY_TRIM_HINT_MESSAGE}）`;
-          }
-          showNotification(message);
+          showNotification(notifMessage || '操作完成');
         }
       } else if (showNotif) {
         showNotification('内容无变化');
       }
     },
-    [history, historyLimit, historyMaxChars, historyTotalChars, setText, showNotification, text],
+    [historyLimit, historyMaxChars, setText, showNotification, text],
   );
 
   const clearHistory = useCallback(() => {
@@ -308,7 +260,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
     }
     setHistory([]);
     setRedoHistory([]);
-    historyTrimHintShownRef.current = false;
     historyChangedBeforeHydrationRef.current = true;
     historyClearedBeforeHydrationRef.current = !isHistoryHydrated;
     showNotification('已清空历史记录');
@@ -362,7 +313,6 @@ export function useHistoryManager({ text, setText, showNotification }: UseHistor
 
   return {
     history,
-    historyTotalChars,
     redoHistory,
     historyLimit,
     historyMaxChars,

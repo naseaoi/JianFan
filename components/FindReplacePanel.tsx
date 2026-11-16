@@ -1,4 +1,6 @@
 import React from 'react';
+import { motion } from 'framer-motion';
+import { ChevronDown, ChevronUp, Replace } from 'lucide-react';
 import ActionButton from './ActionButton';
 import { useFindPreview } from '../hooks/useFindPreview';
 import { FindHighlightState } from '../types';
@@ -13,15 +15,15 @@ interface FindReplacePanelProps {
   registerReplaceShortcut: (handler: (selectedText?: string) => void) => void;
 }
 
-const optionLabelClass = 'inline-flex items-center gap-1.5';
+const optionLabelClass = 'inline-flex items-center gap-1';
 
 const optionChipClass = (active: boolean) => `
-  h-8 px-3 rounded-lg border text-xs font-semibold tracking-wide
-  transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40
+  h-7 px-2 rounded-md border font-mono text-[11px] font-semibold tracking-tight tabular-nums
+  transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40
   ${
     active
-      ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-300/70 dark:border-sky-700/70 shadow-sm'
-      : 'bg-white/60 dark:bg-black/20 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-white/10 hover:bg-white/90 dark:hover:bg-black/40'
+      ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-400/60 dark:border-indigo-400/50 shadow-sm'
+      : 'bg-white dark:bg-[#0B0D14] text-slate-500 dark:text-zinc-400 border-slate-200/85 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-white/[0.06] hover:text-slate-800 dark:hover:text-zinc-200'
   }
 `;
 
@@ -97,12 +99,12 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
   ]);
 
   const statusClassName = findPreview.error
-    ? 'bg-rose-500/10 text-rose-500'
+    ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'
     : findPreview.degraded
-      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25'
       : canNavigateMatches
-        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-        : 'bg-gray-500/10 text-gray-500 dark:text-gray-400';
+        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+        : 'bg-slate-500/10 text-slate-500 dark:text-zinc-400 border-slate-200/60 dark:border-white/[0.06]';
 
   React.useEffect(() => {
     registerFindShortcut((selectedText?: string) => {
@@ -192,23 +194,26 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
   );
 
   const navButtonClass = `
-    h-8 px-3 rounded-lg border text-xs font-semibold
-    transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40
-    bg-white/70 dark:bg-black/20 text-gray-600 dark:text-gray-300
-    border-gray-200 dark:border-white/10 hover:bg-white dark:hover:bg-black/40
-    disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/70 dark:disabled:hover:bg-black/20
+    inline-flex items-center justify-center h-7 px-2 rounded-md border text-[11px] font-medium whitespace-nowrap
+    transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40
+    bg-white dark:bg-[#0B0D14] text-slate-600 dark:text-zinc-300
+    border-slate-200/85 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-white/[0.07]
+    disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white dark:disabled:hover:bg-[#0B0D14]
   `;
 
   return (
-    <div className="pt-2">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center">
-          <div className="w-1 h-3 bg-sky-500 rounded-full mr-2"></div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">查找 / 替换</h3>
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="font-mono text-[10px] font-semibold tabular-nums text-indigo-500/80 dark:text-indigo-400/80">
+            04.
+          </span>
+          <h3 className="text-[11px] font-semibold tracking-tight text-slate-600 dark:text-zinc-300">查找 / 替换</h3>
         </div>
-        <span className="text-[11px] text-gray-400 dark:text-gray-500">Ctrl+F / Ctrl+H</span>
+        <span className="font-mono text-[10px] tabular-nums text-slate-400 dark:text-zinc-500">Ctrl+F · Ctrl+H</span>
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <input
           ref={findInputRef}
           type="text"
@@ -216,13 +221,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           onChange={(e) => setFindText(e.target.value)}
           onKeyDown={handleFindInputKeyDown}
           placeholder="查找"
-          className="w-full min-w-0 px-3 py-2.5 
-            border border-gray-200 dark:border-white/10 
-            rounded-xl bg-white/60 dark:bg-black/20 
-            text-gray-900 dark:text-gray-100 
-            focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:outline-none
-            transition-all duration-200
-            text-sm placeholder-gray-400 dark:placeholder-gray-600"
+          className="h-9 w-full min-w-0 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs text-slate-900 placeholder-slate-400 transition-all duration-150 focus:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-white/[0.08] dark:bg-[#0B0D14] dark:text-zinc-100 dark:placeholder-zinc-600"
           aria-label="查找内容"
         />
         <input
@@ -231,28 +230,25 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
           value={replaceText}
           onChange={(e) => setReplaceText(e.target.value)}
           placeholder="替换为"
-          className="w-full min-w-0 px-3 py-2.5 
-            border border-gray-200 dark:border-white/10 
-            rounded-xl bg-white/60 dark:bg-black/20 
-            text-gray-900 dark:text-gray-100 
-            focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500/50 focus:outline-none
-            transition-all duration-200
-            text-sm placeholder-gray-400 dark:placeholder-gray-600"
+          className="h-9 w-full min-w-0 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs text-slate-900 placeholder-slate-400 transition-all duration-150 focus:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-white/[0.08] dark:bg-[#0B0D14] dark:text-zinc-100 dark:placeholder-zinc-600"
           aria-label="替换内容"
         />
         <ActionButton
           onClick={() => onFindReplace(findText, replaceText, findOptions)}
           label="替换"
+          icon={Replace}
           colorScheme="theme"
-          className="w-full px-2 sm:w-auto"
+          className="w-full px-2.5 sm:w-auto"
           title="替换所有匹配项"
           disabled={!currentText || !findText || !isPreviewCurrent || !!findPreview.error}
         />
       </div>
-      <div className="mt-2 rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-black/20 px-2 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+
+      <div className="mt-2 rounded-lg border border-slate-200/75 bg-slate-100/70 px-2 py-1.5 dark:border-white/[0.06] dark:bg-[#0B0D14]/70">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="inline-flex items-center gap-1">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.94 }}
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => toggleOption('caseSensitive')}
@@ -261,11 +257,11 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               {...getButtonLabelProps('区分大小写')}
             >
               <span className={optionLabelClass}>
-                <span className="text-[10px] opacity-75">A</span>
                 <span>Aa</span>
               </span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.94 }}
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => toggleOption('wholeWord')}
@@ -274,11 +270,11 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               {...getButtonLabelProps('全词匹配')}
             >
               <span className={optionLabelClass}>
-                <span className="text-[10px] opacity-75">T</span>
                 <span>W</span>
               </span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.94 }}
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => toggleOption('useRegex')}
@@ -287,12 +283,12 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               {...getButtonLabelProps('正则表达式')}
             >
               <span className={optionLabelClass}>
-                <span className="text-[10px] opacity-75">R</span>
                 <span>.*</span>
               </span>
-            </button>
+            </motion.button>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+
+          <div className="flex flex-wrap items-center justify-end gap-1">
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
@@ -301,6 +297,7 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               className={navButtonClass}
               {...getButtonLabelProps('上一个命中')}
             >
+              <ChevronUp className="mr-0.5 h-3 w-3" aria-hidden="true" />
               上一个
             </button>
             <button
@@ -311,9 +308,13 @@ const FindReplacePanel: React.FC<FindReplacePanelProps> = ({
               className={navButtonClass}
               {...getButtonLabelProps('下一个命中')}
             >
+              <ChevronDown className="mr-0.5 h-3 w-3" aria-hidden="true" />
               下一个
             </button>
-            <span className={`rounded-md px-2 py-1 text-xs font-medium ${statusClassName}`} aria-live="polite">
+            <span
+              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${statusClassName}`}
+              aria-live="polite"
+            >
               {previewStatusText}
             </span>
           </div>

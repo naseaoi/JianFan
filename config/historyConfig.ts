@@ -15,4 +15,3 @@ export const HISTORY_MAX_CHARS_STORAGE_KEY = 'historyMaxChars';
 export const HISTORY_STORAGE_WRITE_DEBOUNCE_MS = 450;
 export const HISTORY_STORAGE_IDLE_TIMEOUT_MS = 1000;
 export const PERSIST_REDO_HISTORY = false;
-export const HISTORY_TRIM_HINT_MESSAGE = '历史记录已达上限，较早条目已自动裁剪';

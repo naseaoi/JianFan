@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useDeferredValue, useEffect, useRef, useMemo } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { FindHighlightState } from './types';
 import MainTextArea from './components/MainTextArea';
 import ActionButtonsPanel from './components/ActionButtonsPanel';
@@ -50,6 +51,7 @@ const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [isFooterInfoVisible, setIsFooterInfoVisible] = useState<boolean>(getInitialFooterInfoVisible);
+  const [isToastStackHovered, setIsToastStackHovered] = useState<boolean>(false);
   const [customPunctuation, setCustomPunctuation] = useState<string>('');
   const [highlightBracketIds, setHighlightBracketIds] = useState<HighlightBracketId[]>(readStoredHighlightBracketIds);
   const [findHighlightState, setFindHighlightState] = useState<FindHighlightState>(EMPTY_FIND_HIGHLIGHT_STATE);
@@ -74,7 +76,6 @@ const App: React.FC = () => {
 
   const {
     history,
-    historyTotalChars,
     redoHistory,
     historyLimit,
     historyMaxChars,
@@ -178,10 +179,6 @@ const App: React.FC = () => {
     }
     return findHighlightState.matches[findHighlightState.activeMatchIndex] ?? null;
   }, [findHighlightState]);
-  const isHistoryAtLimit = useMemo(
-    () => history.length >= historyLimit || historyTotalChars >= historyMaxChars,
-    [history.length, historyLimit, historyMaxChars, historyTotalChars],
-  );
 
   return (
     <>
@@ -189,8 +186,9 @@ const App: React.FC = () => {
         <AppHeader
           canUndo={history.length > 0}
           canRedo={redoHistory.length > 0}
-          isHistoryAtLimit={isHistoryAtLimit}
           isAppFullscreen={isAppFullscreen}
+          theme={theme}
+          onToggleTheme={setThemePreference}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onOpenHistory={() => setIsHistoryOpen(true)}
@@ -200,7 +198,7 @@ const App: React.FC = () => {
 
         <main
           className={`
-          flex flex-grow p-4 md:p-6 min-h-0
+          flex flex-grow min-h-0
           ${mainContentLayoutClasses}
           ${mainContainerScrollClass}
         `}
@@ -255,8 +253,6 @@ const App: React.FC = () => {
       <SettingsPanel
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        theme={theme}
-        onToggleTheme={setThemePreference}
         isFooterInfoVisible={isFooterInfoVisible}
         onFooterInfoVisibleChange={handleFooterInfoVisibleChange}
         historyLimit={historyLimit}
@@ -282,18 +278,23 @@ const App: React.FC = () => {
       </div>
 
       <div
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-4 right-4 z-[60] pointer-events-none sm:bottom-6 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
+        className="fixed top-3 left-1/2 z-[110] w-full max-w-[min(92vw,380px)] -translate-x-1/2 pointer-events-none px-3"
         aria-live="off"
+        onMouseEnter={() => setIsToastStackHovered(true)}
+        onMouseLeave={() => setIsToastStackHovered(false)}
       >
-        <div className="relative w-full flex flex-col items-end space-y-2">
-          {notifications.map((n, index) => (
-            <NotificationToast
-              key={n.id}
-              message={n.message}
-              position={notifications.length - 1 - index}
-              onDismiss={() => dismissNotification(n.id)}
-            />
-          ))}
+        <div className="relative flex w-full flex-col items-center">
+          <AnimatePresence initial={false}>
+            {notifications.map((n, index) => (
+              <NotificationToast
+                key={n.id}
+                message={n.message}
+                position={notifications.length - 1 - index}
+                isStackHovered={isToastStackHovered}
+                onDismiss={() => dismissNotification(n.id)}
+              />
+            ))}
+          </AnimatePresence>
         </div>
       </div>
     </>

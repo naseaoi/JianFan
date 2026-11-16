@@ -9,26 +9,22 @@ module.exports = {
           950: '#0a0a0a',
         },
       },
+      transitionTimingFunction: {
+        spring: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'out-quart': 'cubic-bezier(0.25, 1, 0.5, 1)',
+      },
       keyframes: {
         'emoji-fade-out': {
           '0%': { opacity: '1', transform: 'translate(0, 0) scale(1)' },
           '100%': { opacity: '0', transform: 'translate(0, -100px) scale(0.5)' },
         },
-        'button-group-slide-fade-in': {
-          '0%': { opacity: '0', transform: 'translateX(1rem)' },
-          '100%': { opacity: '1', transform: 'translateX(0)' },
+        'modal-spring-in': {
+          '0%': { opacity: '0', transform: 'translate3d(0, 10px, 0) scale(0.96)' },
+          '100%': { opacity: '1', transform: 'translate3d(0, 0, 0) scale(1)' },
         },
-        'button-group-slide-fade-out': {
-          '0%': { opacity: '1', transform: 'translateX(0)' },
-          '100%': { opacity: '0', transform: 'translateX(1rem)' },
-        },
-        'stats-slide-up-fade-in': {
-          '0%': { opacity: '0', transform: 'translateY(1rem)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        'stats-slide-down-fade-out': {
-          '0%': { opacity: '1', transform: 'translateY(0)' },
-          '100%': { opacity: '0', transform: 'translateY(1rem)' },
+        'backdrop-fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
         },
         'gradient-y': {
           '0%, 100%': {
@@ -42,11 +38,9 @@ module.exports = {
         },
       },
       animation: {
-        'emoji-fade-out': 'emoji-fade-out 1.5s ease-out forwards',
-        'button-group-slide-fade-in': 'button-group-slide-fade-in 0.3s ease-out forwards',
-        'button-group-slide-fade-out': 'button-group-slide-fade-out 0.3s ease-out forwards',
-        'stats-slide-up-fade-in': 'stats-slide-up-fade-in 0.3s ease-out forwards',
-        'stats-slide-down-fade-out': 'stats-slide-down-fade-out 0.3s ease-out forwards',
+        'emoji-fade-out': 'emoji-fade-out 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'modal-spring-in': 'modal-spring-in 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'backdrop-fade-in': 'backdrop-fade-in 0.2s ease-out forwards',
         'gradient-x': 'gradient-y 15s ease infinite',
       },
     },

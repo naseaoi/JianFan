@@ -34,39 +34,37 @@ export function useResponsiveLayout(isAppFullscreen: boolean) {
     const isMobileOrPortraitLayout = isPortrait || isNarrowViewport;
 
     let appContainerClasses = `
-      flex flex-col overflow-hidden
-      bg-white/80 dark:bg-black/40
-      backdrop-blur-xl
-      border border-white/50 dark:border-white/10
-      transition-all duration-500 ease-in-out
+      flex flex-col w-screen h-dvh overflow-hidden
+      bg-[#F8FAFC] dark:bg-[#090A0F]
+      text-slate-900 dark:text-zinc-100
+      transition-colors duration-200
     `;
 
     if (isAppFullscreen) {
-      appContainerClasses += ' fixed inset-0 z-50 rounded-none shadow-none';
+      appContainerClasses += ' fixed inset-0 z-50';
     } else {
-      appContainerClasses +=
-        ' relative rounded-3xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]';
-      if (isPortrait) {
-        appContainerClasses += ' w-full max-w-[min(92vw,540px)] h-full max-h-[92vh]';
-      } else {
-        appContainerClasses += ' w-full max-w-screen-xl aspect-[16/9] max-h-[90vh]';
-      }
+      appContainerClasses += ' relative';
     }
 
-    const mainContentLayoutClasses = isMobileOrPortraitLayout ? 'flex-col space-y-4' : 'flex-row space-x-6';
+    const mainContentLayoutClasses = isMobileOrPortraitLayout ? 'flex-col' : 'flex-row';
+
     const textAreaWidthClass = isMobileOrPortraitLayout
-      ? 'w-full h-[34dvh] min-h-[13rem] max-h-[20rem] flex-shrink-0'
+      ? 'w-full h-[36dvh] min-h-[12.5rem] max-h-[20rem] flex-shrink-0 border-b border-slate-200/85 dark:border-white/[0.07]'
       : isAppFullscreen
-        ? 'w-3/4'
-        : 'w-3/5';
-    const panelWidthClass = isMobileOrPortraitLayout ? 'w-full flex-grow min-h-0' : isAppFullscreen ? 'w-1/4' : 'w-2/5';
+        ? 'w-[72%] xl:w-[75%] min-w-0'
+        : 'flex-1 min-w-0';
+
+    const panelWidthClass = isMobileOrPortraitLayout
+      ? 'w-full flex-grow min-h-0'
+      : isAppFullscreen
+        ? 'w-[28%] xl:w-[25%] min-w-[350px] max-w-[440px] border-l border-slate-200/85 dark:border-white/[0.07]'
+        : 'w-[370px] lg:w-[400px] xl:w-[430px] flex-shrink-0 border-l border-slate-200/85 dark:border-white/[0.07]';
 
     const panelContainerClasses = `
-      p-4 md:p-5 rounded-2xl flex flex-col order-2
-      bg-white/50 dark:bg-white/5
-      border border-white/40 dark:border-white/5
-      shadow-sm backdrop-blur-md
-      transition-all duration-300 ease-in-out
+      px-3.5 py-2.5 md:px-4 md:py-3 flex flex-col order-2
+      bg-[#F1F5F9]/85 dark:bg-[#0D0F16]/95
+      backdrop-blur-xl
+      transition-colors duration-200
       ${panelWidthClass}
       overflow-hidden md:overflow-y-auto md:custom-scrollbar
     `;
