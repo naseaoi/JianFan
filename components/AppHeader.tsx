@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { History as HistoryIcon, Maximize2, Minimize2, Redo2, SlidersHorizontal, Terminal, Undo2 } from 'lucide-react';
+import { History as HistoryIcon, Redo2, SlidersHorizontal, Terminal, Undo2 } from 'lucide-react';
 import { Theme } from '../types';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 import { MoonIcon, SunIcon, SystemIcon } from './settings/SettingsIcons';
@@ -8,14 +8,12 @@ import { MoonIcon, SunIcon, SystemIcon } from './settings/SettingsIcons';
 interface AppHeaderProps {
   canUndo: boolean;
   canRedo: boolean;
-  isAppFullscreen: boolean;
   theme?: Theme;
   onToggleTheme?: (theme: Theme) => void;
   onUndo: () => void;
   onRedo: () => void;
   onOpenHistory: () => void;
   onOpenSettings: () => void;
-  onToggleFullscreen: () => void;
 }
 
 const toolbarIconBtnClass =
@@ -36,16 +34,13 @@ const themeLabelMap: Record<Theme, string> = {
 const AppHeader: React.FC<AppHeaderProps> = ({
   canUndo,
   canRedo,
-  isAppFullscreen,
   theme = 'system',
   onToggleTheme,
   onUndo,
   onRedo,
   onOpenHistory,
   onOpenSettings,
-  onToggleFullscreen,
 }) => {
-  const fullscreenButtonLabel = isAppFullscreen ? '退出容器全屏' : '进入容器全屏';
   const themeButtonLabel = themeLabelMap[theme];
 
   const handleCycleTheme = () => {
@@ -132,21 +127,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
             {...getButtonLabelProps('打开设置')}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          </motion.button>
-
-          <div className="mx-0.5 h-4 w-px bg-slate-200/90 dark:bg-white/[0.07]" aria-hidden="true" />
-
-          <motion.button
-            whileTap={{ scale: 0.92 }}
-            onClick={onToggleFullscreen}
-            className={toolbarIconBtnClass}
-            {...getButtonLabelProps(fullscreenButtonLabel)}
-          >
-            {isAppFullscreen ? (
-              <Minimize2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="h-4 w-4" aria-hidden="true" />
-            )}
           </motion.button>
         </div>
       </div>

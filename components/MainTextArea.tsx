@@ -244,7 +244,8 @@ const MainTextArea: React.FC<MainTextAreaProps> = ({
     syncHighlightScroll();
   }, [highlightLines, plainPreviewText, syncHighlightScroll, value]);
 
-  const sharedClasses = 'p-5 md:p-7 text-[15px] md:text-base leading-[1.75] min-h-[7rem]';
+  const sharedClasses =
+    'px-5 py-5 md:px-8 md:py-7 lg:px-10 2xl:px-16 text-[15px] md:text-base leading-[1.75] min-h-[7rem]';
   const sharedStyles: React.CSSProperties = {
     whiteSpace: 'pre-wrap',
     overflowWrap: 'break-word',

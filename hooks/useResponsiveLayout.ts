@@ -19,7 +19,7 @@ const readResponsiveLayoutState = (): ResponsiveLayoutState => {
   };
 };
 
-export function useResponsiveLayout(isAppFullscreen: boolean) {
+export function useResponsiveLayout() {
   const [layoutState, setLayoutState] = useState<ResponsiveLayoutState>(readResponsiveLayoutState);
 
   useEffect(() => {
@@ -33,32 +33,22 @@ export function useResponsiveLayout(isAppFullscreen: boolean) {
     const { isPortrait, isNarrowViewport } = layoutState;
     const isMobileOrPortraitLayout = isPortrait || isNarrowViewport;
 
-    let appContainerClasses = `
-      flex flex-col w-screen h-dvh overflow-hidden
+    const appContainerClasses = `
+      relative flex flex-col w-screen h-dvh overflow-hidden
       bg-[#F8FAFC] dark:bg-[#090A0F]
       text-slate-900 dark:text-zinc-100
       transition-colors duration-200
     `;
 
-    if (isAppFullscreen) {
-      appContainerClasses += ' fixed inset-0 z-50';
-    } else {
-      appContainerClasses += ' relative';
-    }
-
     const mainContentLayoutClasses = isMobileOrPortraitLayout ? 'flex-col' : 'flex-row';
 
     const textAreaWidthClass = isMobileOrPortraitLayout
       ? 'w-full h-[36dvh] min-h-[12.5rem] max-h-[20rem] flex-shrink-0 border-b border-slate-200/85 dark:border-white/[0.07]'
-      : isAppFullscreen
-        ? 'w-[72%] xl:w-[75%] min-w-0'
-        : 'flex-1 min-w-0';
+      : 'flex-1 min-w-0';
 
     const panelWidthClass = isMobileOrPortraitLayout
       ? 'w-full flex-grow min-h-0'
-      : isAppFullscreen
-        ? 'w-[28%] xl:w-[25%] min-w-[350px] max-w-[440px] border-l border-slate-200/85 dark:border-white/[0.07]'
-        : 'w-[370px] lg:w-[400px] xl:w-[430px] flex-shrink-0 border-l border-slate-200/85 dark:border-white/[0.07]';
+      : 'w-[370px] lg:w-[400px] xl:w-[430px] flex-shrink-0 border-l border-slate-200/85 dark:border-white/[0.07]';
 
     const panelContainerClasses = `
       px-3.5 py-2.5 md:px-4 md:py-3 flex flex-col order-2
@@ -76,5 +66,5 @@ export function useResponsiveLayout(isAppFullscreen: boolean) {
       textAreaWidthClass,
       panelContainerClasses,
     };
-  }, [isAppFullscreen, layoutState]);
+  }, [layoutState]);
 }

@@ -47,7 +47,6 @@ const getInitialFooterInfoVisible = (): boolean => {
 const App: React.FC = () => {
   const { text, setText, persistenceWarning } = usePersistentText();
   const { theme, setThemePreference } = useThemePreference();
-  const [isAppFullscreen, setIsAppFullscreen] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [isFooterInfoVisible, setIsFooterInfoVisible] = useState<boolean>(getInitialFooterInfoVisible);
@@ -64,7 +63,7 @@ const App: React.FC = () => {
     mainContainerScrollClass,
     textAreaWidthClass,
     panelContainerClasses,
-  } = useResponsiveLayout(isAppFullscreen);
+  } = useResponsiveLayout();
 
   const { notifications, showNotification, dismissNotification } = useNotifications();
 
@@ -165,10 +164,6 @@ const App: React.FC = () => {
     writeStorageItem(HIGHLIGHT_BRACKET_STORAGE_KEY, JSON.stringify(sanitizedIds));
   };
 
-  const toggleAppFullscreen = useCallback(() => {
-    setIsAppFullscreen((prev) => !prev);
-  }, []);
-
   const charCount = useMemo(() => text.length, [text]);
   const deferredStatsText = useDeferredValue(text);
   const lineCount = useMemo(() => countLines(deferredStatsText), [deferredStatsText]);
@@ -186,14 +181,12 @@ const App: React.FC = () => {
         <AppHeader
           canUndo={history.length > 0}
           canRedo={redoHistory.length > 0}
-          isAppFullscreen={isAppFullscreen}
           theme={theme}
           onToggleTheme={setThemePreference}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onOpenHistory={() => setIsHistoryOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
-          onToggleFullscreen={toggleAppFullscreen}
         />
 
         <main
@@ -271,7 +264,7 @@ const App: React.FC = () => {
         onClearHistory={clearHistory}
       />
 
-      {!isAppFullscreen && isFooterInfoVisible && <FooterInfo />}
+      {isFooterInfoVisible && <FooterInfo />}
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {latestNotificationMessage}
