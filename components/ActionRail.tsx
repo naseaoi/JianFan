@@ -112,7 +112,22 @@ const ActionRail: React.FC<ActionRailProps> = ({
           </button>
         ))}
         {renderAction('auto-wrap-lines')}
-        {renderAction('toggle-width')}
+        {/* 窄屏三列网格中两个按钮共用一格，保持操作区四行排满。 */}
+        <div className="flex md:block">
+          {(['to-full-width', 'to-half-width'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={actionClass}
+              aria-label={TEXT_ACTION_LABELS[id]}
+              disabled={isTextEmpty}
+              onClick={() => runAction(id)}
+            >
+              <span className="md:hidden">{id === 'to-full-width' ? '全角' : '半角'}</span>
+              <span className="hidden md:inline">{TEXT_ACTION_LABELS[id]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="contents md:block">

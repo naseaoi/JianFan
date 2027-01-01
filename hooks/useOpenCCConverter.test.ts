@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as cn2tModule from 'opencc-js/cn2t';
 import * as t2cnModule from 'opencc-js/t2cn';
+import { OPENCC_MAX_TEXT_LENGTH, OPENCC_TIMEOUT_MS } from '../config/openCCConfig';
 import { useOpenCCConverter } from './useOpenCCConverter';
 
 describe('useOpenCCConverter', () => {
@@ -27,8 +28,37 @@ describe('useOpenCCConverter', () => {
     const first = await result.current.convert('cn', '示例文本');
     const second = await result.current.convert('cn', '示例文本');
 
-    expect(first).toBe('TW:示例文本');
-    expect(second).toBe('TW:示例文本');
+    expect(first).toEqual({ text: 'TW:示例文本' });
+    expect(second).toEqual({ text: 'TW:示例文本' });
     expect(cnConverter).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps simplified 么 when converting to simplified', async () => {
+    vi.mocked(t2cnModule.Converter).mockReturnValueOnce((text) => text.replaceAll('么', '幺').replaceAll('麼', '么'));
+    const { result } = renderHook(() => useOpenCCConverter());
+    expect(await result.current.convert('tw', '什么、什麼')).toEqual({ text: '什么、什么' });
+  });
+
+  it('reports oversized text and timeouts separately', async () => {
+    vi.useFakeTimers();
+    const worker = { postMessage: vi.fn(), terminate: vi.fn() };
+    vi.stubGlobal(
+      'Worker',
+      vi.fn(function () {
+        return worker;
+      }),
+    );
+    try {
+      const { result } = renderHook(() => useOpenCCConverter());
+      const oversized = await result.current.convert('cn', 'a'.repeat(OPENCC_MAX_TEXT_LENGTH + 1));
+      expect(oversized.error).toBe('文本超过 5,000,000 字符，无法执行转换');
+      const pending = result.current.convert('cn', '示例');
+      vi.advanceTimersByTime(OPENCC_TIMEOUT_MS);
+      expect(await pending).toEqual({ text: '示例', error: '转换超时，操作已取消' });
+      expect(worker.terminate).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

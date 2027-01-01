@@ -46,3 +46,10 @@ it('discards only invalid actions, retaining other snapshots and cursor', () => 
   expect(restored?.steps[1]).not.toHaveProperty('actions');
   expect(restored?.steps[1].text).toBe('next');
 });
+
+it('upgrades legacy width actions in stored steps', () => {
+  const legacy = { ...edit, kind: 'action', actions: [{ type: 'transform', id: 'toggle-width', widthMode: 'half' }] };
+  expect(readTimeline({ version: 1, cursor: 0, steps: [legacy] })?.steps[0].actions).toEqual([
+    { type: 'transform', id: 'to-half-width' },
+  ]);
+});

@@ -5,7 +5,8 @@ import {
   autoWrapLines,
   findMatchRanges,
   findAndReplaceAll,
-  toggleFullHalfWidth,
+  toFullWidth,
+  toHalfWidth,
 } from './textTransforms';
 import { resolveHighlightBracketPairs } from './highlightBracketSettings';
 
@@ -133,18 +134,12 @@ describe('textTransforms', () => {
     expect(applyCleanup('remove-number-prefixes', '').text).toBe('');
   });
 
-  it('toggles full/half width by current punctuation', () => {
-    const toFull = toggleFullHalfWidth('a,b');
-    expect(toFull.mode).toBe('full');
-    expect(toFull.text).toBe('ａ，ｂ');
+  it('converts all ASCII to full width', () => {
+    expect(toFullWidth('你好，ABC 123(a,b)~')).toBe('你好，ＡＢＣ　１２３（ａ，ｂ）～');
+  });
 
-    const lettersToFull = toggleFullHalfWidth('ABC 123');
-    expect(lettersToFull.mode).toBe('full');
-    expect(lettersToFull.text).toBe('ＡＢＣ　１２３');
-
-    const toHalf = toggleFullHalfWidth('，。');
-    expect(toHalf.mode).toBe('half');
-    expect(toHalf.text).toBe(',.');
+  it('converts only letters, digits and spaces to half width', () => {
+    expect(toHalfWidth('你好，ＡＢＣ　１２３ｘｙｚ！（甲）。')).toBe('你好，ABC 123xyz！（甲）。');
   });
 
   it('removes empty lines', () => {

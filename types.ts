@@ -36,7 +36,7 @@ export type EditSource = 'type' | 'paste';
 /** 一次处理的完整参数，可脱离当时的文本重新执行。 */
 export type RecordedAction =
   | { type: 'convert'; id: ConvertAction }
-  | { type: 'transform'; id: TextTransformAction; punctuation?: string; widthMode?: 'full' | 'half' }
+  | { type: 'transform'; id: TextTransformAction; punctuation?: string }
   | { type: 'replace'; find: string; replace: string; options: FindReplaceOptions };
 
 export interface Recipe {

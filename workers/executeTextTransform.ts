@@ -1,5 +1,5 @@
 import { applyCleanup } from '../utils/cleanupRules';
-import { applyCustomPunctuationToLines, autoWrapLines, toggleFullHalfWidth } from '../utils/textTransforms';
+import { applyCustomPunctuationToLines, autoWrapLines, toFullWidth, toHalfWidth } from '../utils/textTransforms';
 import type { TextTransformAction, TextTransformOptions, TextTransformWorkerResponse } from './textTransformMessages';
 
 export type TextTransformResult = Omit<TextTransformWorkerResponse, 'requestId'>;
@@ -12,8 +12,10 @@ export function executeTextTransform(
   switch (action) {
     case 'auto-wrap-lines':
       return { text: autoWrapLines(text) };
-    case 'toggle-width':
-      return toggleFullHalfWidth(text, options.widthMode);
+    case 'to-full-width':
+      return { text: toFullWidth(text) };
+    case 'to-half-width':
+      return { text: toHalfWidth(text) };
     case 'apply-custom-punctuation':
       return { text: applyCustomPunctuationToLines(text, options.punctuation ?? '') };
     default:

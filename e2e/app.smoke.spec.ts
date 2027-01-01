@@ -283,7 +283,7 @@ test.describe('应用冒烟', () => {
       ),
     );
     expect(new Set(row).size).toBe(1);
-    for (const name of ['去除空行', '去除数字前缀', '去除句末符号']) {
+    for (const name of ['转为全角', '转为半角', '去除空行', '去除数字前缀', '去除句末符号']) {
       await expect(rail.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
     await expect(rail.getByRole('textbox', { name: '自定义句末符号' })).toBeInViewport({ ratio: 1 });
@@ -322,5 +322,9 @@ test.describe('应用冒烟', () => {
     await setTextareaValue(textarea, '汉语');
     await page.getByRole('button', { name: '转为繁体' }).click();
     await expect(textarea).toHaveValue('漢語');
+
+    await setTextareaValue(textarea, '为什么這麼做');
+    await page.getByRole('button', { name: '转为简体' }).click();
+    await expect(textarea).toHaveValue('为什么这么做');
   });
 });

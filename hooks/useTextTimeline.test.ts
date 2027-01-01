@@ -178,7 +178,7 @@ it('persists all recipe actions as one step and undoes it after reload', async (
     id: 'r',
     name: '整理',
     actions: [
-      { type: 'transform', id: 'toggle-width', widthMode: 'full' },
+      { type: 'transform', id: 'to-full-width' },
       { type: 'transform', id: 'apply-custom-punctuation', punctuation: '。' },
     ],
   };

@@ -11,7 +11,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function isAction(value: unknown): value is RecordedAction {
   if (!isObject(value)) return false;
-  const { type, id, punctuation, widthMode, find, replace, options } = value;
+  const { type, id, punctuation, find, replace, options } = value;
   if (type === 'replace') {
     return (
       typeof find === 'string' &&
@@ -27,18 +27,30 @@ function isAction(value: unknown): value is RecordedAction {
   }
   if (id === 'to-traditional' || id === 'to-simplified') return type === 'convert';
   if (type !== 'transform' || typeof id !== 'string' || !Object.hasOwn(TEXT_ACTION_LABELS, id)) return false;
-  if (id === 'toggle-width') return widthMode === 'full' || widthMode === 'half';
   if (id === 'apply-custom-punctuation')
     return (
       typeof punctuation === 'string' &&
       !!punctuation.trim() &&
       punctuation.length <= TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH
     );
-  return punctuation === undefined && widthMode === undefined;
+  return punctuation === undefined;
 }
 
 export function isActionList(value: unknown): value is RecordedAction[] {
   return Array.isArray(value) && value.length > 0 && value.length <= RECIPE_MAX_ACTIONS && value.every(isAction);
+}
+
+// 旧版把全角、半角存为同一个操作，用 widthMode 区分方向。
+function upgradeAction(value: unknown): unknown {
+  if (!isObject(value) || value.id !== 'toggle-width') return value;
+  const { widthMode, ...action } = value;
+  if (widthMode !== 'full' && widthMode !== 'half') return value;
+  return { ...action, id: widthMode === 'full' ? 'to-full-width' : 'to-half-width' };
+}
+
+export function readActionList(value: unknown): RecordedAction[] | null {
+  const actions: unknown = Array.isArray(value) ? value.map(upgradeAction) : null;
+  return isActionList(actions) ? actions : null;
 }
 
 export function readRecipes(value: unknown): Recipe[] {
@@ -46,7 +58,8 @@ export function readRecipes(value: unknown): Recipe[] {
   if (!Array.isArray(value)) return recipes;
   for (const entry of value) {
     if (!isObject(entry)) continue;
-    const { id, name, actions } = entry;
+    const { id, name } = entry;
+    const actions = readActionList(entry.actions);
     if (
       typeof id !== 'string' ||
       !id.trim() ||
@@ -54,7 +67,7 @@ export function readRecipes(value: unknown): Recipe[] {
       typeof name !== 'string' ||
       !name.trim() ||
       name.trim().length > RECIPE_MAX_NAME_LENGTH ||
-      !isActionList(actions)
+      !actions
     )
       continue;
     recipes.push({ id, name: name.trim(), actions });
@@ -87,6 +100,5 @@ export function describeAction(action: RecordedAction): string {
     return label + (action.options.useRegex ? '（正则）' : '');
   }
   if (action.id === 'apply-custom-punctuation') return `${TEXT_ACTION_LABELS[action.id]} “${action.punctuation}”`;
-  if (action.id === 'toggle-width' && action.widthMode) return action.widthMode === 'full' ? '转为全角' : '转为半角';
   return TEXT_ACTION_LABELS[action.id];
 }

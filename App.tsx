@@ -12,6 +12,7 @@ import Toast from './components/Toast';
 import UndoRedoButtons from './components/UndoRedoButtons';
 import { RECIPE_MAX_COUNT } from './config/recipeConfig';
 import { CleanupAction } from './config/textActions';
+import { TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH } from './config/textTransformConfig';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useNotifications } from './hooks/useNotifications';
@@ -36,6 +37,7 @@ import { readStorageItem, writeStorageItem } from './utils/safeStorage';
 import { countCharacters, countLines } from './utils/textStats';
 
 const FOOTER_INFO_VISIBLE_STORAGE_KEY = 'footerInfoVisible';
+const PUNCTUATION_STORAGE_KEY = 'customPunctuation';
 const WIDE_LAYOUT_QUERY = '(min-width: 1180px)';
 const NO_FIND_HIGHLIGHT: FindHighlightState = { matches: [], activeMatchIndex: -1, navigationVersion: 0 };
 
@@ -53,7 +55,9 @@ const App: React.FC = () => {
     () => readStorageItem(FOOTER_INFO_VISIBLE_STORAGE_KEY) !== 'false',
   );
   const [footerInfo, setFooterInfo] = useState(readStoredFooterInfo);
-  const [punctuation, setPunctuation] = useState('');
+  const [punctuation, setPunctuation] = useState(() =>
+    (readStorageItem(PUNCTUATION_STORAGE_KEY) ?? '').slice(0, TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH),
+  );
   const [bracketIds, setBracketIds] = useState<HighlightBracketId[]>(readStoredHighlightBracketIds);
   const [findHighlight, setFindHighlight] = useState(NO_FIND_HIGHLIGHT);
   // 预览只对悬停时的那份文本有效：执行后按钮可能变为禁用而收不到 pointerleave。
@@ -110,6 +114,11 @@ const App: React.FC = () => {
   const handleBracketIdsChange = (ids: HighlightBracketId[]) => {
     setBracketIds(ids);
     writeStorageItem(HIGHLIGHT_BRACKET_STORAGE_KEY, JSON.stringify(ids));
+  };
+
+  const handlePunctuationChange = (value: string) => {
+    setPunctuation(value);
+    writeStorageItem(PUNCTUATION_STORAGE_KEY, value);
   };
 
   const handleFooterInfoVisibleChange = (visible: boolean) => {
@@ -204,7 +213,7 @@ const App: React.FC = () => {
           cleanup={analysis?.cleanup ?? null}
           onPreviewChange={(action) => setPreview(action && { action, text })}
           punctuation={punctuation}
-          onPunctuationChange={setPunctuation}
+          onPunctuationChange={handlePunctuationChange}
           onOpenFind={() => openFind('find')}
           recipes={recipes}
           onEditRecipe={setRecipeDraft}

@@ -8,7 +8,7 @@ function setup(initial = '汉语', bracketPairs = HIGHLIGHT_BRACKET_OPTIONS.slic
   const params = {
     bracketPairs,
     punctuation: '!',
-    convert: vi.fn().mockResolvedValue('漢語'),
+    convert: vi.fn().mockResolvedValue({ text: '漢語' }),
     preload: vi.fn(),
     notify: vi.fn(),
     commit: vi.fn().mockReturnValue(true),
@@ -71,11 +71,11 @@ it('commits labels, counts and replacements silently', async () => {
     text: 'a(x)',
     detail: '2 行',
   });
-  result.current.runAction('toggle-width');
+  result.current.runAction('to-full-width');
   expect(commit).toHaveBeenLastCalledWith(
     expect.objectContaining({
       label: '转为全角',
-      actions: [{ type: 'transform', id: 'toggle-width', widthMode: 'full' }],
+      actions: [{ type: 'transform', id: 'to-full-width' }],
     }),
   );
   result.current.runAction('apply-custom-punctuation');
@@ -152,24 +152,24 @@ it('continues after misses and unchanged steps, using recorded parameters and cu
     { type: 'transform', id: 'remove-parentheses' },
     { type: 'transform', id: 'apply-custom-punctuation', punctuation: '。' },
     convertStep,
-    { type: 'transform', id: 'toggle-width', widthMode: 'half' },
+    { type: 'transform', id: 'to-half-width' },
     { type: 'replace', find: 'a', replace: 'z', options: {} },
   );
-  convert.mockResolvedValue('Ａb。');
+  convert.mockResolvedValue({ text: 'Ａb。' });
   await act(async () => result.current.runRecipe(input));
   expect(convert).toHaveBeenCalledWith('cn', 'a【y】。');
   expect(commit).toHaveBeenCalledTimes(1);
-  expect(commit).toHaveBeenCalledWith({ label: '整理', detail: '7 步', actions: input.actions, text: 'zb.' });
+  expect(commit).toHaveBeenCalledWith({ label: '整理', detail: '7 步', actions: input.actions, text: 'zb。' });
   expect(notify).not.toHaveBeenCalled();
 });
 
 it('abandons intermediate output on conversion failure and releases the lock', async () => {
   const { result, convert, notify, commit } = setup('a,b');
-  convert.mockResolvedValue(null);
+  convert.mockResolvedValue({ text: 'a', error: '转换超时，操作已取消' });
   await act(async () => result.current.runRecipe(recipe(wrap, convertStep, convertStep)));
   expect(convert).toHaveBeenCalledExactlyOnceWith('cn', 'a,\nb');
   expect(commit).not.toHaveBeenCalled();
-  expect(notify).toHaveBeenCalledWith('「整理」第 2 步失败：转换功能不可用', 'error');
+  expect(notify).toHaveBeenCalledWith('「整理」第 2 步失败：转换超时，操作已取消', 'error');
   expect(result.current.runningRecipeId).toBeNull();
   await act(async () =>
     result.current.runRecipe(
@@ -199,10 +199,7 @@ it('reports unchanged final output without writing a step', async () => {
   const { result, commit, notify } = setup('a');
   await act(async () =>
     result.current.runRecipe(
-      recipe(
-        { type: 'transform', id: 'toggle-width', widthMode: 'full' },
-        { type: 'transform', id: 'toggle-width', widthMode: 'half' },
-      ),
+      recipe({ type: 'transform', id: 'to-full-width' }, { type: 'transform', id: 'to-half-width' }),
     ),
   );
   expect(commit).not.toHaveBeenCalled();

@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TEXT_ACTION_LABELS, type ConvertAction, type TextActionId } from '../config/textActions';
 import type { HighlightBracketPair, Notify, Recipe, RecordedAction, TimelineStep } from '../types';
-import { describeAction } from '../utils/recipes';
 import type { FindReplaceOptions } from '../utils/textTransforms';
 import type { TextTransformResult } from '../workers/executeTextTransform';
 import { runFindReplaceTask } from '../workers/runFindReplaceTask';
@@ -13,7 +12,7 @@ interface UseTextActionsParams {
   punctuation: string;
   commit: (step: Pick<TimelineStep, 'label' | 'detail' | 'text' | 'actions'>) => boolean;
   notify: Notify;
-  convert: (from: 'cn' | 'tw', text: string) => Promise<string | null>;
+  convert: (from: 'cn' | 'tw', text: string) => Promise<TextTransformResult>;
   preload: (from: 'cn' | 'tw') => void;
 }
 
@@ -55,9 +54,7 @@ export function useTextActions({
   function execute(action: RecordedAction, input: string): TextTransformResult | Promise<TextTransformResult> {
     switch (action.type) {
       case 'convert':
-        return convert(direction(action.id), input).then((result) =>
-          result === null ? { text: input, error: '转换功能不可用' } : { text: result },
-        );
+        return convert(direction(action.id), input);
       case 'replace':
         return runFindReplaceTask(input, action.find, action.replace, action.options).then(
           ({ text, matchCount, error }) => ({ text, count: matchCount, error }),
@@ -66,7 +63,6 @@ export function useTextActions({
         return runTextTransformTask(action.id, input, {
           bracketPairs: action.id === 'remove-parentheses' ? bracketPairs : undefined,
           punctuation: action.punctuation,
-          widthMode: action.widthMode,
         });
     }
   }
@@ -101,10 +97,13 @@ export function useTextActions({
       if (!result.count) return notify('未找到匹配内容', 'info');
       return apply('替换', result.text, [action], `${result.count} 处`);
     }
-    if (action.type === 'transform' && result.mode) action.widthMode = result.mode;
-    const label = result.mode ? describeAction(action) : TEXT_ACTION_LABELS[action.id];
     const unit = action.id === 'remove-chinese-lines' || action.id === 'remove-empty-lines' ? '行' : '处';
-    apply(label, result.text, [action], result.count === undefined ? undefined : `${result.count} ${unit}`);
+    apply(
+      TEXT_ACTION_LABELS[action.id],
+      result.text,
+      [action],
+      result.count === undefined ? undefined : `${result.count} ${unit}`,
+    );
   }
 
   function runAction(id: TextActionId): void {

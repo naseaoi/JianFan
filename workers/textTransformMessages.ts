@@ -5,7 +5,8 @@ export type TextTransformAction =
   | 'remove-chinese-lines'
   | 'remove-number-prefixes'
   | 'auto-wrap-lines'
-  | 'toggle-width'
+  | 'to-full-width'
+  | 'to-half-width'
   | 'remove-empty-lines'
   | 'apply-custom-punctuation'
   | 'remove-end-punctuation';
@@ -13,7 +14,6 @@ export type TextTransformAction =
 export interface TextTransformOptions {
   bracketPairs?: readonly HighlightBracketPair[];
   punctuation?: string;
-  widthMode?: 'full' | 'half';
 }
 
 export interface TextTransformWorkerRequest {
@@ -26,7 +26,6 @@ export interface TextTransformWorkerRequest {
 export interface TextTransformWorkerResponse {
   requestId: number;
   text: string;
-  mode?: 'full' | 'half';
   count?: number;
   error?: string;
 }

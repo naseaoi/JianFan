@@ -13,32 +13,19 @@ export function autoWrapLines(text: string): string {
     .replace(/\n{2,}/g, '\n');
 }
 
-function toFullWidth(char: string): string {
-  const code = char.charCodeAt(0);
-  if (code > 32 && code < 127) return String.fromCharCode(code + 65248);
-  if (code === 32) return String.fromCharCode(12288);
-  return char;
+const WIDTH_OFFSET = 0xfee0;
+
+export function toFullWidth(text: string): string {
+  return text.replace(/[ -~]/g, (char) =>
+    char === ' ' ? '\u3000' : String.fromCharCode(char.charCodeAt(0) + WIDTH_OFFSET),
+  );
 }
 
-function toHalfWidth(char: string): string {
-  if (char === '。') return '.';
-  const code = char.charCodeAt(0);
-  if (code > 65280 && code < 65375) return String.fromCharCode(code - 65248);
-  if (code === 12288) return String.fromCharCode(32);
-  return char;
-}
-
-export function toggleFullHalfWidth(
-  text: string,
-  widthMode?: 'full' | 'half',
-): { text: string; mode: 'full' | 'half' } {
-  const mode = widthMode ?? (/[\u0020-\u007e]/.test(text) ? 'full' : 'half');
-  return {
-    text: Array.from(text)
-      .map(mode === 'full' ? toFullWidth : toHalfWidth)
-      .join(''),
-    mode,
-  };
+/** 只转换字母、数字和空格，中文标点保持全角。 */
+export function toHalfWidth(text: string): string {
+  return text.replace(/[０-９Ａ-Ｚａ-ｚ\u3000]/g, (char) =>
+    char === '\u3000' ? ' ' : String.fromCharCode(char.charCodeAt(0) - WIDTH_OFFSET),
+  );
 }
 
 export function applyCustomPunctuationToLines(text: string, customPunctuation: string): string {

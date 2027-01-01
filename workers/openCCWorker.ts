@@ -1,4 +1,5 @@
 import { OPENCC_MAX_TEXT_LENGTH } from '../config/openCCConfig';
+import { loadOpenCCConverter } from './loadOpenCCConverter';
 import type { OpenCCDirection, OpenCCWorkerRequest, OpenCCWorkerResponse } from './openCCMessages';
 
 const converters: Partial<Record<OpenCCDirection, (text: string) => string>> = {};
@@ -10,14 +11,9 @@ async function ensureConverter(direction: OpenCCDirection): Promise<boolean> {
   }
 
   if (!loaders[direction]) {
-    loaders[direction] = (direction === 'cn2tw' ? import('opencc-js/cn2t') : import('opencc-js/t2cn'))
-      .then((module) => {
-        if (typeof module.Converter !== 'function') {
-          return false;
-        }
-        converters[direction] = module.Converter(
-          direction === 'cn2tw' ? { from: 'cn', to: 'tw' } : { from: 'tw', to: 'cn' },
-        );
+    loaders[direction] = loadOpenCCConverter(direction)
+      .then((converter) => {
+        converters[direction] = converter;
         return true;
       })
       .catch(() => false);

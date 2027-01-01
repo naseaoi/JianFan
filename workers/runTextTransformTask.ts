@@ -72,7 +72,7 @@ export function runTextTransformTask(
       }
       window.clearTimeout(timeoutId);
       worker.terminate();
-      resolve({ text: response.text, mode: response.mode, count: response.count, error: response.error });
+      resolve({ text: response.text, count: response.count, error: response.error });
     };
     worker.onerror = () => {
       window.clearTimeout(timeoutId);

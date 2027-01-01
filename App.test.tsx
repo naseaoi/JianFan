@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
@@ -29,6 +29,14 @@ describe('文本编辑工具', () => {
     expect(button('添加句末符号')).toBeDisabled();
     change(field('自定义句末符号'), '。');
     expect(button('添加句末符号')).toBeEnabled();
+  });
+
+  it('记住上次填写的句末符号', async () => {
+    await openEditor();
+    change(field('自定义句末符号'), '；');
+    cleanup();
+    await openEditor();
+    expect(field('自定义句末符号')).toHaveValue('；');
   });
 
   it.each([

@@ -43,14 +43,25 @@ it('describes action parameters and truncates search and replacement independent
   expect(describeAction({ type: 'transform', id: 'apply-custom-punctuation', punctuation: '。' })).toBe(
     '添加句末符号 “。”',
   );
-  expect(describeAction({ type: 'transform', id: 'toggle-width', widthMode: 'full' })).toBe('转为全角');
-  expect(describeAction({ type: 'transform', id: 'toggle-width', widthMode: 'half' })).toBe('转为半角');
+  expect(describeAction({ type: 'transform', id: 'to-full-width' })).toBe('转为全角');
+  expect(describeAction({ type: 'transform', id: 'to-half-width' })).toBe('转为半角');
   expect(describeAction(replace)).toBe('替换 “English:” 为 “x”');
   expect(describeAction({ ...replace, replace: '', options: { useRegex: true } })).toBe('删除 “English:”（正则）');
   const word = 'a'.repeat(19);
   expect(describeAction({ ...replace, find: word + '\r\nb', replace: word + '\nx' })).toBe(
     `替换 “${word}↵…” 为 “${word}↵…”`,
   );
+});
+
+it('upgrades legacy width actions when reading recipes', () => {
+  const legacy = (widthMode: string) => ({ type: 'transform', id: 'toggle-width', widthMode });
+  expect(readRecipes([{ id: 'a', name: '整理', actions: [legacy('full'), convert, legacy('half')] }])).toEqual([
+    {
+      id: 'a',
+      name: '整理',
+      actions: [{ type: 'transform', id: 'to-full-width' }, convert, { type: 'transform', id: 'to-half-width' }],
+    },
+  ]);
 });
 
 it('drops malformed recipes and duplicate ids while preserving valid entries up to the limit', () => {

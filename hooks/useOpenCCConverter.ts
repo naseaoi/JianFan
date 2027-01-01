@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { OPENCC_MAX_TEXT_LENGTH, OPENCC_TIMEOUT_MS } from '../config/openCCConfig';
 import { createOpenCCWorker } from '../workers/createOpenCCWorker';
+import type { TextTransformResult } from '../workers/executeTextTransform';
+import { loadOpenCCConverter } from '../workers/loadOpenCCConverter';
 import type { OpenCCDirection, OpenCCWorkerResponse } from '../workers/openCCMessages';
 
+const UNAVAILABLE_ERROR = '转换功能不可用';
+
 interface PendingConversion {
-  resolve: (result: string | null) => void;
+  resolve: (result: TextTransformResult) => void;
+  text: string;
   timeoutId: number;
 }
 
@@ -23,12 +28,12 @@ export function useOpenCCConverter() {
   const pendingConversionsRef = useRef(new Map<number, PendingConversion>());
   const workerRequestIdRef = useRef(0);
 
-  const terminateWorker = useCallback(() => {
+  const terminateWorker = useCallback((error: string) => {
     workerRef.current?.terminate();
     workerRef.current = null;
-    pendingConversionsRef.current.forEach(({ resolve, timeoutId }) => {
+    pendingConversionsRef.current.forEach(({ resolve, text, timeoutId }) => {
       window.clearTimeout(timeoutId);
-      resolve(null);
+      resolve({ text, error });
     });
     pendingConversionsRef.current.clear();
   }, []);
@@ -54,9 +59,11 @@ export function useOpenCCConverter() {
       }
       window.clearTimeout(pending.timeoutId);
       pendingConversionsRef.current.delete(response.requestId);
-      pending.resolve(response.result);
+      pending.resolve(
+        response.result === null ? { text: pending.text, error: UNAVAILABLE_ERROR } : { text: response.result },
+      );
     };
-    worker.onerror = terminateWorker;
+    worker.onerror = () => terminateWorker(UNAVAILABLE_ERROR);
     workerRef.current = worker;
     return worker;
   }, [terminateWorker]);
@@ -67,15 +74,9 @@ export function useOpenCCConverter() {
     }
 
     if (!loaderRef.current[direction]) {
-      loaderRef.current[direction] = (direction === 'cn2tw' ? import('opencc-js/cn2t') : import('opencc-js/t2cn'))
-        .then((module) => {
-          if (typeof module.Converter !== 'function') {
-            return false;
-          }
-
-          converterRef.current[direction] = module.Converter(
-            direction === 'cn2tw' ? { from: 'cn', to: 'tw' } : { from: 'tw', to: 'cn' },
-          );
+      loaderRef.current[direction] = loadOpenCCConverter(direction)
+        .then((converter) => {
+          converterRef.current[direction] = converter;
           return true;
         })
         .catch((error) => {
@@ -88,32 +89,32 @@ export function useOpenCCConverter() {
   }, []);
 
   const convert = useCallback(
-    async (from: 'cn' | 'tw', text: string): Promise<string | null> => {
+    async (from: 'cn' | 'tw', text: string): Promise<TextTransformResult> => {
       const direction: OpenCCDirection = from === 'cn' ? 'cn2tw' : 'tw2cn';
 
       if (text.length > OPENCC_MAX_TEXT_LENGTH) {
-        return null;
+        return { text, error: `文本超过 ${OPENCC_MAX_TEXT_LENGTH.toLocaleString()} 字符，无法执行转换` };
       }
 
       if (lastResultRef.current?.direction === direction && lastResultRef.current.text === text) {
-        return lastResultRef.current.result;
+        return { text: lastResultRef.current.result };
       }
 
       const worker = ensureWorker();
       if (worker) {
         const requestId = ++workerRequestIdRef.current;
-        const result = await new Promise<string | null>((resolve) => {
+        const result = await new Promise<TextTransformResult>((resolve) => {
           const timeoutId = window.setTimeout(() => {
             const pending = pendingConversionsRef.current.get(requestId);
             if (pending) {
-              terminateWorker();
+              terminateWorker('转换超时，操作已取消');
             }
           }, OPENCC_TIMEOUT_MS);
-          pendingConversionsRef.current.set(requestId, { resolve, timeoutId });
+          pendingConversionsRef.current.set(requestId, { resolve, text, timeoutId });
           worker.postMessage({ type: 'convert', requestId, direction, text });
         });
-        if (result !== null) {
-          lastResultRef.current = { direction, text, result };
+        if (!result.error) {
+          lastResultRef.current = { direction, text, result: result.text };
         }
         return result;
       }
@@ -121,12 +122,12 @@ export function useOpenCCConverter() {
       const loaded = await ensureLoaded(direction);
       const converter = converterRef.current[direction];
       if (!loaded || !converter) {
-        return null;
+        return { text, error: UNAVAILABLE_ERROR };
       }
 
       const result = converter(text);
       lastResultRef.current = { direction, text, result };
-      return result;
+      return { text: result };
     },
     [ensureLoaded, ensureWorker, terminateWorker],
   );
@@ -148,7 +149,7 @@ export function useOpenCCConverter() {
     preload('cn');
     preload('tw');
 
-    return terminateWorker;
+    return () => terminateWorker(UNAVAILABLE_ERROR);
   }, [preload, terminateWorker]);
 
   return {
