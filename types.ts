@@ -55,10 +55,12 @@ export interface TimelineStep {
   actions?: RecordedAction[];
 }
 
-export interface JuanTimeComponents {
-  days: number;
-  hours: number;
-  timeDiff: number;
+export interface FooterInfoContent {
+  /** 本地时间 YYYY-MM-DDTHH:mm；为空时始终显示 after。 */
+  targetTime: string;
+  before: string;
+  after: string;
+  clickEmoji: string;
 }
 
 export interface EmojiParticle {

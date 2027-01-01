@@ -1,8 +1,10 @@
 import React from 'react';
 import { Measure, TextSize } from '../hooks/useReadingPreferences';
+import type { FooterInfoContent } from '../types';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 import { HIGHLIGHT_BRACKET_OPTIONS, HighlightBracketId } from '../utils/highlightBracketSettings';
 import Dialog from './Dialog';
+import FooterInfoDialog from './FooterInfoDialog';
 
 export interface SettingsDialogProps {
   isOpen: boolean;
@@ -15,6 +17,9 @@ export interface SettingsDialogProps {
   onBracketIdsChange: (ids: HighlightBracketId[]) => void;
   isFooterInfoVisible: boolean;
   onFooterInfoVisibleChange: (visible: boolean) => void;
+  footerInfo: FooterInfoContent;
+  /** 返回是否保存成功。 */
+  onFooterInfoSave: (info: FooterInfoContent) => boolean;
 }
 
 interface RadioOption<T extends string> {
@@ -105,7 +110,10 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({
   onBracketIdsChange,
   isFooterInfoVisible,
   onFooterInfoVisibleChange,
+  footerInfo,
+  onFooterInfoSave,
 }) => {
+  const [isFooterInfoEditing, setIsFooterInfoEditing] = React.useState(false);
   const measureLabelId = React.useId();
   const textSizeLabelId = React.useId();
   const footerLabelId = React.useId();
@@ -123,83 +131,105 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title="设置">
-      <div className="space-y-6">
-        <div className="space-y-2">
-          <div id={measureLabelId} className="text-[13px] text-soft">
-            版心宽度
-          </div>
-          <SegmentedRadioGroup
-            labelId={measureLabelId}
-            options={MEASURE_OPTIONS}
-            value={measure}
-            onChange={onMeasureChange}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div id={textSizeLabelId} className="text-[13px] text-soft">
-            字号
-          </div>
-          <SegmentedRadioGroup
-            labelId={textSizeLabelId}
-            options={TEXT_SIZE_OPTIONS}
-            value={textSize}
-            onChange={onTextSizeChange}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-[13px] text-soft">识别的括号</div>
-          {BRACKET_ROWS.map(({ label, options }) => (
-            <div key={label} className="flex items-center gap-2">
-              <span className="w-9 flex-shrink-0 text-[13px] text-dim">{label}</span>
-              {options.map((option) => {
-                const isActive = selectedBracketIdSet.has(option.id);
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => toggleBracket(option.id)}
-                    aria-pressed={isActive}
-                    className={`h-9 flex-1 rounded-md text-base transition-colors ${
-                      isActive ? 'bg-raise text-mark' : 'bg-desk text-dim hover:text-ink'
-                    }`}
-                    {...getButtonLabelProps(option.label)}
-                  >
-                    {option.open}
-                    {option.close}
-                  </button>
-                );
-              })}
+    <>
+      <Dialog isOpen={isOpen} onClose={onClose} title="设置" isKeyboardHandlingEnabled={!isFooterInfoEditing}>
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <div id={measureLabelId} className="text-[13px] text-soft">
+              版心宽度
             </div>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between gap-4 pt-1">
-          <span id={footerLabelId} className="text-sm text-ink">
-            底部信息栏
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isFooterInfoVisible}
-            aria-labelledby={footerLabelId}
-            onClick={() => onFooterInfoVisibleChange(!isFooterInfoVisible)}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
-              isFooterInfoVisible ? 'bg-accent' : 'bg-raise'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`inline-block h-4 w-4 rounded-full transition-transform ${
-                isFooterInfoVisible ? 'translate-x-6 bg-on-accent' : 'translate-x-1 bg-sheet'
-              }`}
+            <SegmentedRadioGroup
+              labelId={measureLabelId}
+              options={MEASURE_OPTIONS}
+              value={measure}
+              onChange={onMeasureChange}
             />
-          </button>
+          </div>
+
+          <div className="space-y-2">
+            <div id={textSizeLabelId} className="text-[13px] text-soft">
+              字号
+            </div>
+            <SegmentedRadioGroup
+              labelId={textSizeLabelId}
+              options={TEXT_SIZE_OPTIONS}
+              value={textSize}
+              onChange={onTextSizeChange}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[13px] text-soft">识别的括号</div>
+            {BRACKET_ROWS.map(({ label, options }) => (
+              <div key={label} className="flex items-center gap-2">
+                <span className="w-9 flex-shrink-0 text-[13px] text-dim">{label}</span>
+                {options.map((option) => {
+                  const isActive = selectedBracketIdSet.has(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => toggleBracket(option.id)}
+                      aria-pressed={isActive}
+                      className={`h-9 flex-1 rounded-md text-base transition-colors ${
+                        isActive ? 'bg-raise text-mark' : 'bg-desk text-dim hover:text-ink'
+                      }`}
+                      {...getButtonLabelProps(option.label)}
+                    >
+                      {option.open}
+                      {option.close}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex h-9 items-center gap-3">
+            <span id={footerLabelId} className="mr-auto text-sm text-ink">
+              底部信息栏
+            </span>
+            {isFooterInfoVisible ? (
+              <button
+                type="button"
+                onClick={() => setIsFooterInfoEditing(true)}
+                className="text-button"
+                {...getButtonLabelProps('编辑底部信息栏')}
+              >
+                编辑
+              </button>
+            ) : null}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isFooterInfoVisible}
+              aria-labelledby={footerLabelId}
+              onClick={() => onFooterInfoVisibleChange(!isFooterInfoVisible)}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
+                isFooterInfoVisible ? 'bg-accent' : 'bg-raise'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-block h-4 w-4 rounded-full transition-transform ${
+                  isFooterInfoVisible ? 'translate-x-6 bg-on-accent' : 'translate-x-1 bg-sheet'
+                }`}
+              />
+            </button>
+          </div>
         </div>
-      </div>
-    </Dialog>
+      </Dialog>
+
+      {isFooterInfoEditing ? (
+        <FooterInfoDialog
+          info={footerInfo}
+          onClose={() => setIsFooterInfoEditing(false)}
+          onSave={(info) => {
+            if (onFooterInfoSave(info)) setIsFooterInfoEditing(false);
+          }}
+        />
+      ) : null}
+    </>
   );
 };
 

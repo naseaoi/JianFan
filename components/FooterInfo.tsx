@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { JuanTimeComponents, EmojiParticle } from '../types';
+import React, { useState, useEffect, useRef } from 'react';
+import { EmojiParticle, FooterInfoContent } from '../types';
+import { formatFooterInfo } from '../utils/footerInfo';
 
-const JUAN_LEAVE_DATE = '2025-03-01';
 const VIEWPORT_BOTTOM_THRESHOLD = 60;
 const HOVER_MEDIA_QUERY = '(hover: hover) and (pointer: fine)';
 
-const FooterInfo: React.FC = () => {
-  const [timeComponents, setTimeComponents] = useState<JuanTimeComponents | null>(null);
+const FooterInfo: React.FC<{ info: FooterInfoContent }> = ({ info }) => {
+  const [now, setNow] = useState(Date.now);
   const [particles, setParticles] = useState<EmojiParticle[]>([]);
   const [isFooterVisible, setIsFooterVisible] = useState<boolean>(false);
   const particleIdCounterRef = useRef(0);
@@ -14,32 +14,16 @@ const FooterInfo: React.FC = () => {
   const rafIdRef = useRef<number | null>(null);
   const footerVisibleRef = useRef(false);
 
-  const calculateDaysDetailed = useCallback((): JuanTimeComponents => {
-    const startDate = new Date(JUAN_LEAVE_DATE);
-    const today = new Date();
-    const timeDiff = startDate.getTime() - today.getTime();
-    const totalDiff = Math.abs(timeDiff);
-
-    const days = Math.floor(totalDiff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((totalDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-
-    return { days, hours, timeDiff };
-  }, []);
-
   useEffect(() => {
-    const updateMessage = () => {
-      setTimeComponents(calculateDaysDetailed());
-    };
-
-    updateMessage();
-
     if (!isFooterVisible) {
       return;
     }
 
-    const intervalId = window.setInterval(updateMessage, 1000);
+    const updateNow = () => setNow(Date.now());
+    updateNow();
+    const intervalId = window.setInterval(updateNow, 1000);
     return () => window.clearInterval(intervalId);
-  }, [calculateDaysDetailed, isFooterVisible]);
+  }, [isFooterVisible]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -83,6 +67,8 @@ const FooterInfo: React.FC = () => {
   }, []);
 
   const handleMessageClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!info.clickEmoji) return;
+
     const rect = event.currentTarget.getBoundingClientRect();
     const x = event.clientX;
     const y = event.clientY - rect.height / 2;
@@ -92,7 +78,7 @@ const FooterInfo: React.FC = () => {
       id: newParticleId,
       x: x,
       y: y,
-      emoji: '😭',
+      emoji: info.clickEmoji,
     };
     setParticles((prev) => [...prev, newParticle]);
 
@@ -101,27 +87,20 @@ const FooterInfo: React.FC = () => {
     }, 1500);
   };
 
-  const getMessageText = () => {
-    if (!timeComponents) return '';
-    const { days, hours, timeDiff } = timeComponents;
-    if (timeDiff > 0) {
-      return `🕘距离娟离开还有${days}天${hours}小时😭`;
-    } else {
-      return `🕘娟离开的第${days}天${hours}小时😭`;
-    }
-  };
+  const message = formatFooterInfo(info, now);
+  const isMessageVisible = isFooterVisible && message.trim() !== '';
 
   return (
     <>
       <div
-        id="juan-message"
-        className={`fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 cursor-pointer rounded-md border border-line bg-sheet px-5 py-2.5 text-center text-sm tabular-nums text-ink transition-[transform,opacity] duration-200 ${
-          isFooterVisible ? 'translate-y-0 opacity-95' : 'pointer-events-none translate-y-full opacity-0'
+        id="footer-info"
+        className={`fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 break-words rounded-md border border-line bg-sheet px-5 py-2.5 text-center text-sm tabular-nums text-ink transition-[transform,opacity] duration-200 ${info.clickEmoji ? 'cursor-pointer' : ''} ${
+          isMessageVisible ? 'translate-y-0 opacity-95' : 'pointer-events-none translate-y-full opacity-0'
         }`}
         onClick={handleMessageClick}
-        aria-hidden={!isFooterVisible}
+        aria-hidden={!isMessageVisible}
       >
-        {getMessageText()}
+        {message}
       </div>
       <div
         id="emoji-particle-container"

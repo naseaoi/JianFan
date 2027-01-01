@@ -23,7 +23,8 @@ import { useTextActions } from './hooks/useTextActions';
 import { useTextAnalysis } from './hooks/useTextAnalysis';
 import { useTextTimeline } from './hooks/useTextTimeline';
 import { useThemePreference } from './hooks/useThemePreference';
-import { FindHighlightState } from './types';
+import { FindHighlightState, FooterInfoContent } from './types';
+import { readStoredFooterInfo, writeStoredFooterInfo } from './utils/footerInfo';
 import {
   HIGHLIGHT_BRACKET_STORAGE_KEY,
   HighlightBracketId,
@@ -51,6 +52,7 @@ const App: React.FC = () => {
   const [isFooterInfoVisible, setIsFooterInfoVisible] = useState(
     () => readStorageItem(FOOTER_INFO_VISIBLE_STORAGE_KEY) !== 'false',
   );
+  const [footerInfo, setFooterInfo] = useState(readStoredFooterInfo);
   const [punctuation, setPunctuation] = useState('');
   const [bracketIds, setBracketIds] = useState<HighlightBracketId[]>(readStoredHighlightBracketIds);
   const [findHighlight, setFindHighlight] = useState(NO_FIND_HIGHLIGHT);
@@ -113,6 +115,15 @@ const App: React.FC = () => {
   const handleFooterInfoVisibleChange = (visible: boolean) => {
     setIsFooterInfoVisible(visible);
     writeStorageItem(FOOTER_INFO_VISIBLE_STORAGE_KEY, String(visible));
+  };
+
+  const handleFooterInfoSave = (info: FooterInfoContent) => {
+    if (!writeStoredFooterInfo(info)) {
+      notify('底部信息栏保存失败', 'error');
+      return false;
+    }
+    setFooterInfo(info);
+    return true;
   };
 
   const statsText = useDeferredValue(text);
@@ -211,6 +222,8 @@ const App: React.FC = () => {
         onBracketIdsChange={handleBracketIdsChange}
         isFooterInfoVisible={isFooterInfoVisible}
         onFooterInfoVisibleChange={handleFooterInfoVisibleChange}
+        footerInfo={footerInfo}
+        onFooterInfoSave={handleFooterInfoSave}
       />
       <HistoryDialog
         isOpen={isHistoryOpen && !isWideLayout}
@@ -240,7 +253,7 @@ const App: React.FC = () => {
           }}
         />
       ) : null}
-      {isFooterInfoVisible ? <FooterInfo /> : null}
+      {isFooterInfoVisible ? <FooterInfo info={footerInfo} /> : null}
       <Toast notification={notification} onDismiss={dismiss} />
     </div>
   );
