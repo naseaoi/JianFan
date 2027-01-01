@@ -1,8 +1,5 @@
-import {
-  TEXT_TRANSFORM_MAX_OUTPUT_LENGTH,
-  TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH,
-  TEXT_TRANSFORM_MAX_TEXT_LENGTH,
-} from '../config/textTransformConfig';
+import { MAX_TEXT_LENGTH } from '../config/textLimits';
+import { TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH } from '../config/textTransformConfig';
 import { executeTextTransform } from './executeTextTransform';
 import type {
   TextTransformAction,
@@ -34,7 +31,7 @@ self.onmessage = (event: MessageEvent<TextTransformWorkerRequest>) => {
 
   if (
     typeof request.text !== 'string' ||
-    request.text.length > TEXT_TRANSFORM_MAX_TEXT_LENGTH ||
+    request.text.length > MAX_TEXT_LENGTH ||
     !VALID_ACTIONS.has(request.action) ||
     !request.options ||
     typeof request.options !== 'object'
@@ -53,7 +50,7 @@ self.onmessage = (event: MessageEvent<TextTransformWorkerRequest>) => {
   }
 
   const result = executeTextTransform(request.action, request.text, request.options);
-  if (result.text.length > TEXT_TRANSFORM_MAX_OUTPUT_LENGTH) {
+  if (result.text.length > MAX_TEXT_LENGTH) {
     postResponse({ requestId: request.requestId, text: request.text, error: '处理结果过大，操作已取消' });
     return;
   }

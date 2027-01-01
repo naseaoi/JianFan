@@ -136,7 +136,7 @@ it('preserves worker counts and reports processing timeouts', async () => {
     detail: '42 处',
   });
   result.current.runAction('remove-empty-lines');
-  await vi.advanceTimersByTimeAsync(5000);
+  await vi.advanceTimersByTimeAsync(10000);
   expect(notify).toHaveBeenCalledWith('文本处理超时，操作已取消', 'error');
 });
 

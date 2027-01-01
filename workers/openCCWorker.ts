@@ -1,4 +1,4 @@
-import { OPENCC_MAX_TEXT_LENGTH } from '../config/openCCConfig';
+import { MAX_TEXT_LENGTH } from '../config/textLimits';
 import { loadOpenCCConverter } from './loadOpenCCConverter';
 import type { OpenCCDirection, OpenCCWorkerRequest, OpenCCWorkerResponse } from './openCCMessages';
 
@@ -16,7 +16,11 @@ async function ensureConverter(direction: OpenCCDirection): Promise<boolean> {
         converters[direction] = converter;
         return true;
       })
-      .catch(() => false);
+      .catch(() => {
+        // 下次转换时重新加载。
+        loaders[direction] = undefined;
+        return false;
+      });
   }
 
   return loaders[direction] ?? false;
@@ -41,7 +45,7 @@ self.onmessage = (event: MessageEvent<OpenCCWorkerRequest>) => {
     request.type !== 'convert' ||
     !Number.isSafeInteger(request.requestId) ||
     typeof request.text !== 'string' ||
-    request.text.length > OPENCC_MAX_TEXT_LENGTH
+    request.text.length > MAX_TEXT_LENGTH
   ) {
     return;
   }

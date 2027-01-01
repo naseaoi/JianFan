@@ -1,8 +1,9 @@
 import React, { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CleanupAction } from '../../config/textActions';
+import { BRACKET_HIGHLIGHT_MAX_COUNT } from '../../config/textAnalysisConfig';
 import { TextAnalysis } from '../../hooks/useTextAnalysis';
 import { EditSource, FindHighlightState } from '../../types';
-import { findBlankLineStarts, getCharacterRect, paintHighlight, syncMirrorText } from './mirrorText';
+import { findBlankLineStarts, MirrorText, paintHighlight } from './mirrorText';
 
 export interface EditorHandle {
   getSelectedText: () => string;
@@ -37,7 +38,7 @@ const Editor: React.FC<EditorProps> = ({
   const pageRef = useRef<HTMLDivElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [mirrorNode] = useState(() => document.createTextNode(''));
+  const [mirror] = useState(() => new MirrorText());
   const ownEditRef = useRef<{ text: string; revealCaret: boolean } | null>(null);
   const isComposingRef = useRef(false);
   // 输入法组词期间的内容只留在编辑器内，上屏后才进入时间线。
@@ -62,7 +63,7 @@ const Editor: React.FC<EditorProps> = ({
 
   const revealOffset = (offset: number) => {
     const scroller = scrollerRef.current;
-    const rect = getCharacterRect(mirrorNode, offset);
+    const rect = mirror.getCharacterRect(offset);
     if (!scroller || !rect) {
       return;
     }
@@ -73,11 +74,13 @@ const Editor: React.FC<EditorProps> = ({
   };
 
   useLayoutEffect(() => {
-    mirrorRef.current?.append(mirrorNode);
-  }, [mirrorNode]);
+    if (mirrorRef.current) {
+      mirror.attach(mirrorRef.current);
+    }
+  }, [mirror]);
 
   useLayoutEffect(() => {
-    const span = syncMirrorText(mirrorNode, displayedText);
+    const span = mirror.sync(displayedText);
     const textarea = textareaRef.current;
     if (!span || !textarea) {
       return;
@@ -98,17 +101,18 @@ const Editor: React.FC<EditorProps> = ({
       revealOffset(span.nextEnd);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- revealOffset 只读 ref
-  }, [displayedText, mirrorNode]);
+  }, [displayedText, mirror]);
 
   const currentAnalysis = analysis?.text === displayedText ? analysis : null;
 
   useLayoutEffect(() => {
     if (!analysis) {
-      paintHighlight(mirrorNode, 'bracket', []);
+      paintHighlight(mirror, 'bracket', []);
     } else if (currentAnalysis) {
-      paintHighlight(mirrorNode, 'bracket', currentAnalysis.cleanup['remove-parentheses'].ranges);
+      const { ranges } = currentAnalysis.cleanup['remove-parentheses'];
+      paintHighlight(mirror, 'bracket', ranges.length <= BRACKET_HIGHLIGHT_MAX_COUNT ? ranges : []);
     }
-  }, [analysis, currentAnalysis, mirrorNode]);
+  }, [analysis, currentAnalysis, mirror]);
 
   const removalRanges = useMemo(
     () => (previewAction && currentAnalysis ? currentAnalysis.cleanup[previewAction].ranges : []),
@@ -116,7 +120,7 @@ const Editor: React.FC<EditorProps> = ({
   );
 
   useLayoutEffect(() => {
-    paintHighlight(mirrorNode, 'removal', removalRanges);
+    paintHighlight(mirror, 'removal', removalRanges);
 
     const scroller = scrollerRef.current;
     const page = pageRef.current;
@@ -126,14 +130,14 @@ const Editor: React.FC<EditorProps> = ({
     }
 
     // 空行没有字符可供高亮，只为可视区内的空行单独画线。
-    const starts = findBlankLineStarts(mirrorNode.data, removalRanges);
+    const starts = findBlankLineStarts(mirror.text, removalRanges);
     const view = scroller.getBoundingClientRect();
     const origin = page.getBoundingClientRect();
     let low = 0;
     let high = starts.length;
     while (low < high) {
       const middle = (low + high) >> 1;
-      if ((getCharacterRect(mirrorNode, starts[middle])?.bottom ?? 0) < view.top) {
+      if ((mirror.getCharacterRect(starts[middle])?.bottom ?? 0) < view.top) {
         low = middle + 1;
       } else {
         high = middle;
@@ -141,21 +145,21 @@ const Editor: React.FC<EditorProps> = ({
     }
     const marks: Array<{ left: number; top: number }> = [];
     for (let index = low; index < starts.length; index += 1) {
-      const rect = getCharacterRect(mirrorNode, starts[index]);
+      const rect = mirror.getCharacterRect(starts[index]);
       if (!rect || rect.top > view.bottom) {
         break;
       }
       marks.push({ left: rect.left - origin.left, top: rect.top + rect.height / 2 - origin.top });
     }
     setBlankLineMarks(marks);
-  }, [mirrorNode, previewAction, removalRanges]);
+  }, [mirror, previewAction, removalRanges]);
 
   const { matches, activeMatchIndex, navigationVersion } = findHighlight;
 
   useLayoutEffect(() => {
     const activeMatch = matches[activeMatchIndex];
-    paintHighlight(mirrorNode, 'find', matches);
-    paintHighlight(mirrorNode, 'find-active', activeMatch ? [activeMatch] : []);
+    paintHighlight(mirror, 'find', matches);
+    paintHighlight(mirror, 'find-active', activeMatch ? [activeMatch] : []);
 
     const textarea = textareaRef.current;
     if (!activeMatch || !textarea || document.activeElement === textarea) {
@@ -164,15 +168,15 @@ const Editor: React.FC<EditorProps> = ({
     textarea.setSelectionRange(activeMatch.start, activeMatch.end);
     revealOffset(activeMatch.start);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- revealOffset 只读 ref
-  }, [activeMatchIndex, matches, mirrorNode, navigationVersion]);
+  }, [activeMatchIndex, matches, mirror, navigationVersion]);
 
   useEffect(
     () => () => {
       for (const name of ['bracket', 'removal', 'find', 'find-active'] as const) {
-        paintHighlight(mirrorNode, name, []);
+        paintHighlight(mirror, name, []);
       }
     },
-    [mirrorNode],
+    [mirror],
   );
 
   // 右键菜单里的撤销 / 重做不触发快捷键，需要在 beforeinput 里转交给时间线。

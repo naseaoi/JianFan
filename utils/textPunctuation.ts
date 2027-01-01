@@ -7,12 +7,35 @@ const SPACED_BREAK_PUNCTUATION = /^[—–―~〜〰]$/u;
 const CLOSING_DELIMITER = /^[\p{Pe}\p{Pf}"'`>»›]$/u;
 export const TEXT_LINE_BREAK = /\r\n?|\n|\u2028|\u2029/u;
 
-export function isSentencePunctuation(char: string): boolean {
-  return char !== '' && SENTENCE_PUNCTUATION.test(char.normalize('NFKC'));
+const enum CharClass {
+  Known = 1,
+  Sentence = 2,
+  Closing = 4,
 }
 
+// 规范化加正则逐字执行很慢，按 UTF-16 码元缓存分类结果。
+const charClasses = new Uint8Array(0x10000);
+
+function getCharClass(char: string): number {
+  const code = char.charCodeAt(0);
+  if (!charClasses[code]) {
+    const normalized = char.normalize('NFKC');
+    charClasses[code] =
+      CharClass.Known |
+      (SENTENCE_PUNCTUATION.test(normalized) ? CharClass.Sentence : 0) |
+      (CLOSING_DELIMITER.test(normalized) ? CharClass.Closing : 0);
+  }
+  return charClasses[code];
+}
+
+/** 参数为单个 UTF-16 码元或空字符串。 */
+export function isSentencePunctuation(char: string): boolean {
+  return char !== '' && (getCharClass(char) & CharClass.Sentence) !== 0;
+}
+
+/** 参数为单个 UTF-16 码元或空字符串。 */
 export function isClosingDelimiter(char: string): boolean {
-  return CLOSING_DELIMITER.test(char.normalize('NFKC'));
+  return char !== '' && (getCharClass(char) & CharClass.Closing) !== 0;
 }
 
 export function hasLineEndPunctuation(text: string, customPunctuation: string): boolean {
@@ -59,6 +82,7 @@ function getOpeningStraightQuotes(line: string): Set<number> {
   const openings = new Set<number>();
   const openIndex = new Map<string, number>();
   for (let index = 0; index < line.length; index += 1) {
+    if (!isClosingDelimiter(line[index])) continue;
     const quote = line[index].normalize('NFKC');
     if (quote !== '"' && quote !== "'" && quote !== '`') continue;
     if (quote === "'" && /[a-z0-9]/i.test(line[index - 1] ?? '') && /[a-z0-9]/i.test(line[index + 1] ?? '')) continue;
@@ -88,12 +112,16 @@ export function wrapLineAtPunctuation(line: string): string {
     }
 
     const char = line[index];
+    if (!isSentencePunctuation(char)) {
+      index += 1;
+      continue;
+    }
     const normalized = char.normalize('NFKC');
     const previous = line[index - 1] ?? '';
     const next = line[index + 1] ?? '';
     const isNumericSeparator = /^[.,]$/.test(normalized) && /[0-9０-９]/.test(previous) && /[0-9０-９]/.test(next);
     const isDottedWord = normalized === '.' && /[a-z]/i.test(previous) && /[a-z]/i.test(next);
-    if (!isSentencePunctuation(char) || isNumericSeparator || isDottedWord) {
+    if (isNumericSeparator || isDottedWord) {
       index += 1;
       continue;
     }

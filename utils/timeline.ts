@@ -7,7 +7,7 @@ export interface Timeline {
 }
 
 const MAX_STEPS = 200;
-const MAX_CHARS = 5_000_000;
+export const MAX_CHARS = 30_000_000;
 
 export function trimTimeline({ steps, cursor }: Timeline): Timeline {
   let start = Math.max(0, steps.length - MAX_STEPS);
@@ -35,16 +35,17 @@ export function appendStep(timeline: Timeline, step: TimelineStep): Timeline {
     step.updatedAt >= current.updatedAt &&
     step.updatedAt - current.updatedAt < 1000
   ) {
-    return trimTimeline({ steps: [...steps.slice(0, cursor), { ...step, id: current.id }], cursor });
+    // 历史存储以 id 和时间区分文本，同一毫秒内的改动也要得到新的时间。
+    const updatedAt = Math.max(step.updatedAt, current.updatedAt + 1);
+    return trimTimeline({ steps: [...steps.slice(0, cursor), { ...step, id: current.id, updatedAt }], cursor });
   }
   return trimTimeline({ steps: [...steps.slice(0, cursor + 1), step], cursor: cursor + 1 });
 }
 
 export function readTimeline(value: unknown): Timeline | null {
   if (!value || typeof value !== 'object') return null;
-  const { version, steps, cursor } = value as Partial<Timeline> & { version?: unknown };
+  const { steps, cursor } = value as Partial<Timeline>;
   if (
-    version !== 1 ||
     !Array.isArray(steps) ||
     typeof cursor !== 'number' ||
     !Number.isInteger(cursor) ||

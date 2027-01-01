@@ -176,13 +176,13 @@ test.describe('应用冒烟', () => {
     });
   }
 
-  test('长文本查找预览进入降级状态', async ({ page }) => {
+  test('30 万字符以上仍可标记括号和查找，刷新后恢复', async ({ page }) => {
     await openApp(page);
 
     const textarea = page.getByRole('textbox', { name: '文本输入区域' });
     await setTextareaValue(textarea, LONG_TEXT + '(注)');
     await expect(page.getByTestId('editor-mirror')).toHaveText(LONG_TEXT + '(注)');
-    expect(await page.evaluate(() => CSS.highlights.has('bracket'))).toBe(false);
+    await expect.poll(() => page.evaluate(() => CSS.highlights.get('bracket')?.size)).toBe(1);
     await expect
       .poll(async () => textarea.evaluate((element) => (element as HTMLTextAreaElement).value.length))
       .toBeGreaterThan(300000);
@@ -190,9 +190,9 @@ test.describe('应用冒烟', () => {
     await page.getByRole('button', { name: '查找替换' }).click();
     await page.getByRole('textbox', { name: '查找内容' }).fill('长');
 
-    await expect(page.getByText('文本较大，预览已降级')).toBeVisible();
-    await expect(page.getByRole('button', { name: '下一个命中' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '上一个命中' })).toBeDisabled();
+    await expect(page.getByText('1 / 100001')).toBeVisible();
+    await page.getByRole('button', { name: '下一个命中' }).click();
+    await expect(page.getByText('2 / 100001')).toBeVisible();
 
     await expect.poll(async () => page.evaluate(() => localStorage.getItem('savedTextStorageMode'))).toBe('indexeddb');
     await page.reload();

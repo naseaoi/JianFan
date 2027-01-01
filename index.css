@@ -92,7 +92,7 @@
 }
 
 /* 文末换行后的空行需要占位，否则显示层比输入层少一行。 */
-.editor-mirror::after {
+.editor-mirror > :last-child::after {
   content: '\200b';
 }
 

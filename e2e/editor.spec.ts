@@ -31,15 +31,16 @@ test('缩放后短文、长文和末尾换行的两层尺寸一致，输入层�
   await page.goto('/');
   const input = editor(page);
   const long = '简：中文 English 한국어 【高亮内容】 '.repeat(180);
+  const multiBlock = `${long}\n\n\t缩进一行\n`.repeat(5);
   for (const width of [1920, 1280, 760, 390]) {
     await page.setViewportSize({ width, height: 919 });
-    for (const text of ['简：短文本', long, `${long}\n`]) {
+    for (const text of ['简：短文本', long, `${long}\n`, multiBlock, `${multiBlock}\n`]) {
       await input.fill(text);
       await expect.poll(() => page.getByTestId('editor-mirror').textContent()).toBe(text);
       const dimensions = await input.evaluate((node) => {
         const mirror = document.querySelector('[data-testid="editor-mirror"]')!;
         return {
-          singleText: mirror.childNodes.length === 1 && mirror.firstChild?.nodeType === Node.TEXT_NODE,
+          isSplit: mirror.children.length > 1,
           width: node.clientWidth - mirror.clientWidth,
           height: node.scrollHeight - mirror.scrollHeight,
           overflow: node.scrollHeight - node.clientHeight,
@@ -48,7 +49,7 @@ test('缩放后短文、长文和末尾换行的两层尺寸一致，输入层�
       });
       expect
         .soft(dimensions, `宽度 ${width}，文本长度 ${text.length}`)
-        .toEqual({ singleText: true, width: 0, height: 0, overflow: 0, scrollTop: 0 });
+        .toEqual({ isSplit: text.startsWith(multiBlock), width: 0, height: 0, overflow: 0, scrollTop: 0 });
     }
   }
 });
@@ -57,9 +58,14 @@ function highlights(page: Page, name: string) {
   return page.getByTestId('editor-mirror').evaluate(
     (mirror, name) =>
       Array.from(CSS.highlights.get(name) ?? [], (range) => {
-        if (range.startContainer !== mirror.firstChild || range.endContainer !== mirror.firstChild)
+        if (!mirror.contains(range.startContainer) || !mirror.contains(range.endContainer))
           throw new Error('高亮范围未绑定正文');
-        return { start: range.startOffset, end: range.endOffset, text: range.toString() };
+        const before = document.createRange();
+        before.selectNodeContents(mirror);
+        before.setEnd(range.startContainer, range.startOffset);
+        const start = before.toString().length;
+        const text = range.toString();
+        return { start, end: start + text.length, text };
       }),
     name,
   );
@@ -102,6 +108,15 @@ test('停用方括号后高亮只覆盖圆括号', async ({ page }) => {
   await button(page, '打开设置').click();
   await button(page, '半角方括号').click();
   await expect.poll(() => highlights(page, 'bracket')).toEqual([{ start: 4, end: 7, text: '(丙)' }]);
+});
+
+test('括号过多时不常驻标红，命中数仍可用', async ({ page }) => {
+  await page.goto('/');
+  await editor(page).fill('(注)');
+  await expect.poll(() => highlights(page, 'bracket')).toHaveLength(1);
+  await editor(page).fill('(注)'.repeat(20_001));
+  await expect(button(page, '去除括号')).toContainText('20,001');
+  expect(await page.evaluate(() => CSS.highlights.has('bracket'))).toBe(false);
 });
 
 test('查找导航到屏幕外的命中时将活动范围滚入编辑器', async ({ page }) => {

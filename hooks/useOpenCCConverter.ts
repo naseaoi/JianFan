@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { OPENCC_MAX_TEXT_LENGTH, OPENCC_TIMEOUT_MS } from '../config/openCCConfig';
+import { OPENCC_TIMEOUT_MS } from '../config/openCCConfig';
+import { MAX_TEXT_LENGTH } from '../config/textLimits';
 import { createOpenCCWorker } from '../workers/createOpenCCWorker';
 import type { TextTransformResult } from '../workers/executeTextTransform';
 import { loadOpenCCConverter } from '../workers/loadOpenCCConverter';
 import type { OpenCCDirection, OpenCCWorkerResponse } from '../workers/openCCMessages';
 
 const UNAVAILABLE_ERROR = '转换功能不可用';
+const OVERSIZED_RESULT_ERROR = '处理结果过大，操作已取消';
 
 interface PendingConversion {
   resolve: (result: TextTransformResult) => void;
@@ -81,6 +83,7 @@ export function useOpenCCConverter() {
         })
         .catch((error) => {
           console.error('Error initializing OpenCC:', error);
+          loaderRef.current[direction] = null;
           return false;
         });
     }
@@ -92,8 +95,8 @@ export function useOpenCCConverter() {
     async (from: 'cn' | 'tw', text: string): Promise<TextTransformResult> => {
       const direction: OpenCCDirection = from === 'cn' ? 'cn2tw' : 'tw2cn';
 
-      if (text.length > OPENCC_MAX_TEXT_LENGTH) {
-        return { text, error: `文本超过 ${OPENCC_MAX_TEXT_LENGTH.toLocaleString()} 字符，无法执行转换` };
+      if (text.length > MAX_TEXT_LENGTH) {
+        return { text, error: `文本超过 ${MAX_TEXT_LENGTH.toLocaleString()} 字符，无法执行转换` };
       }
 
       if (lastResultRef.current?.direction === direction && lastResultRef.current.text === text) {
@@ -113,6 +116,9 @@ export function useOpenCCConverter() {
           pendingConversionsRef.current.set(requestId, { resolve, text, timeoutId });
           worker.postMessage({ type: 'convert', requestId, direction, text });
         });
+        if (result.text.length > MAX_TEXT_LENGTH) {
+          return { text, error: OVERSIZED_RESULT_ERROR };
+        }
         if (!result.error) {
           lastResultRef.current = { direction, text, result: result.text };
         }
@@ -126,6 +132,9 @@ export function useOpenCCConverter() {
       }
 
       const result = converter(text);
+      if (result.length > MAX_TEXT_LENGTH) {
+        return { text, error: OVERSIZED_RESULT_ERROR };
+      }
       lastResultRef.current = { direction, text, result };
       return { text: result };
     },

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { appendStep, readTimeline, trimTimeline } from './timeline';
+import { appendStep, MAX_CHARS, readTimeline, trimTimeline } from './timeline';
 
 const edit = { id: 'a', kind: 'edit', text: 'abc', label: '编辑', updatedAt: 100 } as const;
 const timeline = { steps: [edit], cursor: 0 };
@@ -8,6 +8,7 @@ it('coalesces only within the edit window and preserves identity', () => {
   expect(appendStep(timeline, edit)).toBe(timeline);
   const next = { ...edit, id: 'b', text: 'abcd', updatedAt: 1099 };
   expect(appendStep(timeline, next).steps).toEqual([{ ...next, id: 'a' }]);
+  expect(appendStep(timeline, { ...next, updatedAt: 100 }).steps[0].updatedAt).toBe(101);
   expect(appendStep(timeline, { ...next, updatedAt: 1100 }).steps).toHaveLength(2);
   expect(appendStep({ steps: [edit, next], cursor: 0 }, { ...next, text: 'new' }).steps.map((s) => s.text)).toEqual([
     'abc',
@@ -18,28 +19,21 @@ it('coalesces only within the edit window and preserves identity', () => {
 it('drops oldest snapshots while preserving at least the newest two', () => {
   const steps = Array.from({ length: 205 }, (_, i) => ({ ...edit, id: String(i) }));
   expect(trimTimeline({ steps, cursor: 204 })).toEqual({ steps: steps.slice(5), cursor: 199 });
-  const large = { ...edit, text: 'a'.repeat(3_000_000) };
+  const large = { ...edit, text: 'a'.repeat(MAX_CHARS * 0.6) };
   expect(trimTimeline({ steps: [edit, large, large], cursor: 2 }).steps).toHaveLength(2);
 });
 
 it('validates stored snapshots and cursor', () => {
-  const saved = { ...timeline, version: 1 };
-  expect(readTimeline(saved)).toEqual(timeline);
-  for (const invalid of [
-    { version: 2 },
-    { cursor: -1 },
-    { cursor: 1 },
-    { steps: [edit, edit] },
-    { steps: [{ ...edit, text: 5 }] },
-  ]) {
-    expect(readTimeline({ ...saved, ...invalid })).toBeNull();
+  expect(readTimeline(timeline)).toEqual(timeline);
+  for (const invalid of [{ cursor: -1 }, { cursor: 1 }, { steps: [edit, edit] }, { steps: [{ ...edit, text: 5 }] }]) {
+    expect(readTimeline({ ...timeline, ...invalid })).toBeNull();
   }
 });
 
 it('discards only invalid actions, retaining other snapshots and cursor', () => {
   const valid = { ...edit, kind: 'action', actions: [{ type: 'convert', id: 'to-traditional' }] };
   const next = { ...valid, id: 'b', text: 'next' };
-  const stored = { version: 1, cursor: 1, steps: [valid, { ...next, actions: [null] }] };
+  const stored = { cursor: 1, steps: [valid, { ...next, actions: [null] }] };
   const restored = readTimeline(stored);
   expect(restored?.cursor).toBe(1);
   expect(restored?.steps[0]).toEqual(valid);
@@ -49,7 +43,7 @@ it('discards only invalid actions, retaining other snapshots and cursor', () => 
 
 it('upgrades legacy width actions in stored steps', () => {
   const legacy = { ...edit, kind: 'action', actions: [{ type: 'transform', id: 'toggle-width', widthMode: 'half' }] };
-  expect(readTimeline({ version: 1, cursor: 0, steps: [legacy] })?.steps[0].actions).toEqual([
+  expect(readTimeline({ cursor: 0, steps: [legacy] })?.steps[0].actions).toEqual([
     { type: 'transform', id: 'to-half-width' },
   ]);
 });

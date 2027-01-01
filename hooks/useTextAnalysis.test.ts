@@ -44,7 +44,7 @@ it('debounces worker requests, keeps previous text and ignores stale responses',
   expect(postMessage).not.toHaveBeenCalled();
   act(() => vi.advanceTimersByTime(1));
   expect(result.current?.text).toBe('abc');
-  const next = 'y'.repeat(300_000);
+  const next = 'y'.repeat(1_000_000);
   rerender(next);
   act(() => worker.onmessage({ data: { requestId: postMessage.mock.calls[0][0].requestId, cleanup } }));
   expect(result.current?.text).toBe('abc');

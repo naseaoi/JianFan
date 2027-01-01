@@ -11,14 +11,20 @@ export interface CleanupMatch {
 function bracketRanges(text: string, pairs: readonly HighlightBracketPair[]): TextRange[] {
   if (!pairs.length) return [];
   const ends = new Int32Array(text.length);
+  const opens = new Map<string, number[]>();
+  const closes = new Map<string, number[]>();
   for (const { open, close } of pairs) {
     const stack: number[] = [];
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === open) stack.push(i);
-      else if (text[i] === close) {
-        const start = stack.pop();
-        if (start !== undefined) ends[start] = Math.max(ends[start], i + 1);
-      }
+    opens.set(open, stack);
+    closes.set(close, stack);
+  }
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const stack = opens.get(char);
+    if (stack) stack.push(i);
+    else {
+      const start = closes.get(char)?.pop();
+      if (start !== undefined) ends[start] = i + 1;
     }
   }
   const ranges: TextRange[] = [];

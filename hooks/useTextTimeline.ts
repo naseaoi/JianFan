@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EditSource, TimelineStep } from '../types';
-import { deletePersistentValue, readPersistentValue, writePersistentValue } from '../utils/persistentStore';
+import { deletePersistentValue, readPersistentValue } from '../utils/persistentStore';
 import { readStorageItem } from '../utils/safeStorage';
 import { appendStep, readTimeline, trimTimeline, type Timeline } from '../utils/timeline';
+import { readStoredTimeline, writeStoredTimeline } from '../utils/timelineStore';
 
 interface TimelineParams {
   text: string;
@@ -30,8 +31,12 @@ function localHistory(): unknown {
 }
 
 async function restore(): Promise<Timeline | TimelineStep[] | null> {
-  const timeline = readTimeline(await readPersistentValue('timeline'));
-  if (timeline) return timeline;
+  const stored = await readStoredTimeline();
+  if (stored !== undefined) {
+    const timeline = readTimeline(stored);
+    if (!timeline) throw new Error('Stored timeline is unreadable');
+    return timeline;
+  }
   const legacy = (await readPersistentValue('saved-history')) ?? localHistory();
   if (!Array.isArray(legacy)) return null;
   return legacy
@@ -105,7 +110,7 @@ export function useTextTimeline({ text, setText, isTextHydrated }: TimelineParam
     let fallback: number | undefined;
     const save = async () => {
       try {
-        await writePersistentValue('timeline', { version: 1, ...timeline });
+        await writeStoredTimeline(timeline);
         if (cleaned.current) return;
         await deletePersistentValue('saved-history');
         for (const key of [
@@ -165,6 +170,8 @@ export function useTextTimeline({ text, setText, isTextHydrated }: TimelineParam
   const redo = useCallback(() => goTo(latest.current.cursor + 1), [goTo]);
   const clear = useCallback(() => {
     cleared.current = true;
+    // 用户主动放弃旧历史后，可以覆盖未能读出的记录。
+    writable.current = true;
     const { steps, cursor } = latest.current;
     update(origin(steps[cursor].text));
   }, [update]);

@@ -1,10 +1,10 @@
 const DATABASE_NAME = 'jianfan-text-tool';
 const DATABASE_VERSION = 1;
-const STORE_NAME = 'key-value';
+export const STORE_NAME = 'key-value';
 
 let databasePromise: Promise<IDBDatabase> | null = null;
 
-function openDatabase(): Promise<IDBDatabase> {
+export function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
     return Promise.reject(new Error('IndexedDB is unavailable'));
   }
@@ -22,7 +22,18 @@ function openDatabase(): Promise<IDBDatabase> {
         database.createObjectStore(STORE_NAME);
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const database = request.result;
+      // 连接可能被浏览器关闭或因数据库变更而失效，下次读写时重新打开。
+      database.onclose = () => {
+        databasePromise = null;
+      };
+      database.onversionchange = () => {
+        database.close();
+        databasePromise = null;
+      };
+      resolve(database);
+    };
     request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB'));
     request.onblocked = () => reject(new Error('IndexedDB upgrade is blocked'));
   });

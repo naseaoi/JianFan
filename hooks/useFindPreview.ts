@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { MAX_TEXT_LENGTH } from '../config/textLimits';
 import {
   FIND_PREVIEW_DEBOUNCE_MS,
   FIND_PREVIEW_MAX_RANGES,
   FIND_PREVIEW_MAX_PATTERN_LENGTH,
-  FIND_PREVIEW_MAX_REGEX_TEXT_LENGTH,
-  FIND_PREVIEW_MAX_TEXT_LENGTH,
   FIND_PREVIEW_TIMEOUT_MS,
   TEXT_SEARCH_STARTUP_TIMEOUT_MS,
 } from '../config/textSearchConfig';
@@ -62,8 +61,7 @@ export function useFindPreview({ currentText, findText, options }: UseFindPrevie
         return;
       }
 
-      const maxTextLength = options.useRegex ? FIND_PREVIEW_MAX_REGEX_TEXT_LENGTH : FIND_PREVIEW_MAX_TEXT_LENGTH;
-      if (currentText.length > maxTextLength) {
+      if (currentText.length > MAX_TEXT_LENGTH) {
         setResult({
           matchCount: 0,
           matches: [],

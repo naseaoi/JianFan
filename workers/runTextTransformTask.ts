@@ -1,7 +1,6 @@
+import { MAX_TEXT_LENGTH } from '../config/textLimits';
 import {
-  TEXT_TRANSFORM_MAX_OUTPUT_LENGTH,
   TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH,
-  TEXT_TRANSFORM_MAX_TEXT_LENGTH,
   TEXT_TRANSFORM_TIMEOUT_MS,
   TEXT_TRANSFORM_WORKER_THRESHOLD,
 } from '../config/textTransformConfig';
@@ -19,8 +18,8 @@ function validateTask(
   text: string,
   options: TextTransformOptions,
 ): TextTransformResult | null {
-  if (text.length > TEXT_TRANSFORM_MAX_TEXT_LENGTH) {
-    return { text, error: `文本超过 ${TEXT_TRANSFORM_MAX_TEXT_LENGTH.toLocaleString()} 字符，无法执行处理` };
+  if (text.length > MAX_TEXT_LENGTH) {
+    return { text, error: `文本超过 ${MAX_TEXT_LENGTH.toLocaleString()} 字符，无法执行处理` };
   }
   if (
     action === 'apply-custom-punctuation' &&
@@ -43,9 +42,7 @@ export function runTextTransformTask(
 
   if (text.length < TEXT_TRANSFORM_WORKER_THRESHOLD) {
     const result = executeTextTransform(action, text, options);
-    return result.text.length <= TEXT_TRANSFORM_MAX_OUTPUT_LENGTH
-      ? result
-      : { text, error: '处理结果过大，操作已取消' };
+    return result.text.length <= MAX_TEXT_LENGTH ? result : { text, error: '处理结果过大，操作已取消' };
   }
 
   const worker = createTextTransformWorker();
