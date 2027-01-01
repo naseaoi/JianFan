@@ -134,4 +134,57 @@ describe('文本编辑工具', () => {
     expect(button('撤销')).toBeDisabled();
     expect(button('重做')).toBeDisabled();
   });
+
+  it('把处理步骤存为流程，移除多余步骤后对新文本一键执行，一次撤销还原', async () => {
+    const editor = await openEditor();
+    fireEvent.click(button('打开历史'));
+    expect(button('存为流程')).toBeDisabled();
+    fireEvent.click(button('关闭'));
+
+    change(editor, '甲(注)\n\n乙。');
+    for (const [name, output] of [
+      ['去除括号', '甲\n\n乙。'],
+      ['去除句末符号', '甲\n\n乙'],
+      ['去除空行', '甲\n乙'],
+    ]) {
+      fireEvent.click(button(name));
+      await waitFor(() => expect(editor).toHaveValue(output));
+    }
+    fireEvent.click(button('打开历史'));
+    fireEvent.click(button('存为流程'));
+    const dialog = within(screen.getByRole('dialog', { name: '存为流程' }));
+    expect(dialog.getAllByRole('listitem')).toHaveLength(3);
+    expect(dialog.getByRole('button', { name: '保存' })).toBeDisabled();
+    fireEvent.click(dialog.getByRole('button', { name: '移除第 2 步' }));
+    change(field('流程名称'), '整理');
+    fireEvent.click(dialog.getByRole('button', { name: '保存' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    change(editor, '丙(注)\n\n丁。');
+    fireEvent.click(button('整理'));
+    await waitFor(() => expect(editor).toHaveValue('丙\n丁。'));
+    fireEvent.click(button('撤销'));
+    expect(editor).toHaveValue('丙(注)\n\n丁。');
+  });
+
+  it('流程可改名，删除前需确认', async () => {
+    localStorage.setItem(
+      'recipes',
+      JSON.stringify([{ id: 'a', name: '整理', actions: [{ type: 'transform', id: 'remove-empty-lines' }] }]),
+    );
+    await openEditor();
+    expect(button('整理')).toBeDisabled();
+    fireEvent.click(button('编辑流程“整理”'));
+    change(field('流程名称'), '去空行');
+    fireEvent.click(button('保存'));
+    fireEvent.click(button('编辑流程“去空行”'));
+    fireEvent.click(button('删除流程'));
+    const confirm = () => within(screen.getByRole('dialog', { name: '删除流程' }));
+    fireEvent.click(confirm().getByRole('button', { name: '取消' }));
+    expect(screen.getByRole('dialog', { name: '编辑流程' })).toBeVisible();
+    fireEvent.click(button('删除流程'));
+    fireEvent.click(confirm().getByRole('button', { name: '删除' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '去空行' })).not.toBeInTheDocument();
+  });
 });

@@ -1,3 +1,5 @@
+import { useTextActions } from './useTextActions';
+import type { Recipe } from '../types';
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -169,4 +171,40 @@ it('merges the stored timeline only once when the restore effect runs again', as
   rerender(true);
   await flush();
   expect(result.current.steps.map((step) => step.text)).toEqual(['old', 'old!']);
+});
+
+it('persists all recipe actions as one step and undoes it after reload', async () => {
+  const input: Recipe = {
+    id: 'r',
+    name: '整理',
+    actions: [
+      { type: 'transform', id: 'toggle-width', widthMode: 'full' },
+      { type: 'transform', id: 'apply-custom-punctuation', punctuation: '。' },
+    ],
+  };
+  const { result, unmount } = renderHook(() => {
+    const [text, setText] = useState('a');
+    const timeline = useTextTimeline({ text, setText, isTextHydrated: true });
+    return useTextActions({
+      text,
+      commit: timeline.commit,
+      convert: vi.fn(),
+      preload: vi.fn(),
+      notify: vi.fn(),
+      bracketPairs: [],
+      punctuation: '!',
+    });
+  });
+  await flush();
+  await act(async () => result.current.runRecipe(input));
+  await flush();
+  const stored = store.writePersistentValue.mock.lastCall?.[1];
+  expect(stored.steps).toHaveLength(2);
+  unmount();
+  store.readPersistentValue.mockResolvedValueOnce(stored);
+  const restored = setup('ａ。').result;
+  await flush();
+  expect(restored.current.steps[1]).toMatchObject({ label: '整理', detail: '2 步', actions: input.actions });
+  act(() => restored.current.undo());
+  expect(restored.current.text).toBe('a');
 });

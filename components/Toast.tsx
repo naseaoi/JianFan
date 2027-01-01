@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { NotificationTone } from '../types';
+import { Notification } from '../types';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 
-export interface ToastNotification {
-  id: number;
-  message: string;
-  tone: NotificationTone;
-}
-
 export interface ToastProps {
-  notification: ToastNotification | null;
+  notification: Notification | null;
   onDismiss: () => void;
 }
 

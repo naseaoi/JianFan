@@ -35,3 +35,14 @@ it('validates stored snapshots and cursor', () => {
     expect(readTimeline({ ...saved, ...invalid })).toBeNull();
   }
 });
+
+it('discards only invalid actions, retaining other snapshots and cursor', () => {
+  const valid = { ...edit, kind: 'action', actions: [{ type: 'convert', id: 'to-traditional' }] };
+  const next = { ...valid, id: 'b', text: 'next' };
+  const stored = { version: 1, cursor: 1, steps: [valid, { ...next, actions: [null] }] };
+  const restored = readTimeline(stored);
+  expect(restored?.cursor).toBe(1);
+  expect(restored?.steps[0]).toEqual(valid);
+  expect(restored?.steps[1]).not.toHaveProperty('actions');
+  expect(restored?.steps[1].text).toBe('next');
+});

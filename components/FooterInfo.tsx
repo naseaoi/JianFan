@@ -22,10 +22,8 @@ const FooterInfo: React.FC = () => {
 
     const days = Math.floor(totalDiff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((totalDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const minutes = Math.floor((totalDiff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((totalDiff % (1000 * 60)) / 1000);
 
-    return { days, hours, minutes, seconds, timeDiff };
+    return { days, hours, timeDiff };
   }, []);
 
   useEffect(() => {

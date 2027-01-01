@@ -1,11 +1,12 @@
+import type { Recipe, RecordedAction } from '../types';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HIGHLIGHT_BRACKET_OPTIONS } from '../utils/highlightBracketSettings';
 import { useTextActions } from './useTextActions';
 
-function setup(initial = '汉语') {
+function setup(initial = '汉语', bracketPairs = HIGHLIGHT_BRACKET_OPTIONS.slice()) {
   const params = {
-    bracketPairs: HIGHLIGHT_BRACKET_OPTIONS,
+    bracketPairs,
     punctuation: '!',
     convert: vi.fn().mockResolvedValue('漢語'),
     preload: vi.fn(),
@@ -34,7 +35,11 @@ it('disables conversion immediately but delays progress until 300ms', async () =
   await act(async () => {});
   expect(result.current.progressAction).toBeNull();
   expect(result.current.convertingAction).toBeNull();
-  expect(commit).toHaveBeenCalledWith({ label: '转为繁体', text: '漢語' });
+  expect(commit).toHaveBeenCalledWith({
+    actions: [{ type: 'convert', id: 'to-traditional' }],
+    label: '转为繁体',
+    text: '漢語',
+  });
   expect(notify).not.toHaveBeenCalled();
 });
 
@@ -53,15 +58,39 @@ it('cancels stale conversions and fast conversion progress', async () => {
 it('commits labels, counts and replacements silently', async () => {
   const { result, notify, commit } = setup('a(x)\n中\n文');
   result.current.runAction('remove-parentheses');
-  expect(commit).toHaveBeenLastCalledWith({ label: '去除括号', text: 'a\n中\n文', detail: '1 处' });
+  expect(commit).toHaveBeenLastCalledWith({
+    actions: [{ type: 'transform', id: 'remove-parentheses' }],
+    label: '去除括号',
+    text: 'a\n中\n文',
+    detail: '1 处',
+  });
   result.current.runAction('remove-chinese-lines');
-  expect(commit).toHaveBeenLastCalledWith({ label: '去除中文行', text: 'a(x)', detail: '2 行' });
+  expect(commit).toHaveBeenLastCalledWith({
+    actions: [{ type: 'transform', id: 'remove-chinese-lines' }],
+    label: '去除中文行',
+    text: 'a(x)',
+    detail: '2 行',
+  });
   result.current.runAction('toggle-width');
-  expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({ label: '转为全角' }));
+  expect(commit).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      label: '转为全角',
+      actions: [{ type: 'transform', id: 'toggle-width', widthMode: 'full' }],
+    }),
+  );
+  result.current.runAction('apply-custom-punctuation');
+  expect(commit).toHaveBeenLastCalledWith(
+    expect.objectContaining({ actions: [{ type: 'transform', id: 'apply-custom-punctuation', punctuation: '!' }] }),
+  );
   result.current.clearText();
   expect(commit).toHaveBeenLastCalledWith({ label: '清空', text: '' });
   await act(async () => result.current.replaceAll('a', 'b', {}));
-  expect(commit).toHaveBeenLastCalledWith({ label: '替换', text: 'b(x)\n中\n文', detail: '1 处' });
+  expect(commit).toHaveBeenLastCalledWith({
+    actions: [{ type: 'replace', find: 'a', replace: 'b', options: {} }],
+    label: '替换',
+    text: 'b(x)\n中\n文',
+    detail: '1 处',
+  });
   expect(notify).not.toHaveBeenCalled();
 });
 
@@ -100,8 +129,82 @@ it('preserves worker counts and reports processing timeouts', async () => {
   result.current.runAction('remove-number-prefixes');
   worker.onmessage({ data: { requestId: 1, text: 'done', count: 42 } });
   await Promise.resolve();
-  expect(commit).toHaveBeenCalledWith({ label: '去除数字前缀', text: 'done', detail: '42 处' });
+  expect(commit).toHaveBeenCalledWith({
+    actions: [{ type: 'transform', id: 'remove-number-prefixes' }],
+    label: '去除数字前缀',
+    text: 'done',
+    detail: '42 处',
+  });
   result.current.runAction('remove-empty-lines');
   await vi.advanceTimersByTimeAsync(5000);
   expect(notify).toHaveBeenCalledWith('文本处理超时，操作已取消', 'error');
+});
+
+const convertStep: RecordedAction = { type: 'convert', id: 'to-traditional' };
+const wrap: RecordedAction = { type: 'transform', id: 'auto-wrap-lines' };
+const recipe = (...actions: RecordedAction[]): Recipe => ({ id: 'r', name: '整理', actions });
+
+it('continues after misses and unchanged steps, using recorded parameters and current brackets', async () => {
+  const { result, commit, notify, convert } = setup('a(x)【y】', HIGHLIGHT_BRACKET_OPTIONS.slice(0, 1));
+  const input = recipe(
+    wrap,
+    { type: 'replace', find: 'A', replace: 'b', options: { caseSensitive: true } },
+    { type: 'transform', id: 'remove-parentheses' },
+    { type: 'transform', id: 'apply-custom-punctuation', punctuation: '。' },
+    convertStep,
+    { type: 'transform', id: 'toggle-width', widthMode: 'half' },
+    { type: 'replace', find: 'a', replace: 'z', options: {} },
+  );
+  convert.mockResolvedValue('Ａb。');
+  await act(async () => result.current.runRecipe(input));
+  expect(convert).toHaveBeenCalledWith('cn', 'a【y】。');
+  expect(commit).toHaveBeenCalledTimes(1);
+  expect(commit).toHaveBeenCalledWith({ label: '整理', detail: '7 步', actions: input.actions, text: 'zb.' });
+  expect(notify).not.toHaveBeenCalled();
+});
+
+it('abandons intermediate output on conversion failure and releases the lock', async () => {
+  const { result, convert, notify, commit } = setup('a,b');
+  convert.mockResolvedValue(null);
+  await act(async () => result.current.runRecipe(recipe(wrap, convertStep, convertStep)));
+  expect(convert).toHaveBeenCalledExactlyOnceWith('cn', 'a,\nb');
+  expect(commit).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledWith('「整理」第 2 步失败：转换功能不可用', 'error');
+  expect(result.current.runningRecipeId).toBeNull();
+  await act(async () =>
+    result.current.runRecipe(
+      recipe(wrap, { type: 'transform', id: 'apply-custom-punctuation', punctuation: 'x'.repeat(21) }),
+    ),
+  );
+  expect(notify).toHaveBeenLastCalledWith('「整理」第 2 步失败：句末符号不能超过 20 字符', 'error');
+  expect(commit).not.toHaveBeenCalled();
+});
+
+it('ignores concurrent runs and cancels when text changes during conversion', async () => {
+  const { result, convert, notify, commit, rerender } = setup();
+  act(() => {
+    result.current.runRecipe(recipe(convertStep, wrap));
+    result.current.runRecipe(recipe(convertStep));
+  });
+  expect(result.current.runningRecipeId).toBe('r');
+  rerender('编辑');
+  await act(async () => {});
+  expect(convert).toHaveBeenCalledTimes(1);
+  expect(commit).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledExactlyOnceWith('文本已变化，本次处理已取消', 'info');
+  expect(result.current.runningRecipeId).toBeNull();
+});
+
+it('reports unchanged final output without writing a step', async () => {
+  const { result, commit, notify } = setup('a');
+  await act(async () =>
+    result.current.runRecipe(
+      recipe(
+        { type: 'transform', id: 'toggle-width', widthMode: 'full' },
+        { type: 'transform', id: 'toggle-width', widthMode: 'half' },
+      ),
+    ),
+  );
+  expect(commit).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledExactlyOnceWith('内容无变化', 'info');
 });

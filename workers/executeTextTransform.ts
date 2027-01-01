@@ -13,7 +13,7 @@ export function executeTextTransform(
     case 'auto-wrap-lines':
       return { text: autoWrapLines(text) };
     case 'toggle-width':
-      return toggleFullHalfWidth(text);
+      return toggleFullHalfWidth(text, options.widthMode);
     case 'apply-custom-punctuation':
       return { text: applyCustomPunctuationToLines(text, options.punctuation ?? '') };
     default:

@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eraser } from 'lucide-react';
+import { Eraser, Pencil } from 'lucide-react';
 import { CLEANUP_ACTIONS, CleanupAction, TEXT_ACTION_LABELS, TextActionId } from '../config/textActions';
 import { TEXT_TRANSFORM_MAX_PUNCTUATION_LENGTH } from '../config/textTransformConfig';
 import type { useTextActions } from '../hooks/useTextActions';
 import type { TextAnalysis } from '../hooks/useTextAnalysis';
+import { Recipe } from '../types';
 import { getButtonLabelProps } from '../utils/buttonA11y';
+import { describeAction } from '../utils/recipes';
 
 interface ActionRailProps {
   actions: ReturnType<typeof useTextActions>;
@@ -14,6 +16,8 @@ interface ActionRailProps {
   punctuation: string;
   onPunctuationChange: (value: string) => void;
   onOpenFind: () => void;
+  recipes: Recipe[];
+  onEditRecipe: (recipe: Recipe) => void;
 }
 
 const COPIED_FEEDBACK_MS = 1400;
@@ -29,8 +33,19 @@ const ActionRail: React.FC<ActionRailProps> = ({
   punctuation,
   onPunctuationChange,
   onOpenFind,
+  recipes,
+  onEditRecipe,
 }) => {
-  const { runAction, copy, clearText, preloadConversion, convertingAction, progressAction } = actions;
+  const {
+    runAction,
+    copy,
+    clearText,
+    preloadConversion,
+    convertingAction,
+    progressAction,
+    runRecipe,
+    runningRecipeId,
+  } = actions;
   const [isCopied, setIsCopied] = useState(false);
   const copiedTimerRef = useRef<number | undefined>(undefined);
 
@@ -53,9 +68,35 @@ const ActionRail: React.FC<ActionRailProps> = ({
 
   return (
     <aside
-      className="scroll-thin grid grid-cols-3 gap-x-1 overflow-y-auto px-3 pb-3 pt-2 md:ml-4 md:flex md:w-[236px] md:flex-col md:gap-5 md:px-1 md:pb-6 md:pt-14 min-[1180px]:ml-6"
+      className="scroll-thin grid max-h-[46dvh] grid-cols-3 gap-x-1 overflow-y-auto px-3 pt-2 md:ml-4 md:max-h-none md:flex md:w-[236px] md:flex-col md:gap-5 md:px-1 md:pt-14 min-[1180px]:ml-6"
       aria-label="文本操作"
     >
+      {recipes.length > 0 ? (
+        <ul className="col-span-3 grid grid-cols-2 gap-x-1 md:block" aria-label="流程">
+          {recipes.map((recipe) => (
+            <li key={recipe.id} className="flex min-w-0 items-center">
+              <button
+                type="button"
+                className={`${actionClass} min-w-0 flex-1`}
+                disabled={isTextEmpty || runningRecipeId !== null}
+                onClick={() => runRecipe(recipe)}
+                title={recipe.actions.map(describeAction).join('\n')}
+              >
+                <span className="truncate">{runningRecipeId === recipe.id ? '执行中' : recipe.name}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button text-dim"
+                onClick={() => onEditRecipe(recipe)}
+                {...getButtonLabelProps(`编辑流程“${recipe.name}”`)}
+              >
+                <Pencil size={16} strokeWidth={1.6} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <div className="contents md:block">
         {(['to-traditional', 'to-simplified'] as const).map((id) => (
           <button
@@ -132,7 +173,7 @@ const ActionRail: React.FC<ActionRailProps> = ({
         <span className="hidden text-[13px] text-dim md:inline">Ctrl F</span>
       </button>
 
-      <div className="col-span-3 mt-2 flex items-center gap-2 md:mt-0 md:pl-2.5">
+      <div className="sticky bottom-0 col-span-3 flex items-center gap-2 bg-desk pb-3 pt-2 md:-mt-2 md:pb-6 md:pl-2.5">
         <button
           type="button"
           onClick={() => void handleCopy()}

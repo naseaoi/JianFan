@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ListPlus, Trash2 } from 'lucide-react';
 import { TimelineStep } from '../types';
 import { getButtonLabelProps } from '../utils/buttonA11y';
 import ConfirmDialog from './ConfirmDialog';
@@ -12,6 +12,8 @@ interface DocumentMarginProps {
   cursor: number;
   onGoTo: (index: number) => void;
   onClearHistory: () => void;
+  canSaveRecipe: boolean;
+  onSaveRecipe: () => void;
   undoRedo: React.ReactNode;
 }
 
@@ -22,6 +24,8 @@ const DocumentMargin: React.FC<DocumentMarginProps> = ({
   cursor,
   onGoTo,
   onClearHistory,
+  canSaveRecipe,
+  onSaveRecipe,
   undoRedo,
 }) => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -44,6 +48,15 @@ const DocumentMargin: React.FC<DocumentMarginProps> = ({
         <button
           type="button"
           className="icon-button ml-auto"
+          onClick={onSaveRecipe}
+          disabled={!canSaveRecipe}
+          {...getButtonLabelProps('存为流程')}
+        >
+          <ListPlus size={18} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
           onClick={() => setIsConfirmOpen(true)}
           disabled={steps.length <= 1}
           {...getButtonLabelProps('清空历史')}

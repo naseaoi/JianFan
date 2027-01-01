@@ -48,16 +48,29 @@ describe('textTransforms', () => {
   it.each(Array.from(',.;:!?，。；：！？、．｡､﹐﹑﹒﹔﹕﹖﹗︐︑︒︓︔︕︖…‥—–―~～〜〰‼⁇⁈⁉‽،؛؟۔'))(
     'uses consistent wrap, append and removal rules for %s',
     (mark) => {
-      expect(autoWrapLines(`甲${mark}乙`)).toBe(`甲${mark}\n乙`);
+      const staysInline = /^[、:—–―~〜〰]$/u.test(mark.normalize('NFKC'));
+      expect(autoWrapLines(`甲${mark}乙`)).toBe(staysInline ? `甲${mark}乙` : `甲${mark}\n乙`);
       expect(applyCustomPunctuationToLines(`甲${mark}`, '。')).toBe(`甲${mark}`);
       expect(applyCleanup('remove-end-punctuation', `甲${mark}`).text).toBe('甲');
     },
   );
 
   it.each([
+    ['“好！”、“坏！”然后走。', '“好！”、“坏！”\n然后走。'],
+    ['他说:"好!"她说:"不好!"', '他说:"好!"\n她说:"不好!"'],
+    ['He said, "good" and left.', 'He said,\n"good" and left.'],
+    ["I don't know, 'maybe.' Ok.", "I don't know,\n'maybe.'\nOk."],
+    ['好。" 然后，走。', '好。"\n然后，\n走。'],
+    ['共3～5天，2020—2024年。', '共3～5天，\n2020—2024年。'],
+    ['见https://a.com/b?x=1。谢谢，再见。', '见https://a.com/b?x=1。\n谢谢，\n再见。'],
+    ['《什么？》、《为什么？》', '《什么？》、《为什么？》'],
+    ['甲！ ”､】 乙、！丙', '甲！ ”､】 乙、！\n丙'],
     ['Really?! Next... Done‼', 'Really?!\nNext...\nDone‼'],
-    ['等等……然后——继续。', '等等……\n然后——\n继续。'],
-    ['他说：“好！”然后走了。', '他说：\n“好！”\n然后走了。'],
+    ['等等……然后——继续。', '等等……\n然后——继续。'],
+    ['他说：“好！”然后走了。', '他说：“好！”\n然后走了。'],
+    ['时间： 下午三点，地点：会议室。', '时间： 下午三点，\n地点：会议室。'],
+    ['他——就是那个人——来了。', '他——就是那个人——来了。'],
+    ['好的～ 谢谢～ 我先想想—— 再说。', '好的～\n谢谢～\n我先想想——\n再说。'],
     ['「结束？！」（下一句。）', '「结束？！」\n（下一句。）'],
     ['“Done!” Next.', '“Done!”\nNext.'],
     ['＂Done！＂ Next.', '＂Done！＂\nNext.'],

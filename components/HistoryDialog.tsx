@@ -11,9 +11,20 @@ export interface HistoryDialogProps {
   cursor: number;
   onGoTo: (index: number) => void;
   onClear: () => void;
+  canSaveRecipe: boolean;
+  onSaveRecipe: () => void;
 }
 
-const HistoryDialog: React.FC<HistoryDialogProps> = ({ isOpen, onClose, steps, cursor, onGoTo, onClear }) => {
+const HistoryDialog: React.FC<HistoryDialogProps> = ({
+  isOpen,
+  onClose,
+  steps,
+  cursor,
+  onGoTo,
+  onClear,
+  canSaveRecipe,
+  onSaveRecipe,
+}) => {
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
 
   useEffect(() => {
@@ -40,7 +51,10 @@ const HistoryDialog: React.FC<HistoryDialogProps> = ({ isOpen, onClose, steps, c
         title="历史"
         isKeyboardHandlingEnabled={!isClearConfirmOpen}
         footer={
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={onSaveRecipe} disabled={!canSaveRecipe} className="text-button">
+              存为流程
+            </button>
             <button
               type="button"
               onClick={() => setIsClearConfirmOpen(true)}

@@ -28,13 +28,16 @@ function toHalfWidth(char: string): string {
   return char;
 }
 
-export function toggleFullHalfWidth(text: string): { text: string; mode: 'full' | 'half' } {
-  const hasHalfWidthContent = /[\u0020-\u007e]/.test(text);
+export function toggleFullHalfWidth(
+  text: string,
+  widthMode?: 'full' | 'half',
+): { text: string; mode: 'full' | 'half' } {
+  const mode = widthMode ?? (/[\u0020-\u007e]/.test(text) ? 'full' : 'half');
   return {
     text: Array.from(text)
-      .map(hasHalfWidthContent ? toFullWidth : toHalfWidth)
+      .map(mode === 'full' ? toFullWidth : toHalfWidth)
       .join(''),
-    mode: hasHalfWidthContent ? 'full' : 'half',
+    mode,
   };
 }
 

@@ -1,3 +1,7 @@
+import type { ConvertAction } from './config/textActions';
+import type { FindReplaceOptions } from './utils/textTransforms';
+import type { TextTransformAction } from './workers/textTransformMessages';
+
 export type Theme = 'light' | 'dark' | 'system';
 
 export interface HighlightBracketPair {
@@ -19,9 +23,27 @@ export interface FindHighlightState {
 }
 
 export type NotificationTone = 'success' | 'info' | 'error';
+export interface Notification {
+  id: number;
+  message: string;
+  tone: NotificationTone;
+}
+
 export type Notify = (message: string, tone: NotificationTone) => void;
 
 export type EditSource = 'type' | 'paste';
+
+/** 一次处理的完整参数，可脱离当时的文本重新执行。 */
+export type RecordedAction =
+  | { type: 'convert'; id: ConvertAction }
+  | { type: 'transform'; id: TextTransformAction; punctuation?: string; widthMode?: 'full' | 'half' }
+  | { type: 'replace'; find: string; replace: string; options: FindReplaceOptions };
+
+export interface Recipe {
+  id: string;
+  name: string;
+  actions: RecordedAction[];
+}
 
 export interface TimelineStep {
   id: string;
@@ -30,13 +52,12 @@ export interface TimelineStep {
   detail?: string;
   text: string;
   updatedAt: number;
+  actions?: RecordedAction[];
 }
 
 export interface JuanTimeComponents {
   days: number;
   hours: number;
-  minutes: number;
-  seconds: number;
   timeDiff: number;
 }
 

@@ -6,15 +6,18 @@ import Editor, { EditorHandle } from './components/editor/Editor';
 import FindBar, { FindBarHandle } from './components/FindBar';
 import FooterInfo from './components/FooterInfo';
 import HistoryDialog from './components/HistoryDialog';
+import RecipeDialog, { RecipeDraft } from './components/RecipeDialog';
 import SettingsDialog from './components/SettingsDialog';
 import Toast from './components/Toast';
 import UndoRedoButtons from './components/UndoRedoButtons';
+import { RECIPE_MAX_COUNT } from './config/recipeConfig';
 import { CleanupAction } from './config/textActions';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useNotifications } from './hooks/useNotifications';
 import { useOpenCCConverter } from './hooks/useOpenCCConverter';
 import { usePersistentText } from './hooks/usePersistentText';
+import { useRecipes } from './hooks/useRecipes';
 import { useReadingPreferences } from './hooks/useReadingPreferences';
 import { useTextActions } from './hooks/useTextActions';
 import { useTextAnalysis } from './hooks/useTextAnalysis';
@@ -27,6 +30,7 @@ import {
   readStoredHighlightBracketIds,
   resolveHighlightBracketPairs,
 } from './utils/highlightBracketSettings';
+import { collectRecipeActions } from './utils/recipes';
 import { readStorageItem, writeStorageItem } from './utils/safeStorage';
 import { countCharacters, countLines } from './utils/textStats';
 
@@ -75,6 +79,22 @@ const App: React.FC = () => {
     convert,
     preload,
   });
+
+  const { recipes, saveRecipe, deleteRecipe } = useRecipes();
+  const [recipeDraft, setRecipeDraft] = useState<RecipeDraft | null>(null);
+  const recordedActions = useMemo(
+    () => collectRecipeActions(timeline.steps, timeline.cursor),
+    [timeline.cursor, timeline.steps],
+  );
+
+  const handleCreateRecipe = () => {
+    setIsHistoryOpen(false);
+    if (recipes.length >= RECIPE_MAX_COUNT) {
+      notify(`最多保存 ${RECIPE_MAX_COUNT} 个流程`, 'error');
+      return;
+    }
+    setRecipeDraft({ name: '', actions: recordedActions });
+  };
 
   const openFind = (field: 'find' | 'replace') => findBarRef.current?.open(field, editorRef.current?.getSelectedText());
 
@@ -136,6 +156,8 @@ const App: React.FC = () => {
             cursor={timeline.cursor}
             onGoTo={timeline.goTo}
             onClearHistory={timeline.clear}
+            canSaveRecipe={recordedActions.length > 0}
+            onSaveRecipe={handleCreateRecipe}
             undoRedo={undoRedo}
           />
         ) : null}
@@ -173,6 +195,8 @@ const App: React.FC = () => {
           punctuation={punctuation}
           onPunctuationChange={setPunctuation}
           onOpenFind={() => openFind('find')}
+          recipes={recipes}
+          onEditRecipe={setRecipeDraft}
         />
       </main>
 
@@ -195,7 +219,27 @@ const App: React.FC = () => {
         cursor={timeline.cursor}
         onGoTo={timeline.goTo}
         onClear={timeline.clear}
+        canSaveRecipe={recordedActions.length > 0}
+        onSaveRecipe={handleCreateRecipe}
       />
+      {recipeDraft ? (
+        <RecipeDialog
+          key={recipeDraft.id ?? 'new'}
+          draft={recipeDraft}
+          onClose={() => setRecipeDraft(null)}
+          onSave={(draft) => {
+            if (saveRecipe(draft)) {
+              setRecipeDraft(null);
+            } else {
+              notify('流程保存失败', 'error');
+            }
+          }}
+          onDelete={(id) => {
+            deleteRecipe(id);
+            setRecipeDraft(null);
+          }}
+        />
+      ) : null}
       {isFooterInfoVisible ? <FooterInfo /> : null}
       <Toast notification={notification} onDismiss={dismiss} />
     </div>

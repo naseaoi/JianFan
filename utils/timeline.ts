@@ -1,4 +1,5 @@
 import type { TimelineStep } from '../types';
+import { isActionList } from './recipes';
 
 export interface Timeline {
   steps: TimelineStep[];
@@ -51,6 +52,7 @@ export function readTimeline(value: unknown): Timeline | null {
     cursor >= steps.length
   )
     return null;
+  const snapshots: TimelineStep[] = [];
   const ids = new Set<string>();
   for (const step of steps) {
     if (
@@ -66,6 +68,8 @@ export function readTimeline(value: unknown): Timeline | null {
     )
       return null;
     ids.add(step.id);
+    const { actions, ...snapshot } = step;
+    snapshots.push(step.kind === 'action' && isActionList(actions) ? step : snapshot);
   }
-  return trimTimeline({ steps, cursor });
+  return trimTimeline({ steps: snapshots, cursor });
 }

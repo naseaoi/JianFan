@@ -10,7 +10,7 @@ interface TimelineParams {
   isTextHydrated: boolean;
 }
 
-type ActionStep = Pick<TimelineStep, 'label' | 'detail' | 'text'>;
+type ActionStep = Pick<TimelineStep, 'label' | 'detail' | 'text' | 'actions'>;
 
 function makeStep(kind: TimelineStep['kind'], data: ActionStep): TimelineStep {
   const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');

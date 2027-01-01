@@ -13,6 +13,7 @@ export type TextTransformAction =
 export interface TextTransformOptions {
   bracketPairs?: readonly HighlightBracketPair[];
   punctuation?: string;
+  widthMode?: 'full' | 'half';
 }
 
 export interface TextTransformWorkerRequest {

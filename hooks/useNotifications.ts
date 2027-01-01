@@ -1,11 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { NotificationTone, Notify } from '../types';
-
-export interface Notification {
-  id: number;
-  message: string;
-  tone: NotificationTone;
-}
+import { Notification, Notify } from '../types';
 
 export function useNotifications() {
   const [notification, setNotification] = useState<Notification | null>(null);
