@@ -82,3 +82,7 @@ npm run preview
 ## 文档
 
 - [架构约束](docs/architecture.md)：编辑器、清理规则与历史的职责和必须保持的约束
+
+## 许可证
+
+[MIT](LICENSE)
