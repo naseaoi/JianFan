@@ -210,5 +210,6 @@ export function usePersistentText() {
     text,
     setText,
     persistenceWarning,
+    isHydrated,
   };
 }

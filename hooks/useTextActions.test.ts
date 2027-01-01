@@ -1,114 +1,107 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { resolveHighlightBracketPairs } from '../utils/highlightBracketSettings';
-import { CONVERSION_PROGRESS_DELAY_MS, useTextActions } from './useTextActions';
+import { afterEach, expect, it, vi } from 'vitest';
+import { HIGHLIGHT_BRACKET_OPTIONS } from '../utils/highlightBracketSettings';
+import { useTextActions } from './useTextActions';
 
-describe('useTextActions', () => {
-  it('delays visible conversion progress while disabling actions immediately', async () => {
-    vi.useFakeTimers();
-    let resolveConversion: ((value: string | null) => void) | null = null;
-    const convert = vi.fn(
-      () =>
-        new Promise<string | null>((resolve) => {
-          resolveConversion = resolve;
-        }),
-    );
-    const applyTextChange = vi.fn();
-    const { result } = renderHook(() =>
-      useTextActions({
-        text: '汉语',
-        customPunctuation: '',
-        showNotification: vi.fn(),
-        applyTextChange,
-        convert,
-        preload: vi.fn(),
-        highlightBracketPairs: resolveHighlightBracketPairs(['round-half']),
-      }),
-    );
+function setup(initial = '汉语') {
+  const params = {
+    bracketPairs: HIGHLIGHT_BRACKET_OPTIONS,
+    punctuation: '!',
+    convert: vi.fn().mockResolvedValue('漢語'),
+    preload: vi.fn(),
+    notify: vi.fn(),
+    commit: vi.fn().mockReturnValue(true),
+  };
+  return { ...params, ...renderHook((text: string) => useTextActions({ text, ...params }), { initialProps: initial }) };
+}
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-    act(() => result.current.handleConvert('cn', 'tw'));
-    expect(result.current.convertingFrom).toBe('cn');
-    expect(result.current.conversionProgressFrom).toBeNull();
+it('disables conversion immediately but delays progress until 300ms', async () => {
+  vi.useFakeTimers();
+  const { result, preload, commit, notify, convert } = setup();
+  result.current.preloadConversion('to-simplified');
+  expect(preload).toHaveBeenCalledWith('tw');
+  act(() => result.current.runAction('to-traditional'));
+  expect(convert).toHaveBeenCalledWith('cn', '汉语');
+  expect(result.current.convertingAction).toBe('to-traditional');
+  act(() => vi.advanceTimersByTime(299));
+  expect(result.current.progressAction).toBeNull();
+  act(() => vi.advanceTimersByTime(1));
+  expect(result.current.progressAction).toBe('to-traditional');
+  await act(async () => {});
+  expect(result.current.progressAction).toBeNull();
+  expect(result.current.convertingAction).toBeNull();
+  expect(commit).toHaveBeenCalledWith({ label: '转为繁体', text: '漢語' });
+  expect(notify).not.toHaveBeenCalled();
+});
 
-    act(() => vi.advanceTimersByTime(CONVERSION_PROGRESS_DELAY_MS - 1));
-    expect(result.current.conversionProgressFrom).toBeNull();
+it('cancels stale conversions and fast conversion progress', async () => {
+  vi.useFakeTimers();
+  const { result, rerender, notify, commit } = setup();
+  act(() => result.current.runAction('to-traditional'));
+  rerender('changed');
+  await act(async () => {});
+  act(() => vi.advanceTimersByTime(300));
+  expect(result.current.progressAction).toBeNull();
+  expect(commit).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledWith('文本已变化，本次处理已取消', 'info');
+});
 
-    act(() => vi.advanceTimersByTime(1));
-    expect(result.current.conversionProgressFrom).toBe('cn');
+it('commits labels, counts and replacements silently', async () => {
+  const { result, notify, commit } = setup('a(x)\n中\n文');
+  result.current.runAction('remove-parentheses');
+  expect(commit).toHaveBeenLastCalledWith({ label: '去除括号', text: 'a\n中\n文', detail: '1 处' });
+  result.current.runAction('remove-chinese-lines');
+  expect(commit).toHaveBeenLastCalledWith({ label: '去除中文行', text: 'a(x)', detail: '2 行' });
+  result.current.runAction('toggle-width');
+  expect(commit).toHaveBeenLastCalledWith(expect.objectContaining({ label: '转为全角' }));
+  result.current.clearText();
+  expect(commit).toHaveBeenLastCalledWith({ label: '清空', text: '' });
+  await act(async () => result.current.replaceAll('a', 'b', {}));
+  expect(commit).toHaveBeenLastCalledWith({ label: '替换', text: 'b(x)\n中\n文', detail: '1 处' });
+  expect(notify).not.toHaveBeenCalled();
+});
 
-    await act(async () => {
-      if (resolveConversion) {
-        resolveConversion('漢語');
-      }
-      await Promise.resolve();
-    });
+it('notifies unchanged results, missing matches and failures', async () => {
+  const { result, notify, commit, convert } = setup();
+  commit.mockReturnValue(false);
+  result.current.runAction('remove-empty-lines');
+  expect(notify).toHaveBeenLastCalledWith('内容无变化', 'info');
+  await act(async () => result.current.replaceAll('missing', 'b', {}));
+  expect(notify).toHaveBeenLastCalledWith('未找到匹配内容', 'info');
+  convert.mockRejectedValue(new Error());
+  await act(async () => result.current.runAction('to-simplified'));
+  expect(notify).toHaveBeenLastCalledWith('转换功能不可用', 'error');
+});
 
-    expect(result.current.convertingFrom).toBeNull();
-    expect(result.current.conversionProgressFrom).toBeNull();
-    expect(applyTextChange).toHaveBeenCalledWith('漢語', true, '已转为繁体');
-    vi.useRealTimers();
-  });
+it('returns clipboard success without a toast and reports failure', async () => {
+  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error());
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const { result, notify } = setup();
+  expect(await result.current.copy()).toBe(true);
+  expect(notify).not.toHaveBeenCalled();
+  expect(await result.current.copy()).toBe(false);
+  expect(notify).toHaveBeenCalledWith('复制失败', 'error');
+});
 
-  it('does not expose progress when conversion finishes before the delay', async () => {
-    vi.useFakeTimers();
-    const { result } = renderHook(() =>
-      useTextActions({
-        text: '汉语',
-        customPunctuation: '',
-        showNotification: vi.fn(),
-        applyTextChange: vi.fn(),
-        convert: vi.fn().mockResolvedValue('漢語'),
-        preload: vi.fn(),
-        highlightBracketPairs: resolveHighlightBracketPairs(['round-half']),
-      }),
-    );
-
-    await act(async () => {
-      result.current.handleConvert('cn', 'tw');
-      await Promise.resolve();
-    });
-
-    expect(result.current.convertingFrom).toBeNull();
-    expect(result.current.conversionProgressFrom).toBeNull();
-    act(() => vi.advanceTimersByTime(CONVERSION_PROGRESS_DELAY_MS));
-    expect(result.current.conversionProgressFrom).toBeNull();
-    vi.useRealTimers();
-  });
-
-  it('does not overwrite edits made while conversion is loading', async () => {
-    let resolveConversion: ((value: string | null) => void) | null = null;
-    const convert = vi.fn(
-      () =>
-        new Promise<string | null>((resolve) => {
-          resolveConversion = resolve;
-        }),
-    );
-    const applyTextChange = vi.fn();
-    const showNotification = vi.fn();
-    const baseProps = {
-      customPunctuation: '',
-      showNotification,
-      applyTextChange,
-      convert,
-      preload: vi.fn(),
-      highlightBracketPairs: resolveHighlightBracketPairs(['round-half']),
-    };
-    const { result, rerender } = renderHook(({ text }) => useTextActions({ ...baseProps, text }), {
-      initialProps: { text: '旧文本' },
-    });
-
-    act(() => result.current.handleConvert('cn', 'tw'));
-    rerender({ text: '用户的新输入' });
-    await act(async () => {
-      if (resolveConversion) {
-        resolveConversion('轉換後的舊文本');
-      }
-      await Promise.resolve();
-    });
-
-    expect(applyTextChange).not.toHaveBeenCalled();
-    expect(showNotification).toHaveBeenCalledWith('文本已变化，本次转换已取消');
-    expect(result.current.convertingFrom).toBeNull();
-    expect(result.current.conversionProgressFrom).toBeNull();
-  });
+it('preserves worker counts and reports processing timeouts', async () => {
+  vi.useFakeTimers();
+  const worker = { postMessage: vi.fn(), terminate: vi.fn(), onmessage: vi.fn() };
+  vi.stubGlobal(
+    'Worker',
+    vi.fn(function () {
+      return worker;
+    }),
+  );
+  const { result, commit, notify } = setup('a'.repeat(120_000));
+  result.current.runAction('remove-number-prefixes');
+  worker.onmessage({ data: { requestId: 1, text: 'done', count: 42 } });
+  await Promise.resolve();
+  expect(commit).toHaveBeenCalledWith({ label: '去除数字前缀', text: 'done', detail: '42 处' });
+  result.current.runAction('remove-empty-lines');
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(notify).toHaveBeenCalledWith('文本处理超时，操作已取消', 'error');
 });

@@ -2,15 +2,12 @@ import { fireEvent, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useKeyboardShortcuts } from './useKeyboardShortcuts';
 
-const renderKeyboardShortcuts = (overrides: Partial<Parameters<typeof useKeyboardShortcuts>[0]> = {}) => {
+const renderKeyboardShortcuts = () => {
   const handlers = {
     onUndo: vi.fn(),
     onRedo: vi.fn(),
     onFind: vi.fn(),
     onReplace: vi.fn(),
-    canUndo: true,
-    canRedo: true,
-    ...overrides,
   };
 
   renderHook(() => useKeyboardShortcuts(handlers));
@@ -29,7 +26,7 @@ describe('useKeyboardShortcuts', () => {
     expect(handlers.onRedo).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps native undo and redo inside editable fields', () => {
+  it('keeps native undo and redo inside single-line inputs', () => {
     const handlers = renderKeyboardShortcuts();
     const input = document.createElement('input');
     input.type = 'text';
@@ -43,6 +40,20 @@ describe('useKeyboardShortcuts', () => {
     expect(handlers.onRedo).not.toHaveBeenCalled();
 
     input.remove();
+  });
+
+  it('takes over undo and redo inside the editor textarea', () => {
+    const handlers = renderKeyboardShortcuts();
+    const textarea = document.createElement('textarea');
+    document.body.append(textarea);
+
+    expect(fireEvent.keyDown(textarea, { key: 'z', ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(textarea, { key: 'Z', ctrlKey: true, shiftKey: true })).toBe(false);
+
+    expect(handlers.onUndo).toHaveBeenCalledTimes(1);
+    expect(handlers.onRedo).toHaveBeenCalledTimes(1);
+
+    textarea.remove();
   });
 
   it('runs find and replace shortcuts', () => {

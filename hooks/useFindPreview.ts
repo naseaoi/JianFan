@@ -8,14 +8,14 @@ import {
   FIND_PREVIEW_TIMEOUT_MS,
   TEXT_SEARCH_STARTUP_TIMEOUT_MS,
 } from '../config/textSearchConfig';
-import { FindMatchRange } from '../types';
+import { TextRange } from '../types';
 import { findMatchRanges, FindReplaceOptions } from '../utils/textTransforms';
 import { createTextSearchWorker } from '../workers/createTextSearchWorker';
 import type { FindPreviewWorkerRequest, TextSearchWorkerResponse } from '../workers/textSearchMessages';
 
 interface FindPreviewResult {
   matchCount: number;
-  matches: FindMatchRange[];
+  matches: TextRange[];
   error?: string;
   degraded: boolean;
   truncated: boolean;

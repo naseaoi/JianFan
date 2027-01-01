@@ -1,72 +1,8 @@
-import { FindMatchRange, HighlightBracketPair } from '../types';
-import { HIGHLIGHT_BRACKET_OPTIONS } from './highlightBracketSettings';
-import {
-  hasLineEndPunctuation,
-  isClosingDelimiter,
-  isSentencePunctuation,
-  TEXT_LINE_BREAK,
-  wrapLineAtPunctuation,
-} from './textPunctuation';
+import type { TextRange } from '../types';
+import { hasLineEndPunctuation, TEXT_LINE_BREAK, wrapLineAtPunctuation } from './textPunctuation';
 
 function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-export function removeParenthesesContent(
-  text: string,
-  bracketPairs: ReadonlyArray<HighlightBracketPair> = HIGHLIGHT_BRACKET_OPTIONS,
-): string {
-  if (bracketPairs.length === 0 || text.length === 0) {
-    return text;
-  }
-
-  const removalDeltas = new Int32Array(text.length + 1);
-
-  for (const pair of bracketPairs) {
-    const openIndexes: number[] = [];
-    for (let index = 0; index < text.length; index += 1) {
-      const char = text[index];
-      if (char === pair.open) {
-        openIndexes.push(index);
-      } else if (char === pair.close && openIndexes.length > 0) {
-        const openIndex = openIndexes.pop();
-        if (openIndex !== undefined) {
-          removalDeltas[openIndex] += 1;
-          removalDeltas[index + 1] -= 1;
-        }
-      }
-    }
-  }
-
-  const outputParts: string[] = [];
-  let removalDepth = 0;
-  let visibleStart = 0;
-
-  for (let index = 0; index < text.length; index += 1) {
-    const previousDepth = removalDepth;
-    removalDepth += removalDeltas[index];
-
-    if (previousDepth === 0 && removalDepth > 0) {
-      if (visibleStart < index) {
-        outputParts.push(text.slice(visibleStart, index));
-      }
-    } else if (previousDepth > 0 && removalDepth === 0) {
-      visibleStart = index;
-    }
-  }
-
-  if (removalDepth === 0 && visibleStart < text.length) {
-    outputParts.push(text.slice(visibleStart));
-  }
-
-  return outputParts.join('');
-}
-
-export function removeChineseLines(text: string): string {
-  return text
-    .split('\n')
-    .filter((line) => !/\p{Script=Han}/u.test(line))
-    .join('\n');
 }
 
 export function autoWrapLines(text: string): string {
@@ -102,21 +38,6 @@ export function toggleFullHalfWidth(text: string): { text: string; mode: 'full' 
   };
 }
 
-export function removeEmptyLines(text: string): string {
-  return text
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .join('\n');
-}
-
-export function removeNumberPrefixes(text: string): string {
-  // Only remove explicit list markers at line starts; keep decimals and bare numbers.
-  return text.replace(
-    /^[\t \u3000]*(?:[0-9０-９]+(?:[.．](?![0-9０-９])|[、)）])|\([0-9０-９]+\)|（[0-9０-９]+）)[\t \u3000]*/gm,
-    '',
-  );
-}
-
 export function applyCustomPunctuationToLines(text: string, customPunctuation: string): string {
   const punctuation = customPunctuation.trim();
   if (!punctuation) return text;
@@ -126,24 +47,6 @@ export function applyCustomPunctuationToLines(text: string, customPunctuation: s
       const trimmedLine = line.trimEnd();
       if (trimmedLine === '') return '';
       return hasLineEndPunctuation(trimmedLine, punctuation) ? trimmedLine : trimmedLine + punctuation;
-    })
-    .join('\n');
-}
-
-export function removeEndOfLinePunctuation(text: string): string {
-  return text
-    .split(TEXT_LINE_BREAK)
-    .map((line) => {
-      let end = line.length;
-      while (
-        end > 0 &&
-        (isSentencePunctuation(line[end - 1]) ||
-          isClosingDelimiter(line[end - 1]) ||
-          /[\p{Ps}\p{Pi}<\s]/u.test(line[end - 1]))
-      ) {
-        end -= 1;
-      }
-      return line.slice(0, end);
     })
     .join('\n');
 }
@@ -177,8 +80,8 @@ function findLiteralMatchRanges(
   searchFindText: string,
   matchLength: number,
   maxRanges: number,
-): { matchCount: number; matches: FindMatchRange[]; truncated: boolean; matchedChars: number } {
-  const matches: FindMatchRange[] = [];
+): { matchCount: number; matches: TextRange[]; truncated: boolean; matchedChars: number } {
+  const matches: TextRange[] = [];
   let matchCount = 0;
   let matchedChars = 0;
   let searchStart = 0;
@@ -250,7 +153,7 @@ export function findMatchRanges(
   findText: string,
   options: FindReplaceOptions = {},
   maxRanges: number = Number.POSITIVE_INFINITY,
-): { matchCount: number; matches: FindMatchRange[]; error?: string; truncated: boolean; matchedChars: number } {
+): { matchCount: number; matches: TextRange[]; error?: string; truncated: boolean; matchedChars: number } {
   if (!findText) {
     return { matchCount: 0, matches: [], truncated: false, matchedChars: 0 };
   }
@@ -264,7 +167,7 @@ export function findMatchRanges(
 
   try {
     const regex = buildFindRegex(findText, options);
-    const matches: FindMatchRange[] = [];
+    const matches: TextRange[] = [];
     let matchCount = 0;
     let matchedChars = 0;
     let match: RegExpExecArray | null;
@@ -287,15 +190,6 @@ export function findMatchRanges(
   } catch {
     return { matchCount: 0, matches: [], error: '无效的正则表达式', truncated: false, matchedChars: 0 };
   }
-}
-
-export function countFindMatches(
-  text: string,
-  findText: string,
-  options: FindReplaceOptions = {},
-): { matchCount: number; error?: string } {
-  const { matchCount, error } = findMatchRanges(text, findText, options);
-  return { matchCount, error };
 }
 
 export function findAndReplaceAll(

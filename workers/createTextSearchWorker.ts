@@ -3,5 +3,10 @@ export function createTextSearchWorker(): Worker | null {
     return null;
   }
 
-  return new Worker(new URL('./textSearchWorker.ts', import.meta.url), { type: 'module' });
+  try {
+    return new Worker(new URL('./textSearchWorker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    // Browser policy can block construction even when Worker is exposed.
+    return null;
+  }
 }

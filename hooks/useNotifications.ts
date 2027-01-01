@@ -1,23 +1,29 @@
-import { useCallback, useState } from 'react';
-import { NotificationItem } from '../types';
+import { useCallback, useRef, useState } from 'react';
+import { NotificationTone, Notify } from '../types';
 
-const MAX_NOTIFICATIONS = 3;
+export interface Notification {
+  id: number;
+  message: string;
+  tone: NotificationTone;
+}
 
 export function useNotifications() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notification, setNotification] = useState<Notification | null>(null);
+  const lastIdRef = useRef(0);
 
-  const showNotification = useCallback((message: string) => {
-    const newItem = { message, id: Date.now() };
-    setNotifications((prev) => [...prev, newItem].slice(-MAX_NOTIFICATIONS));
+  const notify: Notify = useCallback((message, tone) => {
+    const nextId = Math.max(Date.now(), lastIdRef.current + 1);
+    lastIdRef.current = nextId;
+    setNotification({ id: nextId, message, tone });
   }, []);
 
-  const dismissNotification = useCallback((id: number) => {
-    setNotifications((prev) => prev.filter((item) => item.id !== id));
+  const dismiss = useCallback(() => {
+    setNotification(null);
   }, []);
 
   return {
-    notifications,
-    showNotification,
-    dismissNotification,
+    notification,
+    notify,
+    dismiss,
   };
 }

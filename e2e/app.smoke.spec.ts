@@ -16,48 +16,15 @@ async function setTextareaValue(textarea: Locator, value: string) {
   }, value);
 }
 
-async function getEditorPreviewText(textarea: Locator) {
-  return textarea.evaluate((element) => element.previousElementSibling?.textContent ?? '');
-}
-
 test.describe('应用冒烟', () => {
-  test('输入层与高亮层在滚动条出现和窗口缩放后保持对齐', async ({ page }) => {
-    await openApp(page);
-    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
-    for (const width of [1920, 1280, 760]) {
-      await page.setViewportSize({ width, height: 919 });
-      for (const text of ['简：短文本', `${'简：中文 English 한국어 【高亮内容】 '.repeat(180)}\n`]) {
-        await textarea.fill(text);
-        await expect
-          .poll(() =>
-            textarea.evaluate((element) => {
-              const preview = element.previousElementSibling as HTMLElement;
-              return {
-                widthDifference: element.clientWidth - preview.clientWidth,
-                heightDifference: element.scrollHeight - preview.scrollHeight,
-              };
-            }),
-          )
-          .toEqual({ widthDifference: 0, heightDifference: 0 });
-        await textarea.evaluate((element) => {
-          element.scrollTop = element.scrollHeight;
-        });
-        await expect
-          .poll(() =>
-            textarea.evaluate(
-              (element) => element.scrollTop - (element.previousElementSibling as HTMLElement).scrollTop,
-            ),
-          )
-          .toBe(0);
-      }
-    }
-  });
-
   test('首次选中简：按 Ctrl+H 时允许查找和替换 Worker 冷启动', async ({ page }) => {
-    await page.route('**/workers/textSearchWorker.ts*', async (route) => {
-      const response = await route.fetch();
-      await new Promise((resolve) => setTimeout(resolve, 2800));
-      await route.fulfill({ response });
+    await page.clock.install();
+    let starts = 0;
+    await page.route(/\/textSearchWorker(?:-[\w-]+)?\.(?:ts|js)(?:\?|$)/, async (route) => {
+      // 加载时间超过查找和替换的运算预算，但在启动预算内。
+      starts++;
+      await page.clock.fastForward(2800);
+      await route.continue();
     });
     await openApp(page);
     const textarea = page.getByRole('textbox', { name: '文本输入区域' });
@@ -69,47 +36,10 @@ test.describe('应用冒烟', () => {
     await page.keyboard.press('ControlOrMeta+H');
     await expect(page.getByRole('textbox', { name: '查找内容' })).toHaveValue('简：');
     await expect(page.getByRole('textbox', { name: '替换内容' })).toBeFocused();
-    await expect(page.getByText('第 1 / 2 处', { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('1 / 2', { exact: true })).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: '替换所有匹配项' }).click();
     await expect(textarea).toHaveValue('第一段\n第二段', { timeout: 10000 });
-  });
-
-  test('桌面操作区完整展示且句末符号操作同行', async ({ page }) => {
-    await openApp(page);
-    for (const [width, height] of [
-      [1920, 919],
-      [1366, 768],
-      [1280, 720],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await expect
-        .poll(async () =>
-          page.locator('#action-panel-convert').evaluate((element) => {
-            const panel = element.parentElement!.parentElement!.parentElement!;
-            const bounds = panel.getBoundingClientRect();
-            const controls = Array.from(panel.querySelectorAll('button, input')).filter(
-              (control) => control.getClientRects().length,
-            );
-            return (
-              panel.scrollHeight <= panel.clientHeight + 1 &&
-              panel.scrollWidth <= panel.clientWidth + 1 &&
-              controls.every((control) => {
-                const rect = control.getBoundingClientRect();
-                return (
-                  rect.top >= bounds.top &&
-                  rect.bottom <= bounds.bottom &&
-                  rect.left >= bounds.left &&
-                  rect.right <= bounds.right
-                );
-              })
-            );
-          }),
-        )
-        .toBe(true);
-    }
-    const add = await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).boundingBox();
-    const remove = await page.getByRole('button', { name: '去除句末符号' }).boundingBox();
-    expect(add?.y).toBe(remove?.y);
+    expect(starts).toBeGreaterThanOrEqual(2);
   });
 
   test('提取英文后批量清理编号并正确处理分号和顿号', async ({ page }) => {
@@ -120,6 +50,7 @@ test.describe('应用冒烟', () => {
     );
     await page.getByRole('button', { name: '去除括号' }).click();
     await page.getByRole('button', { name: '去除中文行' }).click();
+    await page.getByRole('button', { name: '查找替换' }).click();
     await page.getByRole('textbox', { name: '查找内容' }).fill('English:');
     await page.getByRole('button', { name: '替换所有匹配项' }).click();
     await expect(textarea).toHaveValue('\n 1. Keep the Digital World alive.\n\n\n 2. Every detail; full 3D!');
@@ -130,9 +61,9 @@ test.describe('应用冒烟', () => {
     await expect(textarea).toHaveValue('Keep the Digital World alive.\nEvery detail;\nfull 3D!');
 
     await textarea.fill('First、\nSecond');
-    await page.getByRole('textbox', { name: /自定义句末符号输入框/ }).fill('、');
-    await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).click();
-    await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).click();
+    await page.getByRole('textbox', { name: '自定义句末符号' }).fill('、');
+    await page.getByRole('button', { name: '添加句末符号', exact: true }).click();
+    await page.getByRole('button', { name: '添加句末符号', exact: true }).click();
     await expect(textarea).toHaveValue('First、\nSecond、');
   });
 
@@ -141,13 +72,13 @@ test.describe('应用冒烟', () => {
       window.localStorage.setItem('theme', 'dark');
       window.requestAnimationFrame(() => {
         (window as Window & { themeWasDarkAtFirstFrame?: boolean }).themeWasDarkAtFirstFrame =
-          document.documentElement.classList.contains('dark');
+          document.documentElement.style.colorScheme === 'dark';
       });
     });
 
     await openApp(page);
 
-    await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.colorScheme === 'dark')).toBe(true);
     await expect
       .poll(() =>
         page.evaluate(
@@ -157,55 +88,22 @@ test.describe('应用冒烟', () => {
       .toBe(true);
   });
 
-  test('支持真实粘贴、滚动和快捷键查找替换', async ({ context, page }) => {
+  test('真实粘贴、滚动、查找替换后清理并编辑，焦点留在正文逐步撤销重做', async ({ context, page }) => {
     await openApp(page);
 
     const textarea = page.getByRole('textbox', { name: '文本输入区域' });
-    const text = Array.from({ length: 80 }, (_, index) => `第 ${index + 1} 行 alpha beta`).join('\n');
+    const text = Array.from({ length: 80 }, (_, index) => `第 ${index + 1} 行 alpha beta(注)`).join('\n');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.evaluate(async (clipboardText) => navigator.clipboard.writeText(clipboardText), text);
     await textarea.click();
     await page.keyboard.press('ControlOrMeta+V');
 
     await expect(textarea).toHaveValue(text);
-    await expect.poll(async () => getEditorPreviewText(textarea)).toContain('第 1 行 alpha beta');
-
-    const isScrollable = await textarea.evaluate((element) => element.scrollHeight > element.clientHeight);
-    expect(isScrollable).toBe(true);
-
-    const scrollOwnerState = await textarea.evaluate((element) => {
-      const highlightLayer = element.previousElementSibling as HTMLElement | null;
-      const editorFrame = element.parentElement;
-      return {
-        textareaOverflowY: getComputedStyle(element).overflowY,
-        highlightOverflowY: highlightLayer ? getComputedStyle(highlightLayer).overflowY : '',
-        editorFrameOverflow: editorFrame ? getComputedStyle(editorFrame).overflow : '',
-      };
-    });
-    expect(scrollOwnerState.textareaOverflowY).toBe('auto');
-    expect(scrollOwnerState.highlightOverflowY).toBe('hidden');
-    expect(scrollOwnerState.editorFrameOverflow).toBe('hidden');
-
-    const box = await textarea.boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) {
-      throw new Error('文本输入区域未渲染');
-    }
-
-    await textarea.click();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const mirror = page.getByTestId('editor-mirror');
+    await expect(mirror).toHaveText(text, { useInnerText: false });
     await page.mouse.wheel(0, 1200);
-
-    await expect.poll(async () => textarea.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-
-    const scrollState = await textarea.evaluate((element) => {
-      const highlightLayer = element.previousElementSibling as HTMLElement | null;
-      return {
-        textareaScrollTop: element.scrollTop,
-        highlightScrollTop: highlightLayer?.scrollTop ?? -1,
-      };
-    });
-    expect(scrollState.highlightScrollTop).toBe(scrollState.textareaScrollTop);
+    await expect.poll(() => mirror.evaluate((node) => node.parentElement!.parentElement!.scrollTop)).toBeGreaterThan(0);
+    expect(await textarea.evaluate((node) => node.scrollTop)).toBe(0);
 
     const selectedStart = text.indexOf('alpha');
     await textarea.evaluate((element, start) => {
@@ -223,55 +121,73 @@ test.describe('应用冒烟', () => {
     const replaceInput = page.getByRole('textbox', { name: '替换内容' });
     await expect(replaceInput).toBeFocused();
     await expect(findInput).toHaveValue('alpha');
+    await page.keyboard.press('Escape');
+    await expect(textarea).toBeFocused();
+    await expect(page.getByRole('list').getByRole('button', { name: /^粘贴/ })).toBeVisible();
+    await page.getByRole('button', { name: '去除括号', exact: true }).click();
+    const cleaned = text.replaceAll('(注)', '');
+    await expect(textarea).toHaveValue(cleaned);
+    await textarea.focus();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.insertText('尾');
+    const edited = cleaned + '尾';
+    await expect(textarea).toHaveValue(edited);
+    for (const [key, values] of [
+      ['Control+z', [cleaned, text, '']],
+      ['Control+y', [text, cleaned, edited]],
+    ] as const) {
+      for (const value of values) {
+        await expect(textarea).toBeFocused();
+        await page.keyboard.press(key);
+        await expect(textarea).toHaveValue(value);
+        await expect(textarea).toBeFocused();
+      }
+    }
+    await page.getByRole('button', { name: '复制全文' }).click();
+    await expect(page.getByRole('button', { name: '已复制' })).toBeVisible();
+    // Windows 剪贴板将换行编码为 CRLF。
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe(edited);
+    await expect(page.getByRole('button', { name: '复制全文' })).toBeVisible();
   });
 
-  test('保持弹窗焦点和焦点循环', async ({ page }) => {
-    await openApp(page);
-
-    const settingsButton = page.getByRole('button', { name: '打开设置' });
-    await settingsButton.click();
-    const settingsDialog = page.getByRole('dialog', { name: '设置' });
-    await expect(settingsDialog).toBeVisible();
-    await expect(settingsDialog).toBeFocused();
-
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: '关闭设置' })).toBeFocused();
-
-    await page.keyboard.press('Shift+Tab');
-    await expect(page.getByRole('button', { name: '增加字符预算' })).toBeFocused();
-
-    await page.keyboard.press('Escape');
-    await expect(settingsDialog).toBeHidden();
-    await expect(settingsButton).toBeFocused();
-
-    const historyButton = page.getByRole('button', { name: '打开历史记录' });
-    await historyButton.click();
-    const historyDialog = page.getByRole('dialog', { name: '历史记录' });
-    await expect(historyDialog).toBeVisible();
-
-    const closeHistoryButton = page.getByRole('button', { name: '关闭历史记录' });
-    await expect(closeHistoryButton).toBeFocused();
-
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: '清空历史记录' })).toBeFocused();
-
-    await page.keyboard.press('Shift+Tab');
-    await expect(closeHistoryButton).toBeFocused();
-
-    await page.keyboard.press('Escape');
-    await expect(historyDialog).toBeHidden();
-    await expect(historyButton).toBeFocused();
-  });
+  for (const name of ['设置', '历史']) {
+    test(`${name}弹窗循环焦点并在关闭后归还焦点`, async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await openApp(page);
+      await page.getByRole('textbox', { name: '文本输入区域' }).fill('正文');
+      const trigger = page.getByRole('button', { name: `打开${name}` });
+      await trigger.click();
+      const dialog = page.getByRole('dialog', { name });
+      const first = dialog.getByRole('button', { name: '关闭' });
+      const last =
+        name === '设置'
+          ? dialog.getByRole('switch', { name: '底部信息栏' })
+          : dialog.getByRole('button', { name: '清空历史' });
+      await expect(dialog).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(first).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(last).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(first).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  }
 
   test('长文本查找预览进入降级状态', async ({ page }) => {
     await openApp(page);
 
     const textarea = page.getByRole('textbox', { name: '文本输入区域' });
-    await setTextareaValue(textarea, LONG_TEXT);
+    await setTextareaValue(textarea, LONG_TEXT + '(注)');
+    await expect(page.getByTestId('editor-mirror')).toHaveText(LONG_TEXT + '(注)');
+    expect(await page.evaluate(() => CSS.highlights.has('bracket'))).toBe(false);
     await expect
       .poll(async () => textarea.evaluate((element) => (element as HTMLTextAreaElement).value.length))
       .toBeGreaterThan(300000);
 
+    await page.getByRole('button', { name: '查找替换' }).click();
     await page.getByRole('textbox', { name: '查找内容' }).fill('长');
 
     await expect(page.getByText('文本较大，预览已降级')).toBeVisible();
@@ -280,7 +196,7 @@ test.describe('应用冒烟', () => {
 
     await expect.poll(async () => page.evaluate(() => localStorage.getItem('savedTextStorageMode'))).toBe('indexeddb');
     await page.reload();
-    await expect(page.getByRole('textbox', { name: '文本输入区域' })).toHaveValue(LONG_TEXT);
+    await expect(page.getByRole('textbox', { name: '文本输入区域' })).toHaveValue(LONG_TEXT + '(注)');
   });
 
   test('生产 Worker 使用字面替换文本', async ({ page }) => {
@@ -288,9 +204,10 @@ test.describe('应用冒烟', () => {
 
     const textarea = page.getByRole('textbox', { name: '文本输入区域' });
     await setTextareaValue(textarea, 'a a');
+    await page.getByRole('button', { name: '查找替换' }).click();
     await page.getByRole('textbox', { name: '查找内容' }).fill('a');
     await page.getByRole('textbox', { name: '替换内容' }).fill('$&');
-    await expect(page.getByText('第 1 / 2 处')).toBeVisible();
+    await expect(page.getByText('1 / 2')).toBeVisible();
 
     await page.getByRole('button', { name: '替换所有匹配项' }).click();
     await expect(textarea).toHaveValue('$& $&');
@@ -299,7 +216,7 @@ test.describe('应用冒烟', () => {
     await page.getByRole('textbox', { name: '查找内容' }).fill('[a-z]+');
     await page.getByRole('textbox', { name: '替换内容' }).fill('word');
     await page.getByRole('button', { name: '正则表达式' }).click();
-    await expect(page.getByText('第 1 / 1 处')).toBeVisible();
+    await expect(page.getByText('1 / 1')).toBeVisible();
 
     await page.getByRole('button', { name: '替换所有匹配项' }).click();
     await expect(textarea).toHaveValue('word-123');
@@ -324,6 +241,7 @@ test.describe('应用冒烟', () => {
 
   test('站点存储被禁用时仍可启动', async ({ page }) => {
     await page.addInitScript(() => {
+      Object.defineProperty(window, 'indexedDB', { value: undefined });
       Storage.prototype.getItem = function () {
         throw new DOMException('blocked', 'SecurityError');
       };
@@ -342,50 +260,41 @@ test.describe('应用冒烟', () => {
     await page.getByRole('button', { name: '打开设置' }).click();
 
     const dialog = page.getByRole('dialog', { name: '设置' });
-    const bounds = await dialog.boundingBox();
-    expect(bounds).not.toBeNull();
-    expect(bounds?.y ?? -1).toBeGreaterThanOrEqual(0);
-    expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(667);
-    await page.getByRole('button', { name: '增加字符预算' }).scrollIntoViewIfNeeded();
-    await expect(page.getByRole('button', { name: '增加字符预算' })).toBeVisible();
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    const toggle = dialog.getByRole('switch', { name: '底部信息栏' });
+    await toggle.scrollIntoViewIfNeeded();
+    await expect(toggle).toBeInViewport({ ratio: 1 });
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
   });
 
-  test('移动端操作标签可直接切换且底部浮层不遮挡', async ({ page }) => {
+  test('移动端三列操作直接可用，查找条按需开关', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await openApp(page);
-
-    const textarea = page.getByRole('textbox', { name: '文本输入区域' });
-    await textarea.fill('汉语测试文本');
-
-    await expect(page.getByRole('heading', { name: '简繁' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: '转换' })).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', { name: '清理' }).click();
-    await expect(page.getByRole('button', { name: '去除空行' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '去除数字前缀' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '去除句末符号' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: /自定义句末符号输入框/ })).toBeVisible();
-
-    await textarea.focus();
-    await page.keyboard.press('ControlOrMeta+F');
-    await expect(page.getByRole('tab', { name: '查找' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('textbox', { name: '查找内容' })).toBeFocused();
-
-    await page.getByRole('tab', { name: '转换' }).click();
-    await page.getByRole('button', { name: '转为繁体' }).click();
-    await expect(textarea).toHaveValue('漢語測試文本');
-    await expect(page.locator('#juan-message')).toHaveCSS('pointer-events', 'none');
-
-    const toast = page.locator('[aria-live="off"]').getByText('已转为繁体');
-    await expect(toast).toBeVisible();
-    await expect
-      .poll(async () => {
-        const toastBounds = await toast.boundingBox();
-        if (!toastBounds) {
-          return false;
-        }
-        return toastBounds.x >= 0 && toastBounds.x + toastBounds.width <= 375;
-      })
-      .toBe(true);
+    const editor = page.getByRole('textbox', { name: '文本输入区域' });
+    const find = page.getByRole('textbox', { name: '查找内容' });
+    const rail = page.getByRole('complementary', { name: '文本操作' });
+    await editor.fill('汉语测试文本');
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(find).toBeHidden();
+    const row = await Promise.all(
+      ['转为繁体', '转为简体', '自动换行'].map((name) =>
+        rail.getByRole('button', { name }).evaluate((node) => node.getBoundingClientRect().top),
+      ),
+    );
+    expect(new Set(row).size).toBe(1);
+    for (const name of ['去除空行', '去除数字前缀', '去除句末符号']) {
+      await expect(rail.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(rail.getByRole('textbox', { name: '自定义句末符号' })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Control+f');
+    await expect(find).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(find).toBeHidden();
+    await expect(editor).toBeFocused();
+    await rail.getByRole('button', { name: '转为繁体' }).click();
+    await expect(editor).toHaveValue('漢語測試文本');
+    await expect(page.getByRole('status')).toBeEmpty();
   });
 
   test('大文本清理和简繁转换使用生产 Worker', async ({ page }) => {
@@ -405,8 +314,8 @@ test.describe('应用冒烟', () => {
     await page.getByRole('button', { name: '自动换行' }).click();
     const wrapped = Array(8000).fill('“价格1,234.56？！。”\n下一句；').join('\n');
     await expect.poll(async () => (await textarea.inputValue()) === wrapped).toBe(true);
-    await page.getByRole('textbox', { name: /自定义句末符号输入框/ }).fill('、');
-    await page.getByRole('button', { name: '为每行末尾添加指定标点 (若无)' }).click();
+    await page.getByRole('textbox', { name: '自定义句末符号' }).fill('、');
+    await page.getByRole('button', { name: '添加句末符号', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('内容无变化');
     expect((await textarea.inputValue()) === wrapped).toBe(true);
 

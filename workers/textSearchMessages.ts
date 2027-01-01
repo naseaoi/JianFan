@@ -1,4 +1,4 @@
-import type { FindMatchRange } from '../types';
+import type { TextRange } from '../types';
 import type { FindReplaceOptions } from '../utils/textTransforms';
 
 export interface FindPreviewWorkerRequest {
@@ -26,7 +26,7 @@ export interface FindPreviewWorkerResponse {
   type: 'find-preview-result';
   requestId: number;
   matchCount: number;
-  matches: FindMatchRange[];
+  matches: TextRange[];
   truncated: boolean;
   error?: string;
 }

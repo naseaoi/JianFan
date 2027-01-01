@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { RefObject, useEffect, useRef } from 'react';
 
 const focusableSelector = [
   'a[href]',
@@ -13,11 +13,16 @@ interface UseDialogBehaviorParams {
   isOpen: boolean;
   onClose: () => void;
   isKeyboardHandlingEnabled?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export function useDialogBehavior({ isOpen, onClose, isKeyboardHandlingEnabled = true }: UseDialogBehaviorParams) {
+export function useDialogBehavior({
+  isOpen,
+  onClose,
+  isKeyboardHandlingEnabled = true,
+  initialFocusRef,
+}: UseDialogBehaviorParams) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const initialFocusRef = useRef<HTMLButtonElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -27,13 +32,16 @@ export function useDialogBehavior({ isOpen, onClose, isKeyboardHandlingEnabled =
 
     previousActiveElementRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const focusTarget = initialFocusRef.current ?? dialogRef.current;
-    window.requestAnimationFrame(() => focusTarget?.focus());
+    const rafId = window.requestAnimationFrame(() => {
+      const focusTarget = initialFocusRef?.current ?? dialogRef.current;
+      focusTarget?.focus();
+    });
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       previousActiveElementRef.current?.focus();
     };
-  }, [isOpen]);
+  }, [initialFocusRef, isOpen]);
 
   useEffect(() => {
     if (!isOpen || !isKeyboardHandlingEnabled) {
@@ -63,7 +71,7 @@ export function useDialogBehavior({ isOpen, onClose, isKeyboardHandlingEnabled =
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
 
-      if (event.shiftKey && document.activeElement === firstElement) {
+      if (event.shiftKey && (document.activeElement === firstElement || document.activeElement === dialogRef.current)) {
         event.preventDefault();
         lastElement.focus();
       } else if (!event.shiftKey && document.activeElement === lastElement) {
@@ -78,6 +86,5 @@ export function useDialogBehavior({ isOpen, onClose, isKeyboardHandlingEnabled =
 
   return {
     dialogRef,
-    initialFocusRef,
   };
 }

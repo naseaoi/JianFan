@@ -11,7 +11,7 @@ export type TextTransformAction =
   | 'remove-end-punctuation';
 
 export interface TextTransformOptions {
-  bracketPairs?: HighlightBracketPair[];
+  bracketPairs?: readonly HighlightBracketPair[];
   punctuation?: string;
 }
 
@@ -26,5 +26,6 @@ export interface TextTransformWorkerResponse {
   requestId: number;
   text: string;
   mode?: 'full' | 'half';
+  count?: number;
   error?: string;
 }

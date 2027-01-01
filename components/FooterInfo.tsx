@@ -117,18 +117,9 @@ const FooterInfo: React.FC = () => {
     <>
       <div
         id="juan-message"
-        className={`
-          fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 px-5 py-2.5 text-center
-          bg-white/90 dark:bg-[#14161d]/90
-          backdrop-blur-2xl
-          border border-slate-200/80 dark:border-white/10
-          rounded-2xl
-          text-slate-700 dark:text-zinc-200 text-sm tabular-nums
-          cursor-pointer
-          workbench-shell-shadow
-          transform transition-all duration-300 ease-spring
-          ${isFooterVisible ? 'translate-y-0 opacity-95' : 'translate-y-full opacity-0 pointer-events-none'}
-        `}
+        className={`fixed bottom-4 left-1/2 z-40 w-[min(92vw,640px)] -translate-x-1/2 cursor-pointer rounded-md border border-line bg-sheet px-5 py-2.5 text-center text-sm tabular-nums text-ink transition-[transform,opacity] duration-200 ${
+          isFooterVisible ? 'translate-y-0 opacity-95' : 'pointer-events-none translate-y-full opacity-0'
+        }`}
         onClick={handleMessageClick}
         aria-hidden={!isFooterVisible}
       >
@@ -136,12 +127,12 @@ const FooterInfo: React.FC = () => {
       </div>
       <div
         id="emoji-particle-container"
-        className="fixed top-0 left-0 w-full h-full pointer-events-none z-[9999] overflow-hidden"
+        className="pointer-events-none fixed left-0 top-0 z-[9999] h-full w-full overflow-hidden"
       >
         {particles.map((p) => (
           <span
             key={p.id}
-            className="absolute text-2xl animate-emoji-fade-out"
+            className="animate-emoji-fade-out absolute text-2xl"
             style={{ left: `${p.x}px`, top: `${p.y}px`, transform: 'translateX(-50%) translateY(-50%)' }}
           >
             {p.emoji}

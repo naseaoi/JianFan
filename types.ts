@@ -7,20 +7,29 @@ export interface HighlightBracketPair {
   close: string;
 }
 
-export interface FindMatchRange {
+export interface TextRange {
   start: number;
   end: number;
 }
 
 export interface FindHighlightState {
-  matches: FindMatchRange[];
+  matches: TextRange[];
   activeMatchIndex: number;
   navigationVersion: number;
 }
 
-export interface NotificationItem {
-  id: number;
-  message: string;
+export type NotificationTone = 'success' | 'info' | 'error';
+export type Notify = (message: string, tone: NotificationTone) => void;
+
+export type EditSource = 'type' | 'paste';
+
+export interface TimelineStep {
+  id: string;
+  kind: 'origin' | 'edit' | 'action';
+  label: string;
+  detail?: string;
+  text: string;
+  updatedAt: number;
 }
 
 export interface JuanTimeComponents {

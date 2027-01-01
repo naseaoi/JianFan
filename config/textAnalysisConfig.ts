@@ -1,0 +1,3 @@
+export const ANALYSIS_SYNC_LIMIT = 20_000;
+export const ANALYSIS_MAX_LENGTH = 300_000;
+export const ANALYSIS_DEBOUNCE_MS = 120;

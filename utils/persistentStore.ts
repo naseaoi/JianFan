@@ -58,3 +58,13 @@ export async function writePersistentValue<T>(key: string, value: T): Promise<vo
     transaction.onabort = () => reject(transaction.error ?? new Error(`Failed to write ${key}`));
   });
 }
+
+export async function deletePersistentValue(key: string): Promise<void> {
+  const database = await openDatabase();
+  return new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    transaction.objectStore(STORE_NAME).delete(key);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = transaction.onabort = () => reject(transaction.error ?? new Error(`Failed to delete ${key}`));
+  });
+}

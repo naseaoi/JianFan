@@ -1,15 +1,10 @@
+import { applyCleanup } from './cleanupRules';
 import { describe, expect, it } from 'vitest';
 import {
   applyCustomPunctuationToLines,
   autoWrapLines,
-  countFindMatches,
   findMatchRanges,
   findAndReplaceAll,
-  removeChineseLines,
-  removeEmptyLines,
-  removeEndOfLinePunctuation,
-  removeNumberPrefixes,
-  removeParenthesesContent,
   toggleFullHalfWidth,
 } from './textTransforms';
 import { resolveHighlightBracketPairs } from './highlightBracketSettings';
@@ -17,25 +12,25 @@ import { resolveHighlightBracketPairs } from './highlightBracketSettings';
 describe('textTransforms', () => {
   it('removes nested parentheses content', () => {
     const input = 'A(1(2)3)B【x】C';
-    expect(removeParenthesesContent(input)).toBe('ABC');
+    expect(applyCleanup('remove-parentheses', input).text).toBe('ABC');
   });
 
   it('removes deeply nested parentheses in one scan', () => {
     const depth = 20000;
     const input = `before${'('.repeat(depth)}content${')'.repeat(depth)}after`;
 
-    expect(removeParenthesesContent(input)).toBe('beforeafter');
+    expect(applyCleanup('remove-parentheses', input).text).toBe('beforeafter');
   });
 
   it('removes only selected bracket types', () => {
     const input = 'A(1)B【x】C';
     const selectedPairs = resolveHighlightBracketPairs(['round-half']);
-    expect(removeParenthesesContent(input, selectedPairs)).toBe('AB【x】C');
+    expect(applyCleanup('remove-parentheses', input, selectedPairs).text).toBe('AB【x】C');
   });
 
   it('removes chinese lines only', () => {
     const input = 'hello\n这是中文\n扩展汉字㐀\n数字〇\nworld';
-    expect(removeChineseLines(input)).toBe('hello\nworld');
+    expect(applyCleanup('remove-chinese-lines', input).text).toBe('hello\nworld');
   });
 
   it('auto wraps by punctuation', () => {
@@ -55,7 +50,7 @@ describe('textTransforms', () => {
     (mark) => {
       expect(autoWrapLines(`甲${mark}乙`)).toBe(`甲${mark}\n乙`);
       expect(applyCustomPunctuationToLines(`甲${mark}`, '。')).toBe(`甲${mark}`);
-      expect(removeEndOfLinePunctuation(`甲${mark}`)).toBe('甲');
+      expect(applyCleanup('remove-end-punctuation', `甲${mark}`).text).toBe('甲');
     },
   );
 
@@ -100,7 +95,7 @@ describe('textTransforms', () => {
 
   it('handles all supported line endings when applying and removing punctuation', () => {
     expect(applyCustomPunctuationToLines('A\rB!\r\nC\u2028D。\u2029E', '。')).toBe('A。\nB!\nC。\nD。\nE。');
-    expect(removeEndOfLinePunctuation('A。\rB!\r\nC；\u2028D。\u2029E…')).toBe('A\nB\nC\nD\nE');
+    expect(applyCleanup('remove-end-punctuation', 'A。\rB!\r\nC；\u2028D。\u2029E…').text).toBe('A\nB\nC\nD\nE');
   });
 
   it('handles long dotted content without repeatedly searching for a missing email suffix', () => {
@@ -110,7 +105,9 @@ describe('textTransforms', () => {
 
   it('removes indented list numbers with common half-width and full-width markers', () => {
     const input = ' 1. First\n\t20、Second\n3) Third\n４．Fourth\n　（５） Fifth\n(6) Sixth\n７）Seventh\n8.第八项';
-    expect(removeNumberPrefixes(input)).toBe('First\nSecond\nThird\nFourth\nFifth\nSixth\nSeventh\n第八项');
+    expect(applyCleanup('remove-number-prefixes', input).text).toBe(
+      'First\nSecond\nThird\nFourth\nFifth\nSixth\nSeventh\n第八项',
+    );
   });
 
   it('preserves line breaks, decimals, versions and numbers in content', () => {
@@ -118,9 +115,9 @@ describe('textTransforms', () => {
       '\r\n 1. Full 3D with 2 choices\r\n\r\n3.14 is pi\n１．２ version\n2026 plans\n  Unnumbered 2. text\n42';
     const expected =
       '\r\nFull 3D with 2 choices\r\n\r\n3.14 is pi\n１．２ version\n2026 plans\n  Unnumbered 2. text\n42';
-    expect(removeNumberPrefixes(input)).toBe(expected);
-    expect(removeNumberPrefixes(expected)).toBe(expected);
-    expect(removeNumberPrefixes('')).toBe('');
+    expect(applyCleanup('remove-number-prefixes', input).text).toBe(expected);
+    expect(applyCleanup('remove-number-prefixes', expected).text).toBe(expected);
+    expect(applyCleanup('remove-number-prefixes', '').text).toBe('');
   });
 
   it('toggles full/half width by current punctuation', () => {
@@ -138,7 +135,7 @@ describe('textTransforms', () => {
   });
 
   it('removes empty lines', () => {
-    expect(removeEmptyLines('a\n\n  \n b')).toBe('a\n b');
+    expect(applyCleanup('remove-empty-lines', 'a\n\n  \n b').text).toBe('a\n b');
   });
 
   it('applies custom punctuation if missing', () => {
@@ -159,7 +156,7 @@ describe('textTransforms', () => {
   });
 
   it('removes end of line punctuation', () => {
-    expect(removeEndOfLinePunctuation('abc...\n测试？！')).toBe('abc\n测试');
+    expect(applyCleanup('remove-end-punctuation', 'abc...\n测试？！').text).toBe('abc\n测试');
   });
 
   it('finds and replaces all matches', () => {
@@ -230,7 +227,7 @@ describe('textTransforms', () => {
   });
 
   it('counts matches with options', () => {
-    const result = countFindMatches('Foo foo food', 'foo', { caseSensitive: false, wholeWord: true });
+    const result = findMatchRanges('Foo foo food', 'foo', { caseSensitive: false, wholeWord: true });
     expect(result.matchCount).toBe(2);
   });
 
